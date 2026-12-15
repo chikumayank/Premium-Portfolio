@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dream planner 2027</title>
-<meta name="claude:search" content="A personal 2027 dream planner dashboard in glossy magenta glass cards. Track sleep on a dial, tick off supplements, count steps and reading pages, check daily habits, earn weekly medals and set yearly goals. Resembles a life OS, habit tracker or wellness planner.">
+<meta name="claude:search" content="A personal 2027 dream planner dashboard in glossy magenta glass cards. Track sleep on a dial, tick off supplements, count steps and reading pages, check daily habits, ask an AI sleep coach, earn weekly medals and set yearly goals. Resembles a life OS, habit tracker or wellness planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=DotGothic16&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#3a0730;--g1:#b8287f;--g2:#6c1257;--ink:#fff4fb;--mut:#f5c6e4;--ac:#ffd1ef}
@@ -55,6 +55,11 @@ blockquote{margin:0;font-size:22px;font-weight:600;line-height:1.3}
 <div class="dot" id="slp"></div>
 <div class="row" style="margin-top:10px"><button id="sm">−30 min</button><span id="slq" class="pill"></span><button id="sp">+30 min</button></div>
 <div id="slh" style="margin-top:8px"></div></section>
+
+<section class="card span2" id="coach"><h2>AI sleep coach <span class="pill" id="cst">Ready</span></h2>
+<div class="row" style="flex-wrap:wrap;gap:8px"><button class="cq" data-q="Give me a 3-step plan for tonight.">Plan for tonight</button><button class="cq" data-q="Why might I feel tired today and what helps?">Why am I tired?</button><button class="cq" data-q="Suggest a calming 10-minute wind-down routine.">Wind-down routine</button></div>
+<form class="goal" id="cf"><input id="ci" placeholder="Ask about your sleep" aria-label="Ask the sleep coach"><button>Ask</button></form>
+<div id="ca" style="margin-top:12px;white-space:pre-wrap"></div><div class="note">General wellness tips, not medical advice.</div></section>
 
 <section class="card"><h2>Steps <span class="pill">Goal 8,000</span></h2>
 <div class="dot" id="stp"></div><div class="bar"><i id="stb"></i></div>
@@ -120,4 +125,15 @@ $('goals').onchange=e=>{if(e.target.dataset.g){tog(S.done,S.goals[e.target.datas
 $('goals').onclick=e=>{const d=e.target.dataset.d;if(d!=null){e.preventDefault();S.goals.splice(d,1);render()}};
 $('gf').onsubmit=e=>{e.preventDefault();const v=$('gi').value.trim();if(v){S.goals.push(v);$('gi').value='';render()}};
 $('qn').onclick=()=>{S.q++;render()};
-render()}</script></body></html>
+render();
+const ca=$('ca'),cst=$('cst');let sam=null,busy=false;
+const tip=()=>{const h=S.sleep/60;return h<6?'You slept '+h.toFixed(1)+' h. Tonight: skip caffeine after 2 pm, dim screens an hour before bed, and aim to be in bed 60 minutes earlier.':h<7?'Close to goal. Keep the same wake-up time and add a 15-minute earlier bedtime.':'Great night! Protect it: same wake-up time, morning daylight, and a light dinner.'};
+ca.textContent=tip();
+async function ask(q){if(busy)return;if(!sam){ca.textContent=tip();return}
+ busy=true;cst.textContent='Thinking…';const st=`Last night: ${(S.sleep/60).toFixed(1)} h. Rituals done today: ${S.hab.map(i=>HAB[i]).join(', ')||'none'}. Steps: ${S.steps}. Supplements taken: ${S.sup.map(i=>SUP[i]).join(', ')||'none'}.`;
+ try{await sam(`You are a warm, concise sleep coach in a personal planner. Data: ${st}\nQuestion: ${q}\nAnswer in under 110 words, plain text, short lines or a few numbered steps, no markdown symbols. Not medical advice; suggest a doctor only for persistent problems.`,{modelTier:'quick',cache:false,onText:({text})=>{ca.textContent=text}});cst.textContent='Ready'}
+ catch(e){cst.textContent=e.code==='rate_limited'?'Busy, try later':'Offline';ca.textContent=tip()}busy=false}
+document.querySelectorAll('.cq').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+$('cf').onsubmit=e=>{e.preventDefault();const v=$('ci').value.trim();if(v){ask(v);$('ci').value=''}};
+window.claude?.use?.('sample').then(x=>{sam=x;if(!x)cst.textContent='Tips mode'}).catch(()=>cst.textContent='Tips mode');
+}</script></body></html>
