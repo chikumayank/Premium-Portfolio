@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dream planner 2027</title>
-<meta name="claude:search" content="A personal 2027 dream planner dashboard in glossy magenta glass cards. Track sleep on a dial, tick off supplements, count steps and reading pages, check daily habits, ask an AI sleep coach, earn weekly medals and set yearly goals. Resembles a life OS, habit tracker or wellness planner.">
+<meta name="claude:search" content="A personal 2027 dream planner dashboard in glossy magenta glass cards. Track sleep on a dial, tick off supplements, count steps and reading pages, check daily habits, ask an AI sleep coach, log weekly mood check-ins, earn weekly medals and set yearly goals. Resembles a life OS, habit tracker or wellness planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=DotGothic16&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#3a0730;--g1:#b8287f;--g2:#6c1257;--ink:#fff4fb;--mut:#f5c6e4;--ac:#ffd1ef}
@@ -79,6 +79,16 @@ blockquote{margin:0;font-size:22px;font-weight:600;line-height:1.3}
 
 <section class="card"><h2>Today's rituals</h2><div id="hab"></div></section>
 
+<section class="card wide"><h2>Weekly check-ins <span class="pill" id="wkc"></span></h2>
+<form id="kf" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
+<label>Mood <b id="kmv">3</b>/5<input type="range" min="1" max="5" value="3" id="km" style="width:100%"></label>
+<label>Energy <b id="kev">3</b>/5<input type="range" min="1" max="5" value="3" id="ke" style="width:100%"></label>
+<label>Stress <b id="ksv">3</b>/5<input type="range" min="1" max="5" value="3" id="ks" style="width:100%"></label>
+<div class="goal" style="grid-column:1/-1;margin:0"><input id="kn" placeholder="One line about today" aria-label="Check-in note"><button>Check in</button></div></form>
+<div id="wk" style="margin-top:14px"></div>
+<div class="row" style="margin-top:10px;flex-wrap:wrap"><span class="note" id="wkn"></span><button id="wki" hidden>Weekly insight</button></div>
+<div id="wka" style="margin-top:10px;white-space:pre-wrap"></div></section>
+
 <section class="card span2"><h2>2027 goals</h2><div id="goals"></div>
 <form class="goal" id="gf"><input id="gi" placeholder="Add a dream for 2027" aria-label="New goal"><button>Add</button></form></section>
 
@@ -135,5 +145,19 @@ async function ask(q){if(busy)return;if(!sam){ca.textContent=tip();return}
  catch(e){cst.textContent=e.code==='rate_limited'?'Busy, try later':'Offline';ca.textContent=tip()}busy=false}
 document.querySelectorAll('.cq').forEach(b=>b.onclick=()=>ask(b.dataset.q));
 $('cf').onsubmit=e=>{e.preventDefault();const v=$('ci').value.trim();if(v){ask(v);$('ci').value=''}};
+S.chk=S.chk||{};
+['km','ke','ks'].forEach(id=>$(id).oninput=()=>$(id+'v').textContent=$(id).value);
+const wkDays=()=>{const o=[],d=new Date();for(let i=6;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);o.push(x.toLocaleDateString('en-CA'))}return o};
+function renderWk(){const ds=wkDays(),n=ds.filter(d=>S.chk[d]).length;$('wkc').textContent=n+'/7 this week';
+ $('wk').innerHTML=ds.map(d=>{const c=S.chk[d],w=new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short'});return `<div class="row" style="gap:8px;margin:4px 0"><span style="width:3em">${w}</span><div class="bar" style="flex:1;margin:0"><i style="width:${c?c.m*20:0}%"></i></div><span class="note" style="width:9em;margin:0">${c?'mood '+c.m+' · energy '+c.e+' · stress '+c.s:'—'}</span></div>`}).join('');
+ $('wkn').textContent=n<2?`Your week starts to talk after 2 check-ins (${n} so far).`:'Enough check-ins for a weekly read.';$('wki').hidden=n<2}
+$('kf').onsubmit=e=>{e.preventDefault();S.chk[day]={m:+$('km').value,e:+$('ke').value,s:+$('ks').value,n:$('kn').value.trim(),sl:S.sleep,st:S.steps};$('kn').value='';save();renderWk()};
+if(S.chk[day]){const c=S.chk[day];$('km').value=c.m;$('ke').value=c.e;$('ks').value=c.s;['km','ke','ks'].forEach(id=>$(id+'v').textContent=$(id).value)}
+$('wki').onclick=async()=>{const rows=wkDays().filter(d=>S.chk[d]).map(d=>{const c=S.chk[d];return `${d}: mood ${c.m}, energy ${c.e}, stress ${c.s}, sleep ${(c.sl/60).toFixed(1)}h, steps ${c.st}, note: ${c.n||'-'}`});
+ const avg=k=>(rows.length?wkDays().filter(d=>S.chk[d]).reduce((a,d)=>a+S.chk[d][k],0)/rows.length:0).toFixed(1);
+ const fb=`Average mood ${avg('m')}, energy ${avg('e')}, stress ${avg('s')} across ${rows.length} check-ins.`;
+ if(!sam){$('wka').textContent=fb;return}$('wka').textContent='Thinking…';
+ try{await sam(`You are a kind weekly reflection coach in a personal planner. Check-ins this week:\n${rows.join('\n')}\nIn under 120 words, plain text, no markdown: name one pattern you notice (e.g. sleep vs mood), one win, and one small focus for next week.`,{modelTier:'quick',cache:false,onText:({text})=>{$('wka').textContent=text}})}catch(e){$('wka').textContent=fb}};
+renderWk();
 window.claude?.use?.('sample').then(x=>{sam=x;if(!x)cst.textContent='Tips mode'}).catch(()=>cst.textContent='Tips mode');
 }</script></body></html>
