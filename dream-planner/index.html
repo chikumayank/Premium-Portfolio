@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dream planner 2027</title>
+<meta name="claude:search" content="A personal 2027 dream planner dashboard in glossy magenta glass cards. Track sleep on a dial, tick off supplements, count steps and reading pages, check daily habits, earn weekly medals and set yearly goals. Resembles a life OS, habit tracker or wellness planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3a0730;--g1:#b8287f;--g2:#6c1257;--ink:#fff4fb;--mut:#f5c6e4;--ac:#ffd1ef}
+:root[data-theme=light]{--bg:#7d1563}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;
+background:radial-gradient(circle at 15% 0%,#e0459e 0,transparent 45%),radial-gradient(circle at 100% 70%,#a0207a 0,transparent 50%),var(--bg)}
+main{max-width:1240px;margin:auto;padding:24px 16px 60px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:4px 0 0;color:var(--mut)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.card{border-radius:26px;padding:20px;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.04)),linear-gradient(160deg,var(--g1),var(--g2));
+border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 20px 40px rgba(40,0,30,.45);backdrop-filter:blur(12px)}
+.wide{grid-column:1/-1}@media(min-width:900px){.span2{grid-column:span 2}}
+h2{font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.pill{font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.18)}
+.dot{font-family:DotGothic16,monospace;font-size:56px;line-height:1;text-align:center}
+.dot small{font-size:20px}
+svg{display:block;width:100%;max-width:280px;margin:auto}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:99px;padding:0 16px;background:rgba(255,255,255,.2);cursor:pointer}
+button:hover{background:rgba(255,255,255,.3)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chk{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid rgba(255,255,255,.15);cursor:pointer}
+.chk:last-child{border:0}
+.chk input{appearance:none;width:22px;height:22px;border:2px solid #fff;border-radius:50%;flex:none;margin:0}
+.chk input:checked{background:#fff;box-shadow:inset 0 0 0 4px var(--g1)}
+.chk input:checked+span{opacity:.6;text-decoration:line-through}
+.pills{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.pillc{flex:none;width:96px;text-align:center;border-radius:20px;padding:12px 6px;background:rgba(255,255,255,.14);border:2px solid transparent}
+.pillc.on{border-color:#fff;background:rgba(255,255,255,.3)}
+.cap{width:44px;height:22px;border-radius:12px;margin:4px auto 8px;background:linear-gradient(90deg,#ffb6d9 50%,#f37ab8 50%)}
+.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:#fff;border-radius:9px;transition:width .3s}
+.medals{display:flex;gap:10px;margin:8px 0}
+.medals span{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18)}
+.medals span.on{background:radial-gradient(circle at 35% 30%,#fff,#ffc4e6 60%,#e86aae)}
+blockquote{margin:0;font-size:22px;font-weight:600;line-height:1.3}
+.goal{display:flex;gap:8px;margin-top:8px}.goal input{flex:1;min-height:44px;font-size:16px;border-radius:99px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);padding:0 16px}
+.goal input::placeholder{color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.x{background:none;min-height:32px;padding:0 8px;opacity:.7}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header><div><h1>My 2027 dream planner</h1><p id="today"></p></div><span class="pill" id="streak"></span></header>
+<div class="grid">
+<section class="card"><h2>Sleep <span class="pill">Goal 7–9 h</span></h2>
+<svg id="gauge" viewBox="0 0 200 120"></svg>
+<div class="dot" id="slp"></div>
+<div class="row" style="margin-top:10px"><button id="sm">−30 min</button><span id="slq" class="pill"></span><button id="sp">+30 min</button></div>
+<div id="slh" style="margin-top:8px"></div></section>
+
+<section class="card"><h2>Steps <span class="pill">Goal 8,000</span></h2>
+<div class="dot" id="stp"></div><div class="bar"><i id="stb"></i></div>
+<div class="row" style="margin-top:12px"><button id="s1">+1,000</button><button id="s5">+500</button><button id="s0">Reset</button></div>
+<div class="note">Quick walk after lunch counts.</div></section>
+
+<section class="card"><h2>Reading <span class="pill">Goal 20 pages</span></h2>
+<div class="row"><button id="rm" aria-label="One page less">−</button><div class="dot" id="rd"></div><button id="rp" aria-label="One page more">+</button></div>
+<div class="bar"><i id="rb"></i></div><div class="note" style="text-align:center">pages today</div></section>
+
+<section class="card span2"><h2>Supplements <span class="pill" id="supc"></span></h2>
+<div class="pills" id="sup"></div><div class="note">Tap when taken.</div></section>
+
+<section class="card"><h2>Habit of the week <span class="pill">Gym</span></h2>
+<div class="medals" id="med"></div><div class="note" id="medn"></div>
+<button id="medb" style="margin-top:10px">Log today's session</button></section>
+
+<section class="card"><h2>Today's rituals</h2><div id="hab"></div></section>
+
+<section class="card span2"><h2>2027 goals</h2><div id="goals"></div>
+<form class="goal" id="gf"><input id="gi" placeholder="Add a dream for 2027" aria-label="New goal"><button>Add</button></form></section>
+
+<section class="card wide"><blockquote id="q"></blockquote><div class="row" style="margin-top:12px"><span class="note">Your daily nudge</span><button id="qn">Another one</button></div></section>
+</div>
+<p class="note">Starts with sample entries; everything you change is saved in this browser.</p>
+</main>
+<script>{
+const K='dream27',day=new Date().toLocaleDateString('en-CA');
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=S||{goals:['Run a half marathon','Read 24 books','Save for Lisbon trip','Learn to make pasta from scratch'],done:[]};
+if(S.day!==day)Object.assign(S,{day,sleep:S.sleep??450,steps:3200,pages:6,sup:[],hab:[],q:0});
+S.med=S.med||[1,1,0,0,0,0,0];
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const SUP=['Vitamin D','Magnesium','Omega-3','Iron','B12'],HAB=['No caffeine after 2 pm','Same wake-up time','10 min stretch','Drink 2 L water','Phone away by 10 pm'];
+const Q=['Small steps every day become the year you dreamed of.','You don’t need a new year, just a new hour.','Rest is part of the plan.','Be the person your 2027 self thanks.','Consistency beats intensity.'];
+$('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+function render(){
+ const h=S.sleep/60,f=Math.min(1,Math.max(0,(h-4)/6)),a=Math.PI*(1-f),x=100+80*Math.cos(a),y=100-80*Math.sin(a);
+ $('gauge').innerHTML=`<path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="16" stroke-linecap="round"/><path d="M20 100A80 80 0 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="10" fill="#ffd1ef" stroke="#fff" stroke-width="3"/>`;
+ $('slp').innerHTML=`${Math.floor(h)}:${String(S.sleep%60).padStart(2,'0')}<small>h</small>`;
+ $('slq').textContent=h<6?'Poor':h<7?'Fair':h<=9?'Great':'Long';
+
+ $('stp').textContent=S.steps.toLocaleString();$('stb').style.width=Math.min(100,S.steps/80)+'%';
+ $('rd').textContent=S.pages;$('rb').style.width=Math.min(100,S.pages*5)+'%';
+ $('sup').innerHTML=SUP.map((s,i)=>`<button class="pillc ${S.sup.includes(i)?'on':''}" data-s="${i}" aria-pressed="${S.sup.includes(i)}"><div class="cap"></div>${s}</button>`).join('');
+ $('supc').textContent=`${S.sup.length}/${SUP.length}`;
+ $('hab').innerHTML=HAB.map((t,i)=>`<label class="chk"><input type="checkbox" data-h="${i}" ${S.hab.includes(i)?'checked':''}><span>${t}</span></label>`).join('');
+ const m=S.med.filter(Boolean).length;
+ $('med').innerHTML=S.med.map(v=>`<span class="${v?'on':''}"></span>`).join('');$('medn').textContent=`${m} of 5 sessions this week`+(m>=5?' — medal earned!':'');
+ $('goals').innerHTML=S.goals.map((g,i)=>`<label class="chk"><input type="checkbox" data-g="${i}" ${S.done.includes(g)?'checked':''}><span style="flex:1">${esc(g)}</span><button type="button" class="x" data-d="${i}" aria-label="Remove">✕</button></label>`).join('');
+ $('q').textContent=Q[S.q%Q.length];
+ const tot=S.sup.length+S.hab.length+(S.steps>=8000)+(S.pages>=20);$('streak').textContent=`${tot} wins today`;
+ save()}
+const tog=(a,v)=>a.includes(v)?a.splice(a.indexOf(v),1):a.push(v);
+$('sm').onclick=()=>{S.sleep=Math.max(180,S.sleep-30);render()};$('sp').onclick=()=>{S.sleep=Math.min(720,S.sleep+30);render()};
+$('s1').onclick=()=>{S.steps+=1000;render()};$('s5').onclick=()=>{S.steps+=500;render()};$('s0').onclick=()=>{S.steps=0;render()};
+$('rm').onclick=()=>{S.pages=Math.max(0,S.pages-1);render()};$('rp').onclick=()=>{S.pages++;render()};
+$('sup').onclick=e=>{const b=e.target.closest('[data-s]');if(b){tog(S.sup,+b.dataset.s);render()}};
+$('hab').onchange=e=>{tog(S.hab,+e.target.dataset.h);render()};
+$('medb').onclick=()=>{const i=S.med.indexOf(0);if(i>=0)S.med[i]=1;else S.med=[1,0,0,0,0,0,0];render()};
+$('goals').onchange=e=>{if(e.target.dataset.g){tog(S.done,S.goals[e.target.dataset.g]);render()}};
+$('goals').onclick=e=>{const d=e.target.dataset.d;if(d!=null){e.preventDefault();S.goals.splice(d,1);render()}};
+$('gf').onsubmit=e=>{e.preventDefault();const v=$('gi').value.trim();if(v){S.goals.push(v);$('gi').value='';render()}};
+$('qn').onclick=()=>{S.q++;render()};
+render()}</script></body></html>
