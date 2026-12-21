@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trip photo sorter</title>
+<meta name="claude:search" content="A trip photo sorter prototype. A swirling pile of photo thumbnails flies into category cards like Beaches, Food, Streets and Sunsets, with counts ticking up. Drop your own photos to sort them by colour and mood, spot near-duplicates, browse a day-by-day timeline and open any photo in a lightbox. Pink and black, like a polished photo-organiser app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120810);--ink:light-dark(#170a12,#fbe9f0);--pink:light-dark(#ffd6e0,#3a1526);--hot:#e8336f;--card:light-dark(#fff5f8,#1e0e18);--line:light-dark(#f3c3d2,#4a2036);--mute:light-dark(#7a4a5e,#d6a8bb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,label.btn{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.ghost,label.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,label.btn:focus-within,.tile:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+header{background:var(--pink);padding:28px 16px 24px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+h1 i{font-family:"Instrument Serif",serif;font-weight:400;color:var(--hot)}
+.sub{margin:8px 0 18px;color:var(--mute);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.stat{background:var(--bg);border-radius:18px;padding:12px 14px}
+.stat b{display:block;font-size:clamp(26px,4vw,38px);line-height:1;font-weight:800}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.hot b{color:var(--hot)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+main{padding:20px 16px 60px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button[aria-pressed=false]{background:transparent;color:var(--ink)}
+#stage{position:relative;min-height:340px}
+#pile{position:relative;height:min(60vw,380px);display:grid;place-items:center}
+#pile .hint{position:absolute;bottom:0;font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.cat{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:14px}
+.cat h3{margin:0 0 10px;font-size:17px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cat h3 b{font-size:22px;color:var(--hot)}
+.thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.tile{aspect-ratio:1;border-radius:8px;background:var(--line) center/cover;position:relative;border:0;padding:0;min-height:0;cursor:zoom-in}
+.thumbs .tile{opacity:0}
+.thumbs .tile.in{opacity:1;transition:opacity .2s}
+.tile.dup::after{content:"dup";position:absolute;top:3px;right:3px;font-size:10px;font-weight:800;background:var(--hot);color:#fff;border-radius:5px;padding:0 4px;line-height:15px}
+.more{font-size:13px;color:var(--mute);margin-top:8px}
+.fly{position:fixed;left:0;top:0;width:34px;height:34px;border-radius:7px;background:#ddd center/cover;box-shadow:0 2px 6px #0004;z-index:20;pointer-events:none;will-change:transform}
+.day{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1.5px solid var(--line)}
+.day h3{margin:0;font-size:17px}.day h3 span{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.day .thumbs{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+.day .thumbs .tile{opacity:1}
+@media(max-width:600px){.day{grid-template-columns:1fr}}
+#lb{position:fixed;inset:0;background:#0a0408ee;display:none;place-items:center;z-index:50;padding:20px}
+#lb.on{display:grid}
+#lb img{max-width:100%;max-height:78vh;border-radius:14px}
+#lb p{color:#fbe9f0;text-align:center;margin:12px 0 0}
+#lb .x{position:absolute;top:14px;right:14px;background:#fbe9f0;color:#170a12;border-color:#fbe9f0}
+#drop.over{outline:3px dashed var(--hot);outline-offset:6px;border-radius:24px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(prefers-reduced-motion:reduce){.fly{transition:none!important}}
+</style>
+</head>
+<body>
+<header id="drop"><div class="wrap">
+  <h1>Sorting my <i>trip photos</i></h1>
+  <p class="sub">Drop a folder of photos and watch the pile sort itself into categories, with near-duplicates flagged and a day-by-day timeline.</p>
+  <div class="bar">
+    <label class="btn">Choose photos<input id="pick" type="file" accept="image/*" multiple hidden></label>
+    <label class="btn ghost">Choose a folder<input id="pickdir" type="file" webkitdirectory multiple hidden></label>
+    <button class="ghost" id="demo">Replay sample trip</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>Photos</span></div>
+    <div class="stat"><b id="sCats">0</b><span>Categories</span></div>
+    <div class="stat"><b id="sDays">0</b><span>Trip days</span></div>
+    <div class="stat hot"><b id="sDup">0</b><span>Near-duplicates</span></div>
+  </div>
+</div></header>
+<main><div class="wrap">
+  <div class="tabs">
+    <button id="tCat" aria-pressed="true">Categories</button>
+    <button id="tDay" aria-pressed="false">Timeline</button>
+    <button id="tDup" aria-pressed="false">Duplicates only</button>
+  </div>
+  <div id="stage"><div id="pile"><span class="hint">Shuffling the pile…</span></div><div id="out"></div></div>
+  <p class="note" id="note">Showing a generated sample trip. Your own photos stay in this browser; nothing is uploaded.</p>
+</div></main>
+<div id="lb" role="dialog" aria-modal="true"><button class="x" id="lbx">Close</button><div><img id="lbi" alt=""><p id="lbp"></p></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let photos=[],view='cat',run=0;
+
+/* ---------- sample trip: drawn thumbnails ---------- */
+const SAMPLE=[
+ ['Beaches & water',38,(g,r)=>{sky(g,'#7fd3f5','#c9f0ff');g.fillStyle='#1d8fc4';g.fillRect(0,70,120,25);g.fillStyle='#f2d9a6';g.fillRect(0,92,120,30);sun(g,30+r*60,30,'#fff6b0')}],
+ ['Food & cafés',29,(g,r)=>{g.fillStyle=['#8a5a3c','#d9b08c','#3c2a22'][r*3|0];g.fillRect(0,0,120,120);g.fillStyle='#fff';circ(g,60,62,40);g.fillStyle=['#e4572e','#f2c14e','#6aa84f','#c0392b'][r*4|0];circ(g,60,62,24);g.fillStyle='#fff8';circ(g,52,54,6)}],
+ ['Streets & city',33,(g,r)=>{sky(g,'#bcd4e6','#eef3f7');for(let i=0;i<5;i++){g.fillStyle=['#e07a5f','#f4d35e','#81b29a','#3d405b','#f2cc8f'][(i+r*5|0)%5];const h=40+((i*37+r*90)%50);g.fillRect(i*25,120-h,23,h)}g.fillStyle='#555';g.fillRect(0,110,120,10)}],
+ ['Hills & nature',41,(g,r)=>{sky(g,'#a8d8ea','#e3f4ea');g.fillStyle='#4f8a5b';tri(g,-20,120,40,40+r*20,100,120);g.fillStyle='#2f6b3e';tri(g,30,120,90,50,150,120);g.fillStyle='#fff';tri(g,82,58,90,50,98,58)}],
+ ['Sunsets',22,(g,r)=>{sky(g,'#ff7e5f','#feb47b');sun(g,60,70+r*15,'#fff1c1');g.fillStyle='#2b1830';g.fillRect(0,92,120,30)}],
+ ['Night out',26,(g,r)=>{sky(g,'#0b0820','#2a1240');for(let i=0;i<9;i++){g.fillStyle=['#ff4fa0','#ffd23f','#3ee8ff'][i%3];circ(g,(i*29+r*50)%120,20+(i*41)%80,3+(i%3))}}],
+ ['Selfies & people',47,(g,r)=>{g.fillStyle=['#ffd6e0','#cde7f0','#f6e3c5'][r*3|0];g.fillRect(0,0,120,120);g.fillStyle=['#8d5524','#c68642','#f1c27d','#e0ac69'][r*4|0];circ(g,60,52,24);g.fillRect(30,80,60,40);g.fillStyle='#2b1b14';g.fillRect(36,26,48,14)}],
+];
+function sky(g,a,b){const l=g.createLinearGradient(0,0,0,120);l.addColorStop(0,a);l.addColorStop(1,b);g.fillStyle=l;g.fillRect(0,0,120,120)}
+function circ(g,x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function sun(g,x,y,c){g.fillStyle=c;circ(g,x,y,14)}
+function tri(g,a,b,c,d,e,f){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.lineTo(e,f);g.fill()}
+function sample(){
+  const cv=document.createElement('canvas');cv.width=cv.height=120;const g=cv.getContext('2d');
+  const start=new Date(2026,10,14);let out=[],k=0;
+  SAMPLE.forEach(([cat,n,draw])=>{for(let i=0;i<n;i++){let r=((k*9301+49297)%233280)/233280;k++;
+    const dup=i%9===4; if(dup) r=((k-2)*9301+49297)%233280/233280;
+    draw(g,r);const url=cv.toDataURL('image/jpeg',.7);
+    const day=(k*7)%6;out.push({url,full:url,cat,name:cat.split(' ')[0]+'_'+String(i+1).padStart(3,'0')+'.jpg',date:new Date(+start+day*864e5),dup})}});
+  return shuffle(out);
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- your photos: colour + mood classifier, aHash duplicates ---------- */
+const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+async function analyse(file){
+  const bmp=await createImageBitmap(file);
+  const w=160,h=Math.round(160*bmp.height/bmp.width)||160;cv.width=w;cv.height=h;g.drawImage(bmp,0,0,w,h);
+  const url=cv.toDataURL('image/jpeg',.75);
+  const d=g.getImageData(0,0,w,h).data;let R=0,G=0,B=0,n=0,warm=0,blue=0,green=0,dark=0,sat=0;
+  for(let i=0;i<d.length;i+=16){const r=d[i],gg=d[i+1],b=d[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),l=(mx+mn)/2;
+    R+=r;G+=gg;B+=b;n++;if(l<55)dark++;const s=mx?(mx-mn)/mx:0;sat+=s;
+    if(s>.25){if(r>gg&&r>b&&gg>b*1.1)warm++;else if(b>r&&b>=gg*.9)blue++;else if(gg>r&&gg>b)green++}}
+  dark/=n;warm/=n;blue/=n;green/=n;sat/=n;const lum=(R+G+B)/3/n;
+  const cat=dark>.55?'Night & moody':warm>.35&&lum<150?'Golden hour':blue>.3?'Sky & water':green>.25?'Greenery':warm>.25?'Warm & cosy':sat<.12?'Black & white':lum>170?'Bright & airy':'Everyday moments';
+  // 8x8 average hash
+  cv.width=cv.height=8;g.drawImage(bmp,0,0,8,8);const p=g.getImageData(0,0,8,8).data;const gr=[];for(let i=0;i<p.length;i+=4)gr.push(p[i]+p[i+1]+p[i+2]);
+  const avg=gr.reduce((a,b)=>a+b)/64;const hash=gr.map(v=>v>avg?1:0);bmp.close?.();
+  return{url,full:URL.createObjectURL(file),cat,name:file.name,date:new Date(file.lastModified),hash,dup:false};
+}
+async function load(files){
+  files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+  const my=++run;$('out').innerHTML='';$('pile').innerHTML='<span class="hint" id="prog">Reading 0 of '+files.length+'…</span>';$('pile').style.display='';
+  const res=[];for(const f of files){try{res.push(await analyse(f))}catch(e){}if(my!==run)return;$('prog').textContent='Reading '+res.length+' of '+files.length+'…'}
+  for(let i=0;i<res.length;i++)for(let j=0;j<i;j++){let dd=0;for(let b=0;b<64;b++)dd+=res[i].hash[b]!==res[j].hash[b];if(dd<=5){res[i].dup=true;break}}
+  $('note').textContent='Sorted by colour and light, right here in your browser. When you share the folder with Claude, it looks at every photo and sorts by what is in it.';
+  start(shuffle(res),my);
+}
+
+/* ---------- render + fly animation ---------- */
+function groups(list){const m=new Map();list.forEach(p=>{if(!m.has(p.cat))m.set(p.cat,[]);m.get(p.cat).push(p)});return[...m].sort((a,b)=>b[1].length-a[1].length)}
+const fmt=d=>d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const key=d=>d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
+function stats(){const days=new Set(photos.map(p=>key(p.date)));
+  $('sTotal').textContent=photos.length;$('sCats').textContent=groups(photos).length;$('sDays').textContent=days.size;$('sDup').textContent=photos.filter(p=>p.dup).length}
+function tile(p){const i=photos.indexOf(p);return`<button class="tile${p.dup?' dup':''}" data-i="${i}" style="background-image:url(${p.url})" aria-label="${esc(p.name)}"></button>`}
+function render(animate){
+  const list=view==='dup'?photos.filter(p=>p.dup):photos;
+  if(view==='day'){const m=new Map();[...list].sort((a,b)=>a.date-b.date).forEach(p=>{const k=key(p.date);if(!m.has(k))m.set(k,[]);m.get(k).push(p)});
+    $('out').innerHTML=[...m.values()].map((ps,i)=>`<section class="day"><h3>Day ${i+1}<span>${esc(fmt(ps[0].date))} · ${ps.length} photos</span></h3><div class="thumbs">${ps.map(tile).join('')}</div></section>`).join('');return}
+  $('out').innerHTML=list.length?`<div class="grid">${groups(list).map(([c,ps])=>`<article class="cat"><h3>${esc(c)}<b data-n="${ps.length}">${animate?0:ps.length}</b></h3><div class="thumbs">${ps.slice(0,18).map(tile).join('')}</div>${ps.length>18?`<div class="more">+${ps.length-18} more</div>`:''}</article>`).join('')}</div>`:'<p>No near-duplicates found.</p>';
+  if(!animate)$('out').querySelectorAll('.thumbs .tile').forEach(t=>t.classList.add('in'));
+}
+function start(list,my){
+  photos=list;stats();view='cat';setTabs();
+  const pile=$('pile');pile.style.display='';const hint=pile.querySelector('.hint');if(hint)hint.textContent='Shuffling the pile…';
+  render(true);
+  const pr=pile.getBoundingClientRect(),cx=pr.left+pr.width/2,cy=pr.top+pr.height/2,R=Math.min(pr.width,pr.height)/2-30;
+  const flies=photos.map((p,i)=>{const el=document.createElement('div');el.className='fly';el.style.backgroundImage=`url(${p.url})`;
+    const a=Math.random()*6.283,rr=R*Math.sqrt(Math.random());p._x=cx+Math.cos(a)*rr-17;p._y=cy+Math.sin(a)*rr-17;p._r=Math.random()*60-30;
+    el.style.transform=`translate(${p._x}px,${p._y}px) rotate(${p._r}deg) scale(0)`;document.body.appendChild(el);return el});
+  requestAnimationFrame(()=>flies.forEach((el,i)=>{const p=photos[i];el.style.transition=`transform .5s cubic-bezier(.2,1.4,.4,1) ${i*4}ms`;el.style.transform=`translate(${p._x}px,${p._y}px) rotate(${p._r}deg)`}));
+  const wait=reduce?0:900+photos.length*4;
+  setTimeout(()=>{if(my!==run){flies.forEach(f=>f.remove());return}
+    pile.style.display='none';
+    const shift=pile.getBoundingClientRect().height; // pile hidden: cards moved up
+    const counts=new Map();
+    photos.forEach((p,i)=>{const el=flies[i],idx=photos.indexOf(p);const t=$('out').querySelector(`.thumbs .tile[data-i="${idx}"]`);
+      const card=[...$('out').querySelectorAll('.cat')].find(c=>c.querySelector('h3').firstChild.textContent===p.cat);
+      const target=(t||card.querySelector('h3 b')).getBoundingClientRect();const delay=reduce?0:i*(1400/photos.length);
+      el.style.transition=reduce?'none':`transform .75s cubic-bezier(.6,0,.2,1) ${delay}ms, opacity .3s ${delay+500}ms`;
+      el.style.transform=`translate(${target.left}px,${target.top}px) rotate(0) scale(${t?target.width/34:.4})`;el.style.transformOrigin='0 0';
+      setTimeout(()=>{if(t)t.classList.add('in');el.remove();const b=card.querySelector('h3 b');counts.set(b,(counts.get(b)||0)+1);b.textContent=counts.get(b)},reduce?0:delay+750);
+    });
+  },wait);
+}
+
+/* ---------- controls ---------- */
+function setTabs(){$('tCat').ariaPressed=view==='cat';$('tDay').ariaPressed=view==='day';$('tDup').ariaPressed=view==='dup'}
+[['tCat','cat'],['tDay','day'],['tDup','dup']].forEach(([id,v])=>$(id).addEventListener('click',()=>{run++;document.querySelectorAll('.fly').forEach(f=>f.remove());$('pile').style.display='none';view=v;setTabs();render(false)}));
+$('demo').addEventListener('click',()=>{const my=++run;document.querySelectorAll('.fly').forEach(f=>f.remove());$('note').textContent='Showing a generated sample trip. Your own photos stay in this browser; nothing is uploaded.';start(sample(),my)});
+$('pick').addEventListener('change',e=>load(e.target.files));
+$('pickdir').addEventListener('change',e=>load(e.target.files));
+const dz=document.body;
+dz.addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});
+dz.addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files)});
+$('out').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;const p=photos[+t.dataset.i];
+  $('lbi').src=p.full;$('lbi').alt=p.name;$('lbp').textContent=`${p.name} · ${p.cat} · ${fmt(p.date)}${p.dup?' · near-duplicate':''}`;$('lb').classList.add('on');$('lbx').focus()});
+const close=()=>$('lb').classList.remove('on');
+$('lbx').addEventListener('click',close);$('lb').addEventListener('click',e=>{if(e.target.id==='lb')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+start(sample(),++run);
+}
+</script>
+</body>
+</html>
