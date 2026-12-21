@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trip photo sorter</title>
-<meta name="claude:search" content="A trip photo sorter prototype. A swirling pile of photo thumbnails flies into category cards like Beaches, Food, Streets and Sunsets, with counts ticking up. Drop your own photos to sort them by colour and mood, spot near-duplicates, browse a day-by-day timeline, see where photos were taken on a map of trip spots joined in visit order, play a story-style highlights reel of the best shots with generated music that cuts on the beat or your own song, a trip colour palette, and open any photo in a lightbox. Pink and black, like a polished photo-organiser app.">
+<meta name="claude:search" content="A trip photo sorter prototype. A swirling pile of photo thumbnails flies into category cards like Beaches, Food, Streets and Sunsets, with counts ticking up. Drop your own photos to sort them by colour and mood, spot near-duplicates, browse a day-by-day timeline, see where photos were taken on a map of trip spots joined in visit order, play a story-style highlights reel of the best shots with transitions, animated captions and generated music that cuts on the beat or your own song, a trip colour palette, and open any photo in a lightbox. Pink and black, like a polished photo-organiser app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
@@ -74,8 +74,38 @@ main{padding:20px 16px 60px}
 #hl{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:760px){#hl{grid-template-columns:1fr}}
 .reel{position:relative;aspect-ratio:9/16;max-height:78vh;margin-inline:auto;border-radius:24px;overflow:hidden;background:#120810;color:#fff;max-width:380px;width:100%;user-select:none}
-.slide{position:absolute;inset:0;opacity:0;transition:opacity .6s}
-.slide.on{opacity:1}
+.slide{position:absolute;inset:0;opacity:0;overflow:hidden;--t:.7s}
+.slide.on{opacity:1;z-index:1}
+.slide.out{opacity:1;z-index:0}
+/* transitions: incoming .on and outgoing .out, chosen per cut */
+.reel[data-tr=fade] .slide.on{animation:fIn var(--t) ease both}
+.reel[data-tr=slide] .slide.on{animation:sIn var(--t) cubic-bezier(.7,0,.2,1) both}.reel[data-tr=slide] .slide.out{animation:sOut var(--t) cubic-bezier(.7,0,.2,1) both}
+.reel[data-tr=zoom] .slide.on{animation:zIn var(--t) cubic-bezier(.2,.8,.2,1) both}.reel[data-tr=zoom] .slide.out{animation:zOut var(--t) ease-in both}
+.reel[data-tr=wipe] .slide.on{animation:wIn var(--t) cubic-bezier(.7,0,.2,1) both}
+.reel[data-tr=blur] .slide.on{animation:bIn var(--t) ease both}.reel[data-tr=blur] .slide.out{animation:bOut var(--t) ease both}
+.reel[data-tr=spin] .slide.on{animation:rIn var(--t) cubic-bezier(.2,.8,.2,1) both}
+@keyframes fIn{from{opacity:0}}
+@keyframes sIn{from{transform:translateX(100%)}}@keyframes sOut{to{transform:translateX(-35%);filter:brightness(.5)}}
+@keyframes zIn{from{transform:scale(1.6);opacity:0}}@keyframes zOut{to{transform:scale(.85);opacity:0}}
+@keyframes wIn{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+@keyframes bIn{from{opacity:0;filter:blur(18px) saturate(2)}}@keyframes bOut{to{opacity:0;filter:blur(18px)}}
+@keyframes rIn{from{transform:rotate(-8deg) scale(1.3);opacity:0}}
+.reel::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+.reel.flash::after{animation:fl .35s ease-out}
+@keyframes fl{from{opacity:.55}}
+/* text animations: words rise, letters drop in, lines type on */
+.w,.ch{display:inline-block;white-space:pre}
+.slide.on .cap .w{animation:up .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--k)*70ms)}
+.slide.on .cap span{animation:type 1s steps(24) both .6s}
+.slide.on.title .ch{animation:drop .55s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.15s + var(--k)*40ms)}
+.slide.on.title em .ch{animation-name:up;animation-delay:calc(.55s + var(--k)*30ms)}
+.slide.on.title p{animation:up .6s ease both 1s}
+.slide.on .sw span{animation:grow .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.8s + var(--k)*110ms)}
+@keyframes up{from{opacity:0;transform:translateY(110%)}}
+@keyframes drop{from{opacity:0;transform:translateY(-60%) rotate(-12deg)}}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes grow{from{transform:scaleY(0)}}
+.cap span{display:inline-block}
 .slide i{position:absolute;inset:-6%;background:center/cover}
 .slide.on i{animation:kb var(--d,3.2s) linear forwards}
 .slide:nth-child(even).on i{animation-name:kb2}
@@ -100,10 +130,9 @@ main{padding:20px 16px 60px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .reel .big{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:4;background:#fff;color:#170a12;border-color:#fff;min-height:52px;padding:0 24px;font-size:16px;box-shadow:0 6px 24px #0005}
 .reel .big.gone{display:none}
-.reel.beat .slide.on{animation:pop .35s ease-out}
-@keyframes pop{from{transform:scale(1.035)}to{transform:scale(1)}}
+
 .sw{display:flex;justify-content:center;gap:6px;margin-top:18px}.sw span{width:40px;height:72px;border-radius:12px;border:2px solid #fff6}
-@media(prefers-reduced-motion:reduce){.fly{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.reel .slide,.reel .slide *{animation:none!important}.reel .slide.out{opacity:0}.fly{transition:none!important}}
 </style>
 </head>
 <body>
@@ -263,7 +292,7 @@ function autoMood(){const ps=photos.filter(p=>p.rgb);if(!ps.length)return'chill'
   const lum=ps.reduce((a,p)=>a+(p.rgb[0]+p.rgb[1]+p.rgb[2])/3,0)/ps.length,warm=ps.reduce((a,p)=>a+(p.rgb[0]-p.rgb[2]),0)/ps.length;
   return lum<95?'cinematic':warm>25||lum>150?'upbeat':'chill'}
 
-let ac=null,master=null;const reel={i:0,t:[],play:false,picks:[],slides:0,mood:'auto',len:30,song:null,songBpm:0,src:null,muted:false,start:0,beat:.5,per:4};
+let ac=null,master=null;const reel={tr:'mixed',ot:0,i:0,t:[],play:false,picks:[],slides:0,mood:'auto',len:30,song:null,songBpm:0,src:null,muted:false,start:0,beat:.5,per:4};
 function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination)}master.gain.value=reel.muted?0:.8;return ac}
 const hz=m=>440*2**((m-69)/12);
 function tone(t,f,d,type,vol,dest=master){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(dest);o.start(t);o.stop(t+d+.05)}
@@ -288,23 +317,34 @@ function big(p){if(!p.draw)return p.full||p.url;if(p.big)return p.big;const c=do
 function moodKey(){return reel.mood==='auto'?autoMood():reel.mood}
 function timing(){const bpm=reel.song?reel.songBpm:MOODS[moodKey()].bpm;reel.beat=60/bpm;reel.per=reel.beat*4<1.6?8:4;return reel.beat*reel.per}
 
+/* split text for animation: words or letters, each with its index */
+const words=t=>String(t).split(' ').map((w,k)=>`<span class="w" style="--k:${k}">${esc(w)}</span>`).join(' ');
+const chars=t=>[...String(t)].map((c,k)=>`<span class="ch" style="--k:${k}">${esc(c)}</span>`).join('');
+const num=n=>`<span data-count="${n}">${n}</span>`;
 function buildReel(){const slide=timing();const count=Math.max(3,Math.min(40,Math.round(reel.len/slide)-3));const picks=reel.picks=best(count);
   const pl=places(),days=new Set(photos.map(p=>key(p.date))).size,pal=palette();
   const where=pl.length?[...pl].sort((a,b)=>b.ps.length-a.ps.length).slice(0,3).map(c=>c.name.split(' (')[0]).join(' · '):'My trip';
   const top=pl.length?[...pl].sort((a,b)=>b.ps.length-a.ps.length)[0]:null;
   const byDay={};photos.forEach(p=>{const d=dayN(p);byDay[d]=(byDay[d]||0)+1});const busy=Object.entries(byDay).sort((a,b)=>b[1]-a[1])[0];
-  const slides=[`<div class="slide title"><div><h2>${days} days<em>of the trip</em></h2><p>${esc(where)}</p></div></div>`,
-    ...picks.map(p=>`<div class="slide"><i style="background-image:url(${big(p)})"></i><div class="cap"><b>${esc(p.place||p.cat)}</b><span>Day ${dayN(p)} · ${esc(fmt(p.date))}</span></div></div>`),
-    `<div class="slide title pal"><div><h2>Your trip<em>in colour</em></h2><div class="sw">${pal.map(c=>`<span style="background:${c}"></span>`).join('')}</div><p>The five colours your camera saw most</p></div></div>`,
-    `<div class="slide title"><div><h2>${photos.length} photos<em>${picks.length} favourites</em></h2><p>${top?`Most photographed: ${esc(top.name.split(' (')[0])}, ${top.ps.length} shots<br>`:''}Busiest day: Day ${busy[0]}, ${busy[1]} photos</p></div></div>`];
+  const slides=[`<div class="slide title"><div><h2>${num(days)} ${chars('days')}<em>${chars('of the trip')}</em></h2><p>${esc(where)}</p></div></div>`,
+    ...picks.map(p=>`<div class="slide"><i style="background-image:url(${big(p)})"></i><div class="cap"><b>${words(p.place||p.cat)}</b><span>Day ${dayN(p)} · ${esc(fmt(p.date))}</span></div></div>`),
+    `<div class="slide title pal"><div><h2>${chars('Your trip')}<em>${chars('in colour')}</em></h2><div class="sw">${pal.map((c,k)=>`<span style="background:${c};--k:${k}"></span>`).join('')}</div><p>The five colours your camera saw most</p></div></div>`,
+    `<div class="slide title"><div><h2>${num(photos.length)} ${chars('photos')}<em>${num(picks.length)} ${chars('favourites')}</em></h2><p>${top?`Most photographed: ${esc(top.name.split(' (')[0])}, ${top.ps.length} shots<br>`:''}Busiest day: Day ${busy[0]}, ${busy[1]} photos</p></div></div>`];
   reel.slides=slides.length;
   return`<div class="reel" id="reel" tabindex="0" aria-label="Highlights reel"><div class="prog">${slides.map(()=>'<s><u></u></s>').join('')}</div>${slides.join('')}<div class="tapl" id="rPrev"></div><div class="tapr" id="rNext"></div>
     <button class="big" id="rBig">Play with music</button></div>
   <div class="rc"><button id="rPlay">Play</button><button class="ghost" id="rBack" aria-label="Previous">Prev</button><button class="ghost" id="rFwd" aria-label="Next">Next</button><button class="ghost" id="rMute">${reel.muted?'Unmute':'Mute'}</button></div>`}
-function paint(i,animate){const R=$('reel');if(!R)return;reel.i=i;$('rBig').classList.toggle('gone',reel.play||i>0);const dur=timing()*1000;
-  R.querySelectorAll('.slide').forEach((s,j)=>{s.classList.toggle('on',j===i);s.style.setProperty('--d',dur+'ms')});
+const TRS=['fade','slide','zoom','wipe','blur','spin'];
+function trFor(i){const m=reel.tr;if(m!=='mixed')return m;if(i===0)return'fade';const t=moodKey(),pool=t==='cinematic'?['fade','blur','wipe']:t==='upbeat'?['slide','zoom','spin','wipe']:['fade','slide','blur','wipe'];return pool[i%pool.length]}
+function countUp(el,dur){const n=+el.dataset.count,t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/dur);el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function paint(i,animate){const R=$('reel');if(!R)return;const prev=reel.i;reel.i=i;
+  const tr=animate?trFor(i):'fade';R.dataset.tr=tr;const sl=R.querySelectorAll('.slide');
+  sl.forEach(s=>s.classList.remove('out'));if(animate&&prev!==i&&sl[prev]){sl[prev].classList.add('out');clearTimeout(reel.ot);reel.ot=setTimeout(()=>sl[prev].classList.remove('out'),800)}
+  sl[i]?.querySelectorAll('[data-count]').forEach(e=>reduce?0:countUp(e,1200));
+  if(animate&&!reduce&&(tr==='zoom'||tr==='spin'||i===sl.length-1)){R.classList.remove('flash');R.offsetWidth;R.classList.add('flash')}$('rBig').classList.toggle('gone',reel.play||i>0);const dur=timing()*1000;
+  R.querySelectorAll('.slide').forEach((s,j)=>{if(j===i&&s.classList.contains('on')){s.classList.remove('on');s.offsetWidth}s.classList.toggle('on',j===i);s.style.setProperty('--d',dur+'ms')});
   R.querySelectorAll('.prog u').forEach((u,j)=>{u.style.transition='none';u.style.width=j<i?'100%':'0';if(j===i&&animate&&!reduce){u.offsetWidth;u.style.transition=`width ${dur}ms linear`;u.style.width='100%'}});
-  if(animate&&!reduce){R.classList.remove('beat');R.offsetWidth;R.classList.add('beat')}}
+}
 function stopAll(){reel.t.forEach(clearTimeout);reel.t=[];if(reel.src){try{reel.src.stop()}catch(e){}reel.src=null}if(ac&&master){master.disconnect();master=ac.createGain();master.connect(ac.destination);master.gain.value=reel.muted?0:.8}
   reel.play=false;const b=$('rPlay');if(b)b.textContent='Play'}
 /* play from slide `from`; every cut lands on the beat */
@@ -323,6 +363,9 @@ function renderHl(){stopAll();const html=buildReel();const mk=moodKey();
     <div class="seg" role="group" aria-label="Music">${[['auto',`Auto (${MOODS[autoMood()].name})`],['chill','Chill'],['upbeat','Upbeat'],['cinematic','Cinematic']].map(([k,l])=>`<button class="${!reel.song&&reel.mood===k?'':'ghost'}" data-mood="${k}">${l}</button>`).join('')}
       <label class="btn ${reel.song?'':'ghost'}">${reel.song?`Your song · ${reel.songBpm} BPM`:'Use my own song'}<input id="song" type="file" accept="audio/*" hidden></label></div>
     <p class="note" style="margin:6px 0 16px">${reel.song?'Cuts land on the beat of your song.':`Original music made here in your browser to match the trip's light and colour. ${MOODS[mk].bpm} BPM, every cut on the beat.`}</p>
+    <h2>Transitions</h2>
+    <div class="seg" role="group" aria-label="Transitions">${['mixed',...TRS].map(k=>`<button class="${reel.tr===k?'':'ghost'}" data-tr="${k}">${k==='mixed'?'Auto mix':k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+    <p class="note" style="margin:6px 0 16px">Auto mix changes style on each cut to suit the music: soft for cinematic, punchy for upbeat.</p>
     <h2>Length</h2>
     <div class="seg" role="group" aria-label="Length">${[15,30,60].map(s=>`<button class="${reel.len===s?'':'ghost'}" data-len="${s}">${s} s</button>`).join('')}</div>
     <h2 style="margin-top:20px">Best ${reel.picks.length} shots</h2><p class="note" style="margin:0 0 14px">Picked for sharpness, contrast and colour, a few per category, no near-duplicates, in trip order.</p>
@@ -331,6 +374,7 @@ function renderHl(){stopAll();const html=buildReel();const mk=moodKey();
   $('rMute').onclick=()=>{reel.muted=!reel.muted;if(master)master.gain.value=reel.muted?0:.8;$('rMute').textContent=reel.muted?'Unmute':'Mute'};
   $('reel').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')jump(-1);if(e.key==='ArrowRight')jump(1);if(e.key===' '){e.preventDefault();toggle()}});
   document.querySelectorAll('[data-mood]').forEach(b=>b.onclick=()=>{reel.mood=b.dataset.mood;reel.song=null;renderHl();playFrom(0)});
+  document.querySelectorAll('.seg [data-tr]').forEach(b=>b.onclick=()=>{reel.tr=b.dataset.tr;document.querySelectorAll('.seg [data-tr]').forEach(x=>x.className=x===b?'':'ghost');if(!reel.play)playFrom(reel.i>=reel.slides-1?0:reel.i)});
   document.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{reel.len=+b.dataset.len;renderHl()});
   $('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{audio();const buf=await ac.decodeAudioData(await f.arrayBuffer());reel.song=buf;reel.songBpm=bpmOf(buf);renderHl();playFrom(0)}catch(err){e.target.closest('label').firstChild.textContent='That file could not be read'}};
   paint(0,false)}
