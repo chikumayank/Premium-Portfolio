@@ -16,8 +16,29 @@ You do these steps once. No coding needed. Set aside about an hour.
 
 1. Go to cloudflare.com and sign up.
 2. Open **Workers & Pages**, create a **Pages** project and connect it to this GitHub repository.
-3. Choose the branch that holds this work. Leave the build command empty. Set the build output folder to `trip-studio/web`.
+3. Choose the branch that holds this work, then set:
+   - **Build command**: leave empty
+   - **Root directory** (under advanced settings): `trip-studio`
+   - **Build output directory**: `web`
 4. Press **Deploy**. You get an address such as `https://your-name.pages.dev`.
+
+### Storage for full-size photos and videos
+
+1. In Cloudflare, open **R2** and turn it on. Cloudflare asks for a payment card even though the first 10 GB are free.
+2. Create a bucket, for example `trip-media`. Leave public access **off**.
+3. Open your Pages project, then **Settings**, then **Bindings**. Add an **R2 bucket** binding: variable name `MEDIA`, bucket `trip-media`.
+4. In the same Settings, under **Variables and Secrets**, add:
+   - `SUPABASE_URL`: your Project URL
+   - `SUPABASE_SECRET_KEY`: the **secret** key from Supabase (older projects call it **service_role**). Choose type **Secret**. Paste it only here. Never put it in chat, in `config.js` or in GitHub.
+5. Deploy again. Open `https://your-address/api/status`. It should show `{"on":true}`.
+
+Until this is done, the website still works and saves small copies only.
+
+**Space per person** is 2 GB. To give someone more, add a row to the `storage_limits` table in Supabase with their user ID and the number of bytes (100 GB is `100000000000`).
+
+**Bills:** set a billing notification in Cloudflare before you invite people.
+
+**Backup:** R2 is one copy. Before launch, arrange a second one.
 
 ## 3. Tell Supabase about the website
 
@@ -37,4 +58,5 @@ Under **Authentication**, then **Providers**, open **Google**. Supabase shows a 
 
 1. Open the website, add a few photos and press **Save trip**.
 2. Open it on another device, sign in with the same account and open the trip.
-3. Sign in with a different account. **My trips** must be empty.
+3. Choose **Save full size**, then open the trip on the other device and play a video.
+4. Sign in with a different account. **My trips** must be empty.

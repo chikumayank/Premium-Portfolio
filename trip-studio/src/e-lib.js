@@ -41,7 +41,8 @@ async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=
    <div class="row"><span>Photo score</span><b>${Math.round(clamp(p.score,0,1)*100)}/100</b></div>
    ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}
    <div class="sw" style="margin:16px 0">${p.sw.slice(0,6).map(c=>`<i style="background:${rgb(c)}"></i>`).join('')}</div>
-   <b style="font-size:13px">Similar photos</b><div class="sim">${sim.map(x=>`<img src="${x.url}" data-id="${x.id}" alt="Similar photo">`).join('')}</div>`;
+   ${window.lbExtra?.(p)||''}
+   <b style="font-size:13px;display:block;margin-top:16px">Similar photos</b><div class="sim">${sim.map(x=>`<img src="${x.url}" data-id="${x.id}" alt="Similar photo">`).join('')}</div>`;
   $('lbP').disabled=LBs.i<=0;$('lbN').disabled=LBs.i>=LBs.ids.length-1}
 function lbVideo(p){const v=$('lbV'),b=$('lbL');if(v.src)dropVideo(v);v.hidden=!isClip(p);v.controls=isClip(p);$('lbI').hidden=isClip(p);b.hidden=!isLive(p);v.onended=null;
   if(isClip(p)){v.poster=p.url;v.src=vidURL(p);if(!reduce)v.play().catch(()=>{})}}
@@ -80,6 +81,6 @@ function bindSwipe(c){if(!c)return;let x0=null,dx=0;const kS=c.querySelector('.s
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
 $('acts').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='undo'){const id=CL.hist.pop();if(id==null)return;CL.dec.delete(id);S.removed.delete(id);S.ver++;renderClean();dirtyLive()}else fling(b.dataset.c)};
 addEventListener('keydown',e=>{if(cur!=='clean'||e.target.closest('input'))return;if(e.key==='ArrowLeft')fling('del');if(e.key==='ArrowRight')fling('keep');if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();$('acts').querySelector('[data-c=undo]').click()}});
-$('cList').onclick=()=>{const del=[...CL.dec].filter(([,v])=>v==='del').map(([k])=>pById(k));const txt='Photos marked to remove in Trip Studio\n'+'('+del.length+' files)\n\n'+del.map(p=>p.name+(isLive(p)?'\n'+p.vid.file.name:'')).join('\n')+'\n';save('photos-to-remove.txt',new Blob([txt],{type:'text/plain'}))};
+$('cList').onclick=()=>{const del=[...CL.dec].filter(([,v])=>v==='del').map(([k])=>pById(k));const txt='Photos marked to remove in Trip Studio\n'+'('+del.length+' files)\n\n'+del.map(p=>p.name+(isLive(p)&&p.vid.file?'\n'+p.vid.file.name:'')).join('\n')+'\n';save('photos-to-remove.txt',new Blob([txt],{type:'text/plain'}))};
 REFRESH.clean=()=>{CL.dec.clear();CL.hist=[];renderClean()};ENTER.clean=renderClean;
 let liveT=0;function dirtyLive(){clearTimeout(liveT);liveT=setTimeout(()=>{const L=live();$('tripMeta').textContent=`${countText(L)} · ${S.days.length} days${S.places.length?' · '+S.places.length+' places':''}${S.sample?' · sample':''}`;['home','library','map','wrapped'].forEach(k=>REFRESH[k]?.());storyDirty(true)},300)}

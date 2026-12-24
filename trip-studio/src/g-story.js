@@ -51,6 +51,7 @@ async function prepStory(){const my=Symbol();ST.building=my;const plan=makePlan(
   freeClips(ST.plan);ST.plan=plan;ST.t=0;$('tLen').textContent=fmtT(plan.len);drawStory(0);
   // load images
   const ph=segs.filter(s=>s.type==='photo');
+  await Promise.all(ph.filter(s=>s.p.src&&!s.p.file).map(s=>hi(s.p,1440)));
   for(const s of ph){s.img=await hi(s.p,1440);if(ST.building!==my)return}
   segs[0].img=ph[0]?.img;segs[segs.length-1].imgs=ph.slice(0,6).map(s=>s.img);
   await loadClips(plan,()=>ST.building!==my);

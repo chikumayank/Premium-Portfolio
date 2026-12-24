@@ -384,6 +384,10 @@ main{margin-left:var(--rail);min-height:100vh;position:relative}
 .ac footer{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--ln2);padding-top:14px}.ac footer .lnk{min-height:44px;color:var(--ink)}
 @media(max-width:760px){#saveBtn span,#meBtn span{display:none}#saveBtn,#meBtn{width:44px;padding:0}.hosted .bar .hidem{display:none}.hosted .trip input{width:38vw}.tl li{grid-template-columns:60px minmax(0,1fr)}.tl .cv{width:60px;height:60px}.tl .do{grid-column:1/-1}.tl .do .btn{flex:1}}
 .ac footer small{flex-basis:100%;font-size:14px;color:var(--mute)}.ac footer{gap:4px 20px}
+#upl{position:fixed;z-index:110;right:18px;bottom:18px;width:min(360px,calc(100vw - 32px));background:#fff;color:var(--ink);border-radius:20px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 12px 44px #101a2c40}#upl>div{flex:1;min-width:0}#upl b,#upl small{display:block}#upl small{font-size:14px;color:var(--mute)}#upl .btn{min-height:44px}
+#upl i,.use i{display:block;height:6px;border-radius:9px;background:var(--s3);overflow:hidden;margin-top:8px}#upl u,.use u{display:block;height:100%;background:var(--a);border-radius:9px}.use small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
+.lbinfo a.btn{display:flex;justify-content:center;min-height:46px;margin-top:10px;text-decoration:none;color:inherit}
+@media(max-width:760px){#upl{right:16px;bottom:96px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -773,7 +777,7 @@ const VID=/\.(mov|mp4|m4v|webm)$/i;
 const isVid=f=>f.type.startsWith('video/')||VID.test(f.name);
 const stem=f=>(f._dir??(f.webkitRelativePath||'').replace(/[^/]*$/,''))+f.name.replace(/\.[^.]+$/,'').toLowerCase();
 const isClip=p=>!!p.vid&&!p.vid.live,isLive=p=>!!p.vid?.live;
-const vidURL=p=>p.vid.url||(p.vid.url=URL.createObjectURL(p.vid.file));
+const vidURL=p=>p.vid.url||(p.vid.url=p.vid.file?URL.createObjectURL(p.vid.file):p.vid.src);
 const freeVids=()=>S.photos.forEach(p=>{if(p.vid?.url){URL.revokeObjectURL(p.vid.url);p.vid.url=null}});
 const secs=d=>`${Math.floor(Math.round(d)/60)}:${String(Math.round(d)%60).padStart(2,'0')}`;
 const plural=(n,w)=>`${n.toLocaleString()} ${w}${n===1?'':'s'}`;
@@ -873,7 +877,7 @@ async function loadFiles(list){
     try{if(isVid(f)){const r=await readVideo(f);const p={id:i,name:f.name,file:r.still,size:f.size,w:r.W,h:r.H,iw:r.iw,ih:r.ih,t:r.meta.t||f.lastModified||Date.now(),tApprox:!r.meta.t,lat:r.meta.lat,lon:r.meta.lon,...r.a,url:r.url,vid:{file:f,dur:r.dur,at:r.at,live:false}};P.push(p);scan.step((i+1)/use.length,p);$('scanS').textContent=`${i+1} of ${use.length} · on your device, nothing is uploaded`;continue}
       const [meta,img]=await(()=>{for(let k=0;k<=ahead;k++)job(i+k);return job(i)})();jobs[i]=1;const iw=img.width,ih=img.height,s=Math.min(1,480/Math.max(iw,ih));
       c.width=Math.round(iw*s);c.height=Math.round(ih*s);x.drawImage(img,0,0,c.width,c.height);img.close?.();
-      const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:img.orig?.blob||f,size:f.size,w:img.orig?.w||iw,h:img.orig?.h||ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
+      const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:img.orig?.blob||f,orig:f,size:f.size,w:img.orig?.w||iw,h:img.orig?.h||ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
       const mf=motion.get(f);if(mf){try{const l=await readLive(mf);if(l.dur<=6){p.vid=l;p.size+=mf.size;if(!meta.t&&l.meta.t){p.t=l.meta.t;p.tApprox=false}if(p.lat==null&&l.meta.lat!=null){p.lat=l.meta.lat;p.lon=l.meta.lon}}else if(use.length<MAX)use.push(mf)}catch(e){still++}}
       P.push(p);scan.step((i+1)/use.length,p)}
     catch(e){isVid(f)?noPlay++:skipped++;jobs[i]=1}
@@ -895,7 +899,8 @@ async function loadSample(){
 /* hi-res source for story/lightbox */
 const HI=new Map();
 async function hi(p,long=1440){const k=p.id+':'+long;if(HI.has(k))return HI.get(k);let c;
-  if(p.file){try{const img=await decode(p.file);const s=Math.min(1,long/Math.max(img.width,img.height));c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close?.()}catch(e){}}
+  const f=p.file||(p.src&&await fetch(p.src).then(r=>r.ok?r.blob():null).catch(()=>null));
+  if(f){try{const img=await decode(f);const s=Math.min(1,long/Math.max(img.width,img.height));c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close?.()}catch(e){}}
   else if(p.kind)c=paintTo(p,long);
   if(!c){c=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=p.url})}
   if(HI.size>80)HI.delete(HI.keys().next().value);HI.set(k,c);return c}
@@ -1094,7 +1099,8 @@ async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=
    <div class="row"><span>Photo score</span><b>${Math.round(clamp(p.score,0,1)*100)}/100</b></div>
    ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}
    <div class="sw" style="margin:16px 0">${p.sw.slice(0,6).map(c=>`<i style="background:${rgb(c)}"></i>`).join('')}</div>
-   <b style="font-size:13px">Similar photos</b><div class="sim">${sim.map(x=>`<img src="${x.url}" data-id="${x.id}" alt="Similar photo">`).join('')}</div>`;
+   ${window.lbExtra?.(p)||''}
+   <b style="font-size:13px;display:block;margin-top:16px">Similar photos</b><div class="sim">${sim.map(x=>`<img src="${x.url}" data-id="${x.id}" alt="Similar photo">`).join('')}</div>`;
   $('lbP').disabled=LBs.i<=0;$('lbN').disabled=LBs.i>=LBs.ids.length-1}
 function lbVideo(p){const v=$('lbV'),b=$('lbL');if(v.src)dropVideo(v);v.hidden=!isClip(p);v.controls=isClip(p);$('lbI').hidden=isClip(p);b.hidden=!isLive(p);v.onended=null;
   if(isClip(p)){v.poster=p.url;v.src=vidURL(p);if(!reduce)v.play().catch(()=>{})}}
@@ -1133,7 +1139,7 @@ function bindSwipe(c){if(!c)return;let x0=null,dx=0;const kS=c.querySelector('.s
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
 $('acts').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='undo'){const id=CL.hist.pop();if(id==null)return;CL.dec.delete(id);S.removed.delete(id);S.ver++;renderClean();dirtyLive()}else fling(b.dataset.c)};
 addEventListener('keydown',e=>{if(cur!=='clean'||e.target.closest('input'))return;if(e.key==='ArrowLeft')fling('del');if(e.key==='ArrowRight')fling('keep');if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();$('acts').querySelector('[data-c=undo]').click()}});
-$('cList').onclick=()=>{const del=[...CL.dec].filter(([,v])=>v==='del').map(([k])=>pById(k));const txt='Photos marked to remove in Trip Studio\n'+'('+del.length+' files)\n\n'+del.map(p=>p.name+(isLive(p)?'\n'+p.vid.file.name:'')).join('\n')+'\n';save('photos-to-remove.txt',new Blob([txt],{type:'text/plain'}))};
+$('cList').onclick=()=>{const del=[...CL.dec].filter(([,v])=>v==='del').map(([k])=>pById(k));const txt='Photos marked to remove in Trip Studio\n'+'('+del.length+' files)\n\n'+del.map(p=>p.name+(isLive(p)&&p.vid.file?'\n'+p.vid.file.name:'')).join('\n')+'\n';save('photos-to-remove.txt',new Blob([txt],{type:'text/plain'}))};
 REFRESH.clean=()=>{CL.dec.clear();CL.hist=[];renderClean()};ENTER.clean=renderClean;
 let liveT=0;function dirtyLive(){clearTimeout(liveT);liveT=setTimeout(()=>{const L=live();$('tripMeta').textContent=`${countText(L)} · ${S.days.length} days${S.places.length?' · '+S.places.length+' places':''}${S.sample?' · sample':''}`;['home','library','map','wrapped'].forEach(k=>REFRESH[k]?.());storyDirty(true)},300)}
 /* ---------- MAP ---------- */
@@ -1308,6 +1314,7 @@ async function prepStory(){const my=Symbol();ST.building=my;const plan=makePlan(
   freeClips(ST.plan);ST.plan=plan;ST.t=0;$('tLen').textContent=fmtT(plan.len);drawStory(0);
   // load images
   const ph=segs.filter(s=>s.type==='photo');
+  await Promise.all(ph.filter(s=>s.p.src&&!s.p.file).map(s=>hi(s.p,1440)));
   for(const s of ph){s.img=await hi(s.p,1440);if(ST.building!==my)return}
   segs[0].img=ph[0]?.img;segs[segs.length-1].imgs=ph.slice(0,6).map(s=>s.img);
   await loadClips(plan,()=>ST.building!==my);
@@ -1655,7 +1662,7 @@ async function pool(list,n,fn){let i=0,bad=null;await Promise.all(Array.from({le
 const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf'];
 function pack(){const split=JSON.stringify(SP)===SPLIT0?{cur:SP.cur,ppl:['You'],ex:[]}:SP;
   return{v:1,film:{style:ST.style,music:ST.music==='song'?'calm':ST.music,len:ST.len,title:ST.title,sub:ST.sub,clipSound:ST.clipSound},board:S.board,journal:S.journal,removed:[...S.removed],dec:[...CL.dec],places:S.places.map(p=>p.name),split,
-    photos:S.photos.map(p=>{const o={hash:[...p.hash]};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur};return o})}}
+    photos:S.photos.map(p=>{const o={hash:[...p.hash]};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
 const tripName=()=>(S.trip||'').trim().slice(0,120)||'My trip';
 const stateOf=()=>JSON.stringify([tripName(),pack()]);
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -1673,11 +1680,11 @@ function applyTrip(name,d,P){stopStory();freeClips(ST.plan);freeVids();HI.clear(
 
 /* ----- keep an unsaved trip safe while Google's sign-in page is open ----- */
 const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open('trip-studio',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>{o.result.close();res(r.result)};t.onerror=t.onabort=()=>{o.result.close();rej(t.error||new Error('storage'))}}});
-async function stash(){if(S.sample)return;const mk=files=>({at:Date.now(),name:S.trip,want:CD.want,d:pack(),urls:S.photos.map(p=>[p.id,p.url]),files:files?S.photos.map(p=>[p.id,p.file||null,p.vid||null]):[]});
+async function stash(){if(S.sample)return;const mk=files=>({at:Date.now(),name:S.trip,want:CD.want,d:pack(),urls:S.photos.map(p=>[p.id,p.url]),files:files?S.photos.map(p=>[p.id,p.file||null,p.vid||null,p.orig||null]):[]});
   try{await idb('readwrite',s=>s.put(mk(true),'stash'))}catch(e){await idb('readwrite',s=>s.put(mk(false),'stash'))}}
 async function unstash(){let k;try{k=await idb('readonly',s=>s.get('stash'));if(!k)return false;await idb('readwrite',s=>s.delete('stash'))}catch(e){return false}
   if(Date.now()-k.at>36e5)return false;const u=new Map(k.urls),f=new Map(k.files.map(x=>[x[0],x]));
-  k.d.photos.forEach(p=>{p.url=u.get(p.id);const x=f.get(p.id);if(x?.[1])p.file=x[1];if(x?.[2])p.vid={...x[2],url:null}});applyTrip(k.name,k.d,k.d.photos);return k}
+  k.d.photos.forEach(p=>{p.url=u.get(p.id);const x=f.get(p.id);if(x?.[1])p.file=x[1];if(x?.[2])p.vid={...x[2],url:null};if(x?.[3])p.orig=x[3]});applyTrip(k.name,k.d,k.d.photos);return k}
 
 /* ----- save ----- */
 const toBlob=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
@@ -1692,7 +1699,7 @@ async function saveTrip(){
     else if(now!==CD.last){const r=ok(await CD.sb.from('trips').update(row).eq('id',CD.trip).eq('version',CD.ver).select('version').maybeSingle());if(S.photos!==P)return;if(!r){CD.clash=true;clash();return}CD.ver=r.version;CD.last=now}
     const t=CD.trip,todo=P.filter(p=>!CD.up.has(p.id));
     if(todo.length){let n=P.length-todo.length;await pool(todo,6,async p=>{if(S.photos!==P)return;ok(await CD.sb.storage.from('previews').upload(pathOf(t,p.id),toBlob(p.url),{contentType:'image/jpeg',upsert:true,cacheControl:'31536000'}));if(S.photos!==P)return;CD.up.add(p.id);label(`Saving ${Math.round(++n/P.length*100)}%`)});
-      if(S.photos!==P)return;const r=ok(await CD.sb.from('trips').update({ready:true}).eq('id',t).eq('version',CD.ver).select('version').maybeSingle());if(!r){CD.clash=true;clash();return}CD.ver=r.version;toast('Trip saved. New changes save by themselves.')}
+      if(S.photos!==P)return;const r=ok(await CD.sb.from('trips').update({ready:true}).eq('id',t).eq('version',CD.ver).select('version').maybeSingle());if(!r){CD.clash=true;clash();return}CD.ver=r.version;toast('Trip saved. New changes save by themselves.');setTimeout(()=>offerFull(true),900)}
     CD.failed=0;
   }catch(e){oops(why(e));CD.failed=Date.now()}
   finally{CD.busy=false;status()}}
@@ -1708,33 +1715,35 @@ const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.resul
 async function openTrip(id){await autosave();let gone=0,n=0;shut();scan.on('Opening your trip','Fetching your saved photos');
   try{const r=ok(await CD.sb.from('trips').select('id,name,data,version').eq('id',id).single()),P=r.data.photos,have=new Set();
     await pool(P,8,async p=>{const f=await CD.sb.storage.from('previews').download(pathOf(id,p.id));if(f.error){if(!navigator.onLine||!/not.?found|400|404/i.test(f.error.message+f.error.status+(f.error.originalError?.status||'')))throw f.error;p.url=grey(p);gone++}else{p.url=await b64(f.data);have.add(p.id)}scan.step(++n/P.length,n%4?null:p)});
-    applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();
+    await attachFull(id,P);applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();
     toast(gone?`Opened. ${plural(gone,'photo')} never finished uploading, so ${gone===1?'it shows':'they show'} as plain colour.`:'Trip opened')}
   catch(e){toast(why(e))}finally{scan.off();status()}}
 
 /* ----- windows ----- */
 function signIn(title='Sign in'){if(!CD.sb){saveTrip();return}
-  pane(title,`<p>Your trips are saved to your account, so you can open them on any device.</p>${CD.google?'<button class="btn pri" data-ac="google">Continue with Google</button><p class="or">or use your email</p>':''}<form id="acF"><label>Email<input type="email" id="acM" autocomplete="email" required></label><button class="btn">Email me a code</button></form><p class="fine">Saving stores your trip details and a small copy of each photo in your account. Full-size photos and videos stay on this device.</p>`);
+  pane(title,`<p>Your trips are saved to your account, so you can open them on any device.</p>${CD.google?'<button class="btn pri" data-ac="google">Continue with Google</button><p class="or">or use your email</p>':''}<form id="acF"><label>Email<input type="email" id="acM" autocomplete="email" required></label><button class="btn">Email me a code</button></form><p class="fine">Saving stores your trip details and a small copy of each photo in your account. You can then choose whether to save the full-size files too.</p>`);
   $('acF').onsubmit=async e=>{e.preventDefault();const email=$('acM').value.trim(),b=e.submitter||$('acF').querySelector('button');b.disabled=true;oops('');
     try{ok(await CD.sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}));code(email)}catch(x){oops(why(x));b.disabled=false}}}
 function code(email){pane('Check your email',`<p>We sent a code to <b>${esc(email)}</b>. It can take a minute, so check spam too.</p><form id="acF"><label>Code<input id="acC" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label><button class="btn pri">Sign in</button></form><button class="lnk" data-ac="signin">Use a different email</button>`);$('acC').focus();
   $('acF').onsubmit=async e=>{e.preventDefault();const b=$('acF').querySelector('button');b.disabled=true;oops('');try{ok(await CD.sb.auth.verifyOtp({email,token:$('acC').value.replace(/\D/g,''),type:'email'}))}catch(x){oops(why(x));b.disabled=false}}}
 const span=r=>{const f=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});return r.starts===r.ends?f(r.starts):f(r.starts)+' to '+f(r.ends)};
-async function myTrips(){pane('My trips','<p>Loading…</p>');
+async function myTrips(){confirmOut=false;pane('My trips','<p>Loading…</p>');
   try{const L=ok(await CD.sb.from('trips').select('id,name,starts,ends,photo_count,cover,ready').order('updated_at',{ascending:false}));
-    pane('My trips',`${L.length?`<ul class="tl">${L.map(r=>`<li data-id="${r.id}"><img class="cv" alt="" data-cv="${r.cover??''}"><div><b>${esc(r.name)}</b><small>${esc(span(r))} · ${plural(r.photo_count,'photo')}${r.ready?'':' · not finished saving'}</small></div><div class="do">${r.id===CD.trip?'<button class="btn" disabled>Open now</button>':'<button class="btn" data-ac="open">Open</button>'}<button class="btn" data-ac="ask">Delete</button></div></li>`).join('')}</ul>`:'<p>No saved trips yet. Add your photos, then press Save trip.</p>'}<footer><small>Signed in as ${esc(CD.user.email||'your account')}</small><button class="lnk" data-ac="out">Sign out</button><button class="lnk" data-ac="askall">Delete my account</button></footer>`);
+    pane('My trips',`${L.length?`<ul class="tl">${L.map(r=>`<li data-id="${r.id}"><img class="cv" alt="" data-cv="${r.cover??''}"><div><b>${esc(r.name)}</b><small>${esc(span(r))} · ${plural(r.photo_count,'photo')}${r.ready?'':' · not finished saving'}</small></div><div class="do">${r.id===CD.trip?'<button class="btn" disabled>Open now</button>':'<button class="btn" data-ac="open">Open</button>'}<button class="btn" data-ac="ask">Delete</button></div></li>`).join('')}</ul>`:'<p>No saved trips yet. Add your photos, then press Save trip.</p>'}<div id="acU"></div>${CD.trip&&FS.on?`<button class="btn" data-ac="full">Full-size files for this trip</button>`:''}<footer><small>Signed in as ${esc(CD.user.email||'your account')}</small><button class="lnk" data-ac="out">Sign out</button><button class="lnk" data-ac="askall">Delete my account</button></footer>`);
+    if(FS.on)api('usage').then(u=>{if($('acU'))$('acU').innerHTML=bar(u)}).catch(()=>{});
     document.querySelectorAll('[data-cv]').forEach(async im=>{const id=im.dataset.cv;if(!id)return im.style.visibility='hidden';const f=await CD.sb.storage.from('previews').download(pathOf(im.closest('li').dataset.id,id));if(f.data){im.onload=()=>URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(f.data)}else im.style.visibility='hidden'})}
   catch(e){oops(why(e))}}
 /* files go first, so a failure never leaves photos behind with no trip pointing at them */
-async function wipe(id){const st=CD.sb.storage.from('previews'),dir=`${CD.user.id}/${id}`;for(let k=0;k<4;k++){const L=ok(await st.list(dir,{limit:1000}));if(!L.length)break;ok(await st.remove(L.map(f=>`${dir}/${f.name}`)))}ok(await CD.sb.from('trips').delete().eq('id',id))}
+async function wipe(id){dropJobs(id);await wipeFull('trip?id='+id);const st=CD.sb.storage.from('previews'),dir=`${CD.user.id}/${id}`;for(let k=0;k<4;k++){const L=ok(await st.list(dir,{limit:1000}));if(!L.length)break;ok(await st.remove(L.map(f=>`${dir}/${f.name}`)))}ok(await CD.sb.from('trips').delete().eq('id',id))}
+let confirmOut=false;
 const DO={close:shut,signin:()=>signIn(),
   google:async()=>{try{await stash();ok(await CD.sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}))}catch(e){oops(why(e))}},
   open:b=>openTrip(b.closest('li').dataset.id),
   ask:b=>{b.dataset.ac='del';b.textContent='Delete for good?';b.classList.add('pri')},
   del:async b=>{const id=b.closest('li').dataset.id;b.disabled=true;b.textContent='Deleting…';while(CD.busy)await new Promise(r=>setTimeout(r,200));if(CD.trip===id){CD.trip=null;CD.up=new Set();CD.last=''}try{await wipe(id);await myTrips()}catch(e){oops(why(e));b.disabled=false;b.textContent='Try again'}status()},
-  out:async()=>{await autosave();await CD.sb.auth.signOut();location.reload()},
+  out:async()=>{if(FS.state==='run'&&!confirmOut){confirmOut=true;oops('Full-size files are still being saved. Press Sign out again to stop.');return}resetUp();await autosave();await CD.sb.auth.signOut();location.reload()},
   askall:()=>pane('Delete my account',`<p>This removes your account, all your saved trips and their photo copies. It cannot be undone. Photos on your own device are not touched.</p><label>Type DELETE to confirm<input id="acD" autocomplete="off"></label><button class="btn pri" data-ac="delall">Delete everything</button>`),
-  delall:async b=>{if($('acD').value.trim()!=='DELETE'){oops('Type DELETE in capital letters first.');return}b.disabled=true;b.textContent='Deleting…';CD.trip=null;try{for(const r of ok(await CD.sb.from('trips').select('id')))await wipe(r.id);ok(await CD.sb.rpc('delete_my_account'));await CD.sb.auth.signOut({scope:'local'});location.reload()}catch(e){oops(why(e));b.disabled=false;b.textContent='Delete everything'}},
+  delall:async b=>{if($('acD').value.trim()!=='DELETE'){oops('Type DELETE in capital letters first.');return}b.disabled=true;b.textContent='Deleting…';CD.trip=null;resetUp();try{await wipeFull('account');for(const r of ok(await CD.sb.from('trips').select('id')))await wipe(r.id);ok(await CD.sb.rpc('delete_my_account'));await CD.sb.auth.signOut({scope:'local'});location.reload()}catch(e){oops(why(e));b.disabled=false;b.textContent='Delete everything'}},
   theirs:()=>{const id=CD.trip;CD.clash=true;openTrip(id)},
   mine:async()=>{try{const r=ok(await CD.sb.from('trips').select('version').eq('id',CD.trip).maybeSingle());if(r)CD.ver=r.version;else{CD.trip=null;CD.up=new Set()}CD.last='';CD.clash=false;shut();saveTrip()}catch(e){oops(why(e))}}};
 dlg.addEventListener('click',e=>{if(e.target===dlg)return shut();const b=e.target.closest('[data-ac]');if(b)DO[b.dataset.ac](b)});
@@ -1746,8 +1755,68 @@ async function cloudBoot(){const c=window.TRIP_CONFIG||{};if(!c.url||!c.key||!wi
   CD.sb=supabase.createClient(c.url,c.key,{auth:{flowType:'pkce'}});
   const bad=new URLSearchParams(location.search).get('error_description');
   CD.sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{const u=s?.user||null,fresh=u&&!CD.user;CD.user=u;$('meBtn').querySelector('span').textContent=u?'My trips':'Sign in';$('meBtn').ariaLabel=u?'My trips':'Sign in';if(fresh&&CD.ready&&dlg.open){const w=CD.want;shut();w?saveTrip():myTrips()}},0));
-  await CD.sb.auth.getSession();await new Promise(r=>setTimeout(r,0));const k=await unstash();CD.ready=true;
+  await Promise.all([fsBoot(),CD.sb.auth.getSession()]);await new Promise(r=>setTimeout(r,0));const k=await unstash();CD.ready=true;
   if(bad){toast('Sign-in was not completed.');history.replaceState(null,'',location.pathname+location.hash)}else if(k?.want&&CD.user){CD.want=false;saveTrip()}}
+/* ---------- FULL-SIZE PHOTOS AND VIDEOS (hosted site only) ---------- */
+/* p.orig = the untouched photo file, p.vid.file = the untouched video, p.cloud = {photo:link, video:link} once stored, p.os = their sizes */
+const FS={on:false,jobs:[],busy:0,total:0,done:0,sent:0,state:'',ctl:null,seen:new Set()};
+const size=b=>!b?'0 MB':b>=1e9?+(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+class ApiErr extends Error{constructor(s,b){super(b?.error||'http '+s);this.status=s;this.body=b||{}}}
+async function api(path,o={}){const h={...o.headers};if(o.auth!==false){const {data}=await CD.sb.auth.getSession();if(!data.session)throw new ApiErr(401,{error:'sign_in'});h.authorization='Bearer '+data.session.access_token}
+  if(o.json){h['content-type']='application/json';o.body=JSON.stringify(o.json);o.method=o.method||'POST'}
+  const r=await fetch('/api/'+path,{method:o.method||'GET',headers:h,body:o.body,signal:o.signal});const b=await r.json().catch(()=>null);if(!r.ok||!b)throw new ApiErr(r.status,b);return b}
+/* short network failures are retried; a clear "no" is not */
+async function tryHard(fn){for(let k=0;;k++){try{return await fn()}catch(e){const real=e.name==='AbortError'||(e.status&&e.status<500&&e.status!==429&&e.status!==408);if(real||k>=4)throw e;await new Promise((r,j)=>{const t=setTimeout(r,800*2**k);FS.ctl?.signal.addEventListener('abort',()=>{clearTimeout(t);j(new DOMException('','AbortError'))},{once:true})})}}}
+
+const sizesOf=p=>{const a=p.orig?.size,b=p.vid?.file?.size;return a||b?{p:a||0,v:b||0,vn:p.vid?.file?.name||''}:p.os};
+const needs=p=>[!p.cloud?.photo&&p.orig&&{kind:'photo',file:p.orig},!p.cloud?.video&&p.vid?.file&&{kind:'video',file:p.vid.file}].filter(Boolean);
+/* what this trip should hold in full, what it holds, and what is missing but not on this device */
+function fullState(){let want=0,have=0,lost=0;S.photos.forEach(p=>{const z=sizesOf(p);if(!z)return;if(z.p){want++;if(p.cloud?.photo)have++;else if(!p.orig)lost++}if(z.v){want++;if(p.cloud?.video)have++;else if(!p.vid?.file)lost++}});return{want,have,lost}}
+
+/* ----- the upload queue ----- */
+document.body.insertAdjacentHTML('beforeend','<div id="upl" role="status" hidden><div><b id="upT"></b><small id="upS"></small><i><u id="upB"></u></i></div><button class="btn sm" id="upX"></button></div>');
+let lastDraw=0;function drawUp(force){const n=performance.now();if(!force&&n-lastDraw<200)return;lastDraw=n;const b=$('upl');b.hidden=!FS.state;if(!FS.state)return;
+  const T={run:'Saving full size',pause:'Paused',err:'Saving stopped',full:'Your space is full'}[FS.state];$('upT').textContent=T;
+  $('upS').textContent=FS.state==='run'?`${FS.done} of ${FS.total} files · keep this page open`:FS.state==='full'?`${plural(FS.jobs.length,'file')} did not fit`:FS.note||`${plural(FS.jobs.length,'file')} left`;
+  const all=FS.jobs.reduce((a,j)=>a+j.file.size,0)+FS.sent;$('upB').style.width=(all?FS.jobs.reduce((a,j)=>a+(j.up||0),FS.sent)/all*100:0)+'%';$('upX').textContent={run:'Pause',pause:'Resume',err:'Try again',full:'Close'}[FS.state]}
+$('upX').onclick=()=>{if(FS.state==='run'){FS.state='pause';FS.note='';FS.ctl.abort();drawUp(true)}else if(FS.state==='full'){resetUp()}else pump()};
+function resetUp(){FS.ctl?.abort();FS.jobs=[];FS.total=FS.done=FS.sent=0;FS.state='';drawUp(true)}
+function dropJobs(trip){const n=FS.jobs.length;FS.jobs.filter(j=>j.trip===trip).forEach(j=>j.gone=true);FS.jobs=FS.jobs.filter(j=>!j.gone);FS.total-=n-FS.jobs.length;if(!FS.jobs.length)resetUp()}
+function queueFull(withVideo){const t=CD.trip,P=S.photos;P.forEach(p=>{if(S.removed.has(p.id))return;needs(p).forEach(n=>{if(n.kind==='video'&&!withVideo)return;if(FS.jobs.some(j=>j.trip===t&&j.id===p.id&&j.kind===n.kind))return;FS.jobs.push({trip:t,id:p.id,p,...n});FS.total++})});pump()}
+async function pump(){if(!FS.jobs.length)return;if(FS.state!=='run'){FS.state='run';FS.ctl=new AbortController()}drawUp(true);const run=FS.ctl,max=matchMedia('(pointer:coarse)').matches?2:3;
+  while(FS.busy<max&&FS.state==='run'){const j=FS.jobs.find(j=>!j.on);if(!j)break;j.on=true;FS.busy++;
+    sendOne(j,run.signal).then(()=>{if(j.gone)return;FS.jobs=FS.jobs.filter(x=>x!==j);FS.done++;FS.sent+=j.file.size;j.p.cloud={...j.p.cloud,[j.kind]:true}},e=>{if(e.name==='AbortError'||j.gone||run.signal.aborted)return;
+        if(e.body?.error==='quota'){FS.state='full';run.abort()}else if(e.status===415||e.name==='NotReadableError'||e.name==='NotFoundError'){FS.jobs=FS.jobs.filter(x=>x!==j);FS.total--;FS.skip=(FS.skip||0)+1}else if(e.body?.error==='no_trip')dropJobs(j.trip);else{FS.state='err';FS.note=e.status===401?'Please sign in again.':navigator.onLine?'The connection failed.':'You are offline.';run.abort()}})
+      .finally(()=>{j.on=false;if(!j.gone)j.up=j.up||0;FS.busy--;if(FS.state==='run'){if(FS.jobs.length)pump();else{const s=FS.skip,d=FS.done;FS.skip=0;resetUp();toast(`${plural(d,'full-size file')} saved.${s?` ${plural(s,'file')} could not be read.`:''}`)}}else drawUp(true)})}}
+async function sendOne(j,signal){const f=j.file;
+  if(!j.ticket||j.exp<Date.now()){j.parts=[];j.up=0;const r=await tryHard(()=>api('start',{json:{trip:j.trip,photo:j.id,kind:j.kind,size:f.size,name:f.name},signal}));if(r.done)return;j.ticket=r.ticket;j.part=r.part;j.exp=Date.now()+20*36e5}
+  const n=Math.ceil(f.size/j.part);
+  try{for(let i=1;i<=n;i++){if(j.parts.some(p=>p.n===i))continue;const body=f.slice((i-1)*j.part,i*j.part);const r=await tryHard(()=>api('part?n='+i,{method:'PUT',auth:false,headers:{'x-ticket':j.ticket},body,signal}));j.parts.push(r);j.up=Math.min(f.size,j.parts.length*j.part);drawUp()}
+    let again=false;await tryHard(async()=>{const a=again;again=true;return api('finish',{auth:false,json:{ticket:j.ticket,parts:j.parts,again:a},signal})})}
+  catch(e){if(e.status===409||e.status===403)j.ticket=null;throw e}}
+addEventListener('online',()=>{if(FS.state==='err')pump()});
+addEventListener('beforeunload',e=>{if(FS.state==='run')e.preventDefault()});
+
+/* ----- the offer ----- */
+async function offerFull(first){if(!FS.on||!CD.trip||S.sample)return;let ph=0,vi=0,np=0,nv=0;S.photos.forEach(p=>{if(!S.removed.has(p.id))needs(p).forEach(n=>{if(n.kind==='photo'){ph+=n.file.size;np++}else{vi+=n.file.size;nv++}})});const st=fullState();
+  if(!np&&!nv){if(!first)pane('Full-size files',st.lost?`<p>${plural(st.lost,'full-size file')} of this trip ${st.lost===1?'is':'are'} not saved, and not on this page any more.</p><button class="btn pri" data-ac="pick">Choose the photos again</button><p class="fine">Pick the same files or folder. Only the missing ones are saved.</p>`:'<p>Everything in this trip is saved in full size.</p>');return}
+  let u;try{u=await api('usage')}catch(e){if(!first)toast('Could not reach your storage. Please try again.');return}
+  if(first&&dlg.open)return;const left=Math.max(0,u.limit-u.used),btn=(k,t,b,pri)=>`<button class="btn${pri?' pri':''}" data-ac="${k}"${b>left?' disabled':''}>${t} · ${size(b)}${b>left?' · not enough space':''}</button>`;
+  pane('Save full size too?',`<p>Your trip is saved with small copies. Save the original files as well, and you can open or download them on any device.</p>${bar(u)}${nv?btn('fullall',np?'Photos and videos':'Videos',ph+vi,true):''}${np?btn('fullph',nv?'Photos only':'Save all photos',ph,!nv):''}<button class="btn" data-ac="close">Not now</button><p class="fine">Large trips take a while. Use Wi-Fi, and keep this page open.</p>`)}
+const bar=u=>`<div class="use"><i><u style="width:${clamp(u.used/Math.max(1,u.limit)*100,0,100)}%"></u></i><small>${size(u.used)} of ${size(u.limit)} used</small></div>`;
+document.body.insertAdjacentHTML('beforeend','<input type="file" id="againIn" multiple hidden accept="image/*,video/*,.heic,.heif,.hif,.mov,.mp4,.m4v">');
+/* put files back on an opened trip by name and exact size, then carry on saving */
+$('againIn').onchange=e=>{const m=new Map();[...e.target.files].forEach(f=>m.set(f.name+'|'+f.size,f));e.target.value='';let n=0;
+  S.photos.forEach(p=>{if(!p.os)return;const a=p.os.p&&!p.orig&&m.get(p.name+'|'+p.os.p),b=p.os.v&&!p.vid?.file&&m.get((p.os.vn||p.name)+'|'+p.os.v);if(a){p.orig=a;p.file=a;n++}if(b){p.vid={live:!!p.was?.live,dur:p.was?.dur||0,at:p.was?.at||0,...p.vid,file:b,url:null};n++}});
+  if(!n){oops('None of those match this trip. Choose the original files, not edited copies.');return}HI.clear();refreshAll();offerFull()};
+Object.assign(DO,{fullall:()=>{shut();queueFull(true)},fullph:()=>{shut();queueFull(false)},full:()=>offerFull(),pick:()=>$('againIn').click()});
+
+/* ----- reading them back ----- */
+async function attachFull(trip,P){if(!FS.on)return;let L;try{L=await api('links',{json:{trip}})}catch(e){toast('Full-size files are out of reach right now. Showing small copies.');return}
+  const by=new Map(P.map(p=>[p.id,p]));L.forEach(r=>{const p=by.get(r.photo);if(!p)return;p.cloud={...p.cloud,[r.kind]:r.url};if(r.kind==='photo')p.src=r.url;else p.vid={live:!!p.was?.live,dur:p.was?.dur||0,at:p.was?.at||0,file:null,src:r.url,url:null}})}
+window.lbExtra=p=>{const L=['photo','video'].filter(k=>typeof p.cloud?.[k]==='string');return L.map(k=>`<a class="btn" href="${esc(p.cloud[k])}&d=1" download>Download original ${k}</a>`).join('')};
+async function wipeFull(path){if(!FS.on)return;for(let i=0;i<50;i++)if(!(await api(path,{method:'DELETE'})).more)return}
+const fsBoot=()=>api('status',{auth:false}).then(r=>{FS.on=!!r.on}).catch(()=>{});
 /* ---------- boot ---------- */
 (async()=>{renderNav();await (document.fonts?.ready||Promise.resolve());await loadSample();go(location.hash.slice(1)||'home');if(typeof cloudBoot==='function')cloudBoot()})();
 </script>

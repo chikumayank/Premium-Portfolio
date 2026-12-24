@@ -41,7 +41,7 @@ async function loadFiles(list){
     try{if(isVid(f)){const r=await readVideo(f);const p={id:i,name:f.name,file:r.still,size:f.size,w:r.W,h:r.H,iw:r.iw,ih:r.ih,t:r.meta.t||f.lastModified||Date.now(),tApprox:!r.meta.t,lat:r.meta.lat,lon:r.meta.lon,...r.a,url:r.url,vid:{file:f,dur:r.dur,at:r.at,live:false}};P.push(p);scan.step((i+1)/use.length,p);$('scanS').textContent=`${i+1} of ${use.length} · on your device, nothing is uploaded`;continue}
       const [meta,img]=await(()=>{for(let k=0;k<=ahead;k++)job(i+k);return job(i)})();jobs[i]=1;const iw=img.width,ih=img.height,s=Math.min(1,480/Math.max(iw,ih));
       c.width=Math.round(iw*s);c.height=Math.round(ih*s);x.drawImage(img,0,0,c.width,c.height);img.close?.();
-      const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:img.orig?.blob||f,size:f.size,w:img.orig?.w||iw,h:img.orig?.h||ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
+      const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:img.orig?.blob||f,orig:f,size:f.size,w:img.orig?.w||iw,h:img.orig?.h||ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
       const mf=motion.get(f);if(mf){try{const l=await readLive(mf);if(l.dur<=6){p.vid=l;p.size+=mf.size;if(!meta.t&&l.meta.t){p.t=l.meta.t;p.tApprox=false}if(p.lat==null&&l.meta.lat!=null){p.lat=l.meta.lat;p.lon=l.meta.lon}}else if(use.length<MAX)use.push(mf)}catch(e){still++}}
       P.push(p);scan.step((i+1)/use.length,p)}
     catch(e){isVid(f)?noPlay++:skipped++;jobs[i]=1}
@@ -63,7 +63,8 @@ async function loadSample(){
 /* hi-res source for story/lightbox */
 const HI=new Map();
 async function hi(p,long=1440){const k=p.id+':'+long;if(HI.has(k))return HI.get(k);let c;
-  if(p.file){try{const img=await decode(p.file);const s=Math.min(1,long/Math.max(img.width,img.height));c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close?.()}catch(e){}}
+  const f=p.file||(p.src&&await fetch(p.src).then(r=>r.ok?r.blob():null).catch(()=>null));
+  if(f){try{const img=await decode(f);const s=Math.min(1,long/Math.max(img.width,img.height));c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close?.()}catch(e){}}
   else if(p.kind)c=paintTo(p,long);
   if(!c){c=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=p.url})}
   if(HI.size>80)HI.delete(HI.keys().next().value);HI.set(k,c);return c}

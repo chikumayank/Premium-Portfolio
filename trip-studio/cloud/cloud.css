@@ -6,3 +6,7 @@
 .ac footer{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--ln2);padding-top:14px}.ac footer .lnk{min-height:44px;color:var(--ink)}
 @media(max-width:760px){#saveBtn span,#meBtn span{display:none}#saveBtn,#meBtn{width:44px;padding:0}.hosted .bar .hidem{display:none}.hosted .trip input{width:38vw}.tl li{grid-template-columns:60px minmax(0,1fr)}.tl .cv{width:60px;height:60px}.tl .do{grid-column:1/-1}.tl .do .btn{flex:1}}
 .ac footer small{flex-basis:100%;font-size:14px;color:var(--mute)}.ac footer{gap:4px 20px}
+#upl{position:fixed;z-index:110;right:18px;bottom:18px;width:min(360px,calc(100vw - 32px));background:#fff;color:var(--ink);border-radius:20px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 12px 44px #101a2c40}#upl>div{flex:1;min-width:0}#upl b,#upl small{display:block}#upl small{font-size:14px;color:var(--mute)}#upl .btn{min-height:44px}
+#upl i,.use i{display:block;height:6px;border-radius:9px;background:var(--s3);overflow:hidden;margin-top:8px}#upl u,.use u{display:block;height:100%;background:var(--a);border-radius:9px}.use small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
+.lbinfo a.btn{display:flex;justify-content:center;min-height:46px;margin-top:10px;text-decoration:none;color:inherit}
+@media(max-width:760px){#upl{right:16px;bottom:96px}}

@@ -4,7 +4,7 @@ const VID=/\.(mov|mp4|m4v|webm)$/i;
 const isVid=f=>f.type.startsWith('video/')||VID.test(f.name);
 const stem=f=>(f._dir??(f.webkitRelativePath||'').replace(/[^/]*$/,''))+f.name.replace(/\.[^.]+$/,'').toLowerCase();
 const isClip=p=>!!p.vid&&!p.vid.live,isLive=p=>!!p.vid?.live;
-const vidURL=p=>p.vid.url||(p.vid.url=URL.createObjectURL(p.vid.file));
+const vidURL=p=>p.vid.url||(p.vid.url=p.vid.file?URL.createObjectURL(p.vid.file):p.vid.src);
 const freeVids=()=>S.photos.forEach(p=>{if(p.vid?.url){URL.revokeObjectURL(p.vid.url);p.vid.url=null}});
 const secs=d=>`${Math.floor(Math.round(d)/60)}:${String(Math.round(d)%60).padStart(2,'0')}`;
 const plural=(n,w)=>`${n.toLocaleString()} ${w}${n===1?'':'s'}`;

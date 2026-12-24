@@ -80,3 +80,55 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ===== Full-size photos and videos =====
+-- The files live in Cloudflare R2. This table is the record of them, and what the space limit is counted from.
+-- Only the website's server can touch it, so nobody can change their own usage.
+create table if not exists public.media (
+  owner   uuid   not null,
+  trip    uuid   not null,
+  photo   int    not null check (photo between 0 and 999),
+  kind    text   not null check (kind in ('photo', 'video')),
+  size    bigint not null check (size > 0),
+  type    text   not null,
+  name    text   not null,
+  ready   boolean not null default false,
+  started timestamptz not null default now(),
+  primary key (trip, photo, kind)
+);
+create index if not exists media_owner on public.media (owner);
+-- To give someone more room, add a row here (bytes). Everyone else gets 2 GB.
+create table if not exists public.storage_limits (owner uuid primary key references auth.users(id) on delete cascade, bytes bigint not null check (bytes >= 0));
+alter table public.media enable row level security;
+alter table public.storage_limits enable row level security;
+revoke all on public.media, public.storage_limits from anon, authenticated;
+grant all on public.media, public.storage_limits to service_role;
+
+create or replace function public.media_usage(p_owner uuid) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'used',  coalesce((select sum(size) from public.media where owner = p_owner and (ready or started > now() - interval '7 days')), 0),
+    'limit', coalesce((select bytes from public.storage_limits where owner = p_owner), 2000000000))
+$$;
+create or replace function public.media_start(p_owner uuid, p_trip uuid, p_photo int, p_kind text, p_size bigint, p_type text, p_name text)
+returns jsonb language plpgsql set search_path = '' as $$
+declare u jsonb; old public.media;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(p_owner::text, 1));
+  if not exists (select 1 from public.trips where id = p_trip and owner = p_owner) then return '{"error":"no_trip"}'; end if;
+  select * into old from public.media where trip = p_trip and photo = p_photo and kind = p_kind;
+  if old.ready and old.size = p_size then return '{"done":true}'; end if;
+  u := public.media_usage(p_owner);
+  if (u->>'used')::bigint - coalesce(old.size, 0) + p_size > (u->>'limit')::bigint then return u || '{"error":"quota"}'; end if;
+  insert into public.media (owner, trip, photo, kind, size, type, name) values (p_owner, p_trip, p_photo, p_kind, p_size, p_type, p_name)
+  on conflict (trip, photo, kind) do update set size = excluded.size, type = excluded.type, name = excluded.name, ready = false, started = now();
+  return '{"ok":true}';
+end $$;
+create or replace function public.media_done(p_owner uuid, p_trip uuid, p_photo int, p_kind text, p_size bigint) returns boolean language plpgsql set search_path = '' as $$
+begin
+  update public.media m set ready = true where m.owner = p_owner and m.trip = p_trip and m.photo = p_photo and m.kind = p_kind and m.size = p_size
+    and exists (select 1 from public.trips t where t.id = p_trip and t.owner = p_owner);
+  return found;
+end $$;
+revoke all on function public.media_usage(uuid), public.media_start(uuid, uuid, int, text, bigint, text, text), public.media_done(uuid, uuid, int, text, bigint) from public, anon, authenticated;
+grant execute on function public.media_usage(uuid), public.media_start(uuid, uuid, int, text, bigint, text, text), public.media_done(uuid, uuid, int, text, bigint) to service_role;
+grant select on public.trips to service_role;
