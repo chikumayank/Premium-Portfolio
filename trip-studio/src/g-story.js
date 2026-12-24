@@ -31,7 +31,7 @@ function makePlan(o){const st=STYLES[o.style],beat=60/o.bpm;let k=1;while(k*beat
   const mn=o.style==='punchy'?1.9:2.5;let tb=1;while(tb*beat<mn)tb*=2;const tTitle=tb*beat;let eb=1;while(eb*beat<mn)eb*=2;const tEnd=eb*beat;
   const board=(o.board||[]).map(pById).filter(p=>p&&!S.removed.has(p.id));const useDay=!board.length&&o.style!=='punchy'&&S.days.length>1&&o.len>=60;
   const avail=o.len-tTitle-tEnd-(useDay?S.days.length*per*.75:0);const slots=Math.max(3,Math.floor(avail/per));let n=slots;
-  const rank=p=>p.score+(isClip(p)?.15:isLive(p)?.05:0),long=p=>isClip(p)&&p.vid.dur>=per*2;const pool=live().filter(p=>p.dupOf==null&&!p.blurry);const byDay=S.days.map((d,i)=>pool.filter(p=>p.day===i).sort((a,b)=>rank(b)-rank(a)));
+  const rank=p=>p.score+Math.min(4,loves(p))*.12+(isClip(p)?.15:isLive(p)?.05:0),long=p=>isClip(p)&&p.vid.dur>=per*2;const pool=live().filter(p=>p.dupOf==null&&!p.blurry);const byDay=S.days.map((d,i)=>pool.filter(p=>p.day===i).sort((a,b)=>rank(b)-rank(a)));
   const tot=pool.length||1;let quota;const share=()=>{quota=byDay.map(a=>Math.max(a.length?1:0,Math.round(a.length/tot*n)));
   while(quota.reduce((a,b)=>a+b,0)>n){const i=quota.indexOf(Math.max(...quota));quota[i]--}
   while(quota.reduce((a,b)=>a+b,0)<n&&quota.some((q,i)=>q<byDay[i].length)){let bi=-1,bs=-1;quota.forEach((q,i)=>{if(q<byDay[i].length&&byDay[i][q].score>bs){bs=byDay[i][q].score;bi=i}});if(bi<0)break;quota[bi]++}};
@@ -40,12 +40,15 @@ function makePlan(o){const st=STYLES[o.style],beat=60/o.bpm;let k=1;while(k*beat
   let dbl=Math.min(vids(),Math.floor(slots/4));n=slots-dbl;share();dbl=Math.min(dbl,vids());const dur=p=>long(p)&&dbl-->0?per*2:per;
   const segs=[];let t=0;const push=(o,d)=>{segs.push({...o,s:t,e:t+d});t+=d};
   push({type:'title',img:null},tTitle);let ti=0;
+  /* everyone who added photos gets at least one shot, as long as there is room */
+  const picks=byDay.map((a,i)=>a.slice(0,quota[i]));if(!board.length&&GR.on)GR.people.forEach(x=>{const cnt={};picks.flat().forEach(p=>cnt[whoId(p)]=(cnt[whoId(p)]||0)+1);if(cnt[x.id])return;const b=pool.filter(p=>whoId(p)===x.id).sort((a,b)=>rank(b)-rank(a))[0];if(!b)return;
+    const spare=d=>picks[d].map((p,i)=>[rank(p),d,i,p]).filter(z=>cnt[whoId(z[3])]>1).sort((a,b)=>a[0]-b[0])[0],z=spare(b.day)||picks.map((_,d)=>spare(d)).filter(Boolean).sort((a,b)=>a[0]-b[0])[0];if(z){picks[z[1]].splice(z[2],1);picks[b.day].push(b)}});
   if(board.length)board.slice(0,n).forEach((p,j,a)=>push({type:'photo',p,first:!j||a[j-1].day!==p.day,day:p.day,tr:st.tr[ti++%st.tr.length],dir:ti%4},dur(p)));
-  else byDay.forEach((a,di)=>{const picks=a.slice(0,quota[di]).sort((x,y)=>x.t-y.t);if(!picks.length)return;
+  else picks.forEach((a,di)=>{a.sort((x,y)=>x.t-y.t);if(!a.length)return;
     if(useDay)push({type:'day',day:di},per*.75>1.4?Math.round(per*.75/beat)*beat||beat:beat*Math.ceil(1.4/beat));
-    picks.forEach((p,j)=>push({type:'photo',p,first:j===0,day:di,tr:st.tr[ti++%st.tr.length],dir:ti%4},dur(p)))});
+    a.forEach((p,j)=>push({type:'photo',p,first:j===0,day:di,tr:st.tr[ti++%st.tr.length],dir:ti%4},dur(p)))});
   push({type:'end'},tEnd);
-  return{segs,len:t,beat,per,style:o.style,title:ST.title||S.trip.split(',')[0]||'Our trip',sub:ST.sub||defSub(),
+  return{segs,len:t,beat,per,style:o.style,title:ST.title||S.trip.split(',')[0]||'Our trip',sub:ST.sub||defSub(),by:GR.on&&GR.people.length>1?GR.people.filter(x=>live().some(p=>whoId(p)===x.id)).map(x=>x.id==='you'?'you':x.name):null,
     pal:kpal(pool.slice().sort((a,b)=>b.score-a.score).slice(0,40)),stats:{photos:live().length,days:S.days.length,places:S.places.length,km:Math.round(routeKm())}}}
 async function prepStory(){const my=Symbol();ST.building=my;const plan=makePlan({style:ST.style,bpm:curBpm(),len:ST.len,board:S.board}),segs=plan.segs;
   freeClips(ST.plan);ST.plan=plan;ST.t=0;$('tLen').textContent=fmtT(plan.len);drawStory(0);
@@ -115,7 +118,7 @@ function drawSeg(c,W,H,seg,lt,P){const u=W/100,d=seg.e-seg.s,f=clamp(lt/d,0,1),s
     const st=P.stats,rows=[[st.photos,S.photos.some(isClip)?'moments':'photos'],[st.days,st.days===1?'day':'days'],[st.places,st.places===1?'place':'places'],[st.km,'km']].filter(r=>r[0]>0);
     rows.forEach(([n,l],i)=>{const k=clamp(f*2-.3-i*.1,0,1);const x=W*(.12+i*(.76/Math.max(1,rows.length-1)));font(c,'700',8*u,'s');c.textAlign=rows.length===1?'center':'center';c.fillStyle=dark?'#fff':'#2b2420';c.globalAlpha=k;c.fillText(Math.round(n*E.out(k)).toLocaleString(),rows.length===1?W/2:x,H*.72);font(c,'600',2.6*u,'i');c.fillStyle=dark?'#aaa':'#8a7a6a';c.fillText(l,rows.length===1?W/2:x,H*.76)});c.globalAlpha=1;
     big(c,P.title,W/2,H*.18,W*.8,12*u,'s','600',dark?'#fff':'#e4572e',f*2,'center');
-    font(c,'600',2.4*u,'i');c.textAlign='center';c.fillStyle=dark?'#777':'#a08f7c';c.globalAlpha=clamp(f*2-1,0,1);c.fillText('Made with Trip Studio',W/2,H*.92);c.globalAlpha=1;
+    if(P.by){const n=P.by,t='By '+(n.length>7?n.slice(0,6).join(', ')+` and ${n.length-6} more`:n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]);font(c,'600',4.4*u,'i');c.font=c.font.replace(/([\d.]+)px/,(_,z)=>Math.min(+z,z*W*.86/Math.max(1,c.measureText(t).width))+'px');c.textAlign='center';c.fillStyle=dark?'#fff':'#2b2420';c.globalAlpha=clamp(f*2.4-.6,0,1);c.fillText(t,W/2,H*.84);c.globalAlpha=1}font(c,'600',2.4*u,'i');c.textAlign='center';c.fillStyle=dark?'#777':'#a08f7c';c.globalAlpha=clamp(f*2-1,0,1);c.fillText('Made with Trip Studio',W/2,H*.92);c.globalAlpha=1;
     const fade=clamp((d-lt)/.8,0,1);if(fade<1){c.fillStyle='#000';c.globalAlpha=1-fade;c.fillRect(0,0,W,H);c.globalAlpha=1}}
   c.restore()}
 function big(c,txt,x,y,maxW,size,fam,weight,color,f,align){let sz=size;font(c,weight,sz,fam);while(c.measureText(txt).width>maxW&&sz>size*.35){sz*=.94;font(c,weight,sz,fam)}c.textBaseline='alphabetic';c.textAlign='left';c._a=1;revealText(c,txt,x,y+sz*.3,f,{size:sz,fam,weight,align,color,stagger:.035,rise:.6})}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trip Studio</title>
-<meta name="claude:search" content="Trip Studio, a black, photo-first travel album that runs in the browser on your own photos, Live Photos and videos. Opens on a full-screen shot that pulls back into a wall of the whole trip, then sorts itself in 3D. Has a justified photo library, a real world map with an animated route, films with music and video export, a recap, clean-up of duplicates, search, expenses, and AI agents that caption and cut. Opens on a sample trip to Japan.">
+<meta name="claude:search" content="Trip Studio, a black, photo-first travel album that runs in the browser on your own photos, Live Photos and videos. Opens on a full-screen shot that pulls back into a wall of the whole trip, then sorts itself in 3D. Has a justified photo library, a real world map with an animated route, films with music and video export, a group page with hearts, missing-moment prompts and a guessing game, a recap, clean-up of duplicates, search, expenses, and AI agents that caption and cut. Opens on a sample trip to Japan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;800&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
@@ -174,6 +174,19 @@ main{min-height:100vh}.view{display:none}.view.on{display:block}.wrap{padding:ca
  #lb.on{grid-template-columns:minmax(0,1fr)}.lbimg{padding:70px 0 10px}#lbN,#lbP{display:none}.lbimg>img,.lbimg>video{border-radius:0;max-height:calc(100svh - 160px)}.lbinfo{grid-area:auto;position:fixed;inset:auto 0 0;width:auto;max-height:62svh;border-radius:24px 24px 0 0;background:#141416}
  #crew{top:auto;right:0;bottom:0;height:86svh;width:100vw;border-radius:26px 26px 0 0;transform:translateY(105%)}.toast{bottom:92px}.ex{grid-template-columns:1fr 1fr}.ex input:first-child{grid-column:1/-1}.styles button{padding:12px 10px}.settle .av{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* ===== group ===== */
+.gtop{display:flex;justify-content:space-between;align-items:flex-end;gap:20px 40px;flex-wrap:wrap;margin-bottom:36px}.gtop .lede{margin:0}#v-group h2{font-size:clamp(28px,3vw,44px)}#v-group section,#gNew:not(:empty){margin-top:clamp(56px,7vw,110px)}#v-group .gh h2{font-size:clamp(28px,3vw,44px)}#v-group .lede{max-width:52ch}
+#gP{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--gap)}#gP li{position:relative}#gP li>button:first-child{border:0;padding:0;width:100%;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--s2);position:relative;display:block;text-align:left}#gP img{width:100%;height:100%;object-fit:cover;transition:transform .9s var(--ease)}#gP button:hover img{transform:scale(1.04)}#gP span{position:absolute;inset:auto 0 0;padding:60px 16px 14px;background:linear-gradient(0deg,#000d,#0000)}#gP b{display:block;font-weight:500;font-size:clamp(20px,2vw,30px);letter-spacing:-.04em;line-height:1.1;overflow:hidden;text-overflow:ellipsis}#gP small{font-size:14px;color:#ffffffc9}.gx{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;border-radius:99px;background:#0009;display:grid;place-items:center}.gx svg{width:18px;height:18px}
+#gA ul,#gF ul{list-style:none;margin:22px 0 0;padding:0}#gA li{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 0;border-top:1px solid var(--ln)}#gA li b{font-weight:500;font-size:clamp(18px,1.7vw,24px);letter-spacing:-.03em;line-height:1.2}#gA .btn{flex:none}
+#gF li{padding:12px 0;border-top:1px solid var(--ln);color:var(--mute)}#gF b{font-weight:500;color:var(--ink)}#gF small{float:right;font-size:14px}
+#gNew h2{margin-bottom:18px}.in .tile{animation:land .7s var(--ease) both}.in .tile:nth-child(2){animation-delay:.07s}.in .tile:nth-child(3){animation-delay:.14s}.in .tile:nth-child(4){animation-delay:.21s}.in .tile:nth-child(n+5){animation-delay:.28s}@keyframes land{from{opacity:0;transform:translateY(60px) scale(.9)}}
+.game{position:relative;border-radius:24px;overflow:hidden;min-height:min(78svh,680px);display:flex;background:var(--s1)}.game>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.game:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000e,#0003 70%)}.gq{position:relative;z-index:1;align-self:flex-end;padding:clamp(20px,3.4vw,52px);width:min(100%,680px)}#v-group .gq h2{font-size:clamp(36px,4.6vw,72px)}.gq p{color:#ffffffd0;font-size:18px;margin:14px 0 22px}.gq small{font-size:15px;color:#ffffffc9;display:block;margin-bottom:8px}.go{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}.go .btn{min-height:54px;background:#2c2c31e6}.go .btn[disabled]{opacity:1}.go .btn.off{opacity:.35}.go .yes{background:#fff;color:#000}.go .no{text-decoration:line-through;opacity:.6!important}
+.gs{list-style:none;padding:0;margin:22px 0 0;max-width:300px}.gs li{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #ffffff30}.gs b{font-weight:400}
+.hv{position:absolute;z-index:1;left:8px;top:8px;font-size:13px;font-weight:500;background:#000a;padding:2px 9px 2px 7px;border-radius:99px;display:flex;gap:4px;align-items:center}.hv svg{width:13px;height:13px;fill:#fff;stroke:none}
+#lbH{padding:0 14px;min-width:44px;margin-left:auto}#lb #lbH[aria-pressed=true]:hover{background:#fff}.tr .btn{flex:none}@media(min-width:861px) and (max-width:1320px){.nb{padding:0 13px}.tr{gap:5px}.bar{gap:8px}}#lbH svg{width:20px;height:20px}#lb #lbH[aria-pressed=true]{background:#fff;color:#000}#lbH[aria-pressed=true] svg{fill:currentColor}
+.burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}.burst svg{width:130px;height:130px;fill:#fff;stroke:none;animation:beat .9s var(--ease) both}@keyframes beat{0%{transform:scale(.2);opacity:0}25%{transform:scale(1.12);opacity:1}45%{transform:scale(1)}70%{opacity:1}to{opacity:0;transform:scale(1.05)}}
+.gband{padding:clamp(40px,8vw,120px) var(--pad) clamp(90px,12vw,180px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:clamp(36px,6vw,110px);align-items:center}.gband p{color:var(--mute);font-size:18px;margin:24px 0 28px;max-width:44ch}#gbF{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}#gbF img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px}
+@media(max-width:860px){.nb{padding:0 13px}#gP{grid-auto-columns:46%;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);scroll-padding:var(--pad)}#gP li{scroll-snap-align:start}#gA li{flex-wrap:wrap}.lbt{gap:6px}.lbt .btn{flex:none}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -230,7 +243,8 @@ main{min-height:100vh}.view{display:none}.view.on{display:block}.wrap{padding:ca
 
     <section class="films" id="films"><div class="fhead"><h2 class="say">Three films,<br>already cut.</h2><p>Made from the photos above and playing live. Open one to add music, change the length and save the video.</p></div>
       <div class="screens"><button data-film="cinematic"><canvas width="360" height="640"></canvas><b>Cinematic <span>Slow</span></b></button><button data-film="postcard"><canvas width="360" height="640"></canvas><b>Postcard <span>Framed</span></b></button><button data-film="punchy"><canvas width="360" height="640"></canvas><b>Punchy <span>Fast</span></b></button></div></section>
-    <section class="crewband"><div><h2 class="say">Or hand it to the crew.</h2><p>Four AI agents look at your photos, name the places, write the captions and the journal, and cut the film. Change anything you like after.</p><div class="row"><button class="btn pri" data-crew="auto">Run all four</button><button class="btn" data-crew="open">Ask for something</button></div></div><ul id="crewList"></ul></section>
+    <section class="gband" id="gband"><div><h2 class="say">Everyone was there. Now everyone’s in it.</h2><p>Send one link to the group. They add their photos without an account, love the best ones, and the film makes room for each of them.</p><div class="row"><button class="btn pri" data-go="group">See the group</button></div></div><div id="gbF"></div></section>
+    <section class="crewband" hidden><div><h2 class="say">Or hand it to the crew.</h2><p>Four AI agents look at your photos, name the places, write the captions and the journal, and cut the film. Change anything you like after.</p><div class="row"><button class="btn pri" data-crew="auto">Run all four</button><button class="btn" data-crew="open">Ask for something</button></div></div><ul id="crewList"></ul></section>
     <footer class="foot"><span id="k0"></span><button class="lnk" data-cred>Photo credits</button></footer>
   </section>
 
@@ -285,6 +299,11 @@ main{min-height:100vh}.view{display:none}.view.on{display:block}.wrap{padding:ca
       </div>
   </div></div></section>
 
+  <section class="view" id="v-group" aria-label="Group"><div class="wrap">
+    <div class="gtop"><div><h1 class="h1">Group</h1><p class="lede" id="gL"></p></div><div class="row" id="gB"></div></div>
+    <div id="gU"></div><ul id="gP"></ul><div id="gNew"></div><section id="gA"></section><section id="gH"></section><section id="gG" class="game"></section><section id="gF"></section>
+  </div></section>
+
   <section class="view" id="v-wrapped" aria-label="Recap"><div class="wrap"><h1 class="sr">Recap</h1>
     <div class="wr" id="wr"><div class="bars" id="wBars"></div><div id="wCards"></div><div class="wnav"><button id="wPrev" aria-label="Previous"></button><button id="wNext" aria-label="Next"></button></div></div>
     <div class="wtools"><button class="btn sm" id="wPause">Pause</button><button class="btn sm" id="wRe">Start over</button></div>
@@ -311,7 +330,7 @@ main{min-height:100vh}.view{display:none}.view.on{display:block}.wrap{padding:ca
 <div class="cbody" id="cBody"><div class="agents" id="agents"></div><div class="autoRow"><button class="btn pri" data-crew="auto" id="autoBtn">Run all four</button><button class="btn" id="stopBtn" hidden>Stop</button></div><p class="fine" id="crewNote"></p><div id="log" role="log" aria-live="polite"></div></div>
 <div class="csug" id="csug"></div><form id="cForm"><label class="sr" for="cIn">Message the crew</label><input id="cIn" autocomplete="off" placeholder="Make a 15 second film of the food"><button type="button" class="btn ic" id="micBtn" aria-label="Speak" hidden><svg><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="btn pri" id="sendBtn">Send</button></form></aside>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo"><img id="lbB" alt="" aria-hidden="true"><div class="lbimg"><img id="lbI" alt=""><video id="lbV" playsinline hidden></video><button class="btn" id="lbL" hidden>Play Live</button><button class="btn ic" id="lbP" aria-label="Previous"><svg><use href="#i-l"/></svg></button><button class="btn ic" id="lbN" aria-label="Next"><svg><use href="#i-r"/></svg></button></div>
-<div class="lbt"><div><b id="lbT"></b><small id="lbM"></small></div><button class="btn ic" id="lbF" aria-label="Details" aria-pressed="false"><svg><use href="#i-info"/></svg></button><button class="btn ic" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><div id="lbS"></div><div class="lbinfo" id="lbInfo"></div></div>
+<div class="lbt"><div><b id="lbT"></b><small id="lbM"></small></div><button class="btn" id="lbH" aria-pressed="false" aria-label="Love this photo"></button><button class="btn ic" id="lbF" aria-label="Details" aria-pressed="false"><svg><use href="#i-info"/></svg></button><button class="btn ic" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><div id="lbS"></div><div class="lbinfo" id="lbInfo"></div></div>
 <dialog id="cred" aria-labelledby="crH"><header><h2 id="crH">Photo credits</h2><button class="btn ic" id="crX" aria-label="Close"><svg><use href="#i-x"/></svg></button></header><p class="fine">The sample trip is put together from photos shared by these photographers under the <a href="https://creativecommons.org/licenses/by/2.0/">Creative Commons Attribution 2.0</a> licence, resized. The dates, order and exact spots are made up for the sample. Map data: Natural Earth.</p><ul id="crL"></ul></dialog>
 <div id="drop"><div>Drop your trip here</div></div>
 <div id="scan"><img id="scanI" alt=""><div class="scan"><div id="scanN">0</div><h3 id="scanT">Reading your photos</h3><p id="scanS">On your device. Nothing is uploaded.</p><div class="meter"><i id="scanC"></i></div></div></div>
@@ -435,7 +454,7 @@ function post(){
   P.forEach(p=>{if(p.lat==null){p.place=-1;return}
     let best=-1,bd=4;pl.forEach((c,i)=>{const d=km(c,p);if(d<bd){bd=d;best=i}});
     if(best<0){pl.push({lat:p.lat,lon:p.lon,n:0,ids:[],name:p.pname||'Stop '+(pl.length+1),auto:!p.pname,t:p.t});best=pl.length-1}
-    const c=pl[best];c.lat=(c.lat*c.n+p.lat)/(c.n+1);c.lon=(c.lon*c.n+p.lon)/(c.n+1);c.n++;c.ids.push(p.id);p.place=best});
+    const c=pl[best];if(c.auto&&p.pname){c.name=p.pname;c.auto=false}c.lat=(c.lat*c.n+p.lat)/(c.n+1);c.lon=(c.lon*c.n+p.lon)/(c.n+1);c.n++;c.ids.push(p.id);p.place=best});
   S.places=pl;nameStops();
   S.days=keys.map((k,i)=>{const ps=P.filter(p=>p.day===i);const pc={};ps.forEach(p=>{if(p.place>=0)pc[p.place]=(pc[p.place]||0)+1});
     const top=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];return{i,t:ps[0].t,n:ps.length,place:top?+top[0]:-1}});
@@ -552,30 +571,30 @@ async function decode(file){
   if(await isHeic(file))return decodeHeic(file);
   if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}
   return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};i.src=u})}
-async function loadFiles(list){
+async function loadFiles(list,sink){const soft=sink?'getting them ready to add':'on your device, nothing is uploaded';
   const imgs=[...list].filter(f=>!isVid(f)&&(f.type.startsWith('image/')||OK.test(f.name))),byStem=new Map();
   imgs.forEach(f=>{const k=stem(f);if(!byStem.has(k)||/hei[cf]$/i.test(f.name))byStem.set(k,f)});
   const motion=new Map(),clips=[];let still=0,noPlay=0;[...list].filter(isVid).forEach(f=>{const im=byStem.get(stem(f));if(im&&!motion.has(im)&&f.size<4e7)motion.set(im,f);else clips.push(f)});
   const files=[...imgs,...clips];
   if(!files.length){toast('No photos or videos found in that selection.');return}
-  const MAX=800;const use=files.slice(0,MAX);
-  stopStory();scan.on(clips.length?'Reading your photos and videos':'Reading your photos',`0 of ${use.length} · on your device, nothing is uploaded`);
+  const MAX=sink?300:800;const use=files.slice(0,MAX);
+  stopStory();scan.on(clips.length?'Reading your photos and videos':'Reading your photos',`0 of ${use.length} · ${soft}`);
   const P=[];let skipped=0;const jobs=[],ahead=files.some(f=>/hei[cf]|hif$/i.test(f.name+f.type))?HEIC.max:1;
   const job=i=>{if(i<use.length&&!jobs[i]&&!isVid(use[i])){jobs[i]=Promise.all([exif(use[i]),decode(use[i])]);jobs[i].catch(()=>{})}return jobs[i]};
   const c=document.createElement('canvas'),x=c.getContext('2d');
   for(let i=0;i<use.length;i++){const f=use[i];
-    try{if(isVid(f)){const r=await readVideo(f);const p={id:i,name:f.name,file:r.still,size:f.size,w:r.W,h:r.H,iw:r.iw,ih:r.ih,t:r.meta.t||f.lastModified||Date.now(),tApprox:!r.meta.t,lat:r.meta.lat,lon:r.meta.lon,...r.a,url:r.url,vid:{file:f,dur:r.dur,at:r.at,live:false}};P.push(p);scan.step((i+1)/use.length,p);$('scanS').textContent=`${i+1} of ${use.length} · on your device, nothing is uploaded`;continue}
+    try{if(isVid(f)){const r=await readVideo(f);const p={id:i,name:f.name,file:r.still,size:f.size,w:r.W,h:r.H,iw:r.iw,ih:r.ih,t:r.meta.t||f.lastModified||Date.now(),tApprox:!r.meta.t,lat:r.meta.lat,lon:r.meta.lon,...r.a,url:r.url,vid:{file:f,dur:r.dur,at:r.at,live:false}};P.push(p);scan.step((i+1)/use.length,p);$('scanS').textContent=`${i+1} of ${use.length} · ${soft}`;continue}
       const [meta,img]=await(()=>{for(let k=0;k<=ahead;k++)job(i+k);return job(i)})();jobs[i]=1;const iw=img.width,ih=img.height,s=Math.min(1,480/Math.max(iw,ih));
       c.width=Math.round(iw*s);c.height=Math.round(ih*s);x.drawImage(img,0,0,c.width,c.height);img.close?.();
       const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:img.orig?.blob||f,orig:f,size:f.size,w:img.orig?.w||iw,h:img.orig?.h||ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
       const mf=motion.get(f);if(mf){try{const l=await readLive(mf);if(l.dur<=6){p.vid=l;p.size+=mf.size;if(!meta.t&&l.meta.t){p.t=l.meta.t;p.tApprox=false}if(p.lat==null&&l.meta.lat!=null){p.lat=l.meta.lat;p.lon=l.meta.lon}}else if(use.length<MAX)use.push(mf)}catch(e){still++}}
       P.push(p);scan.step((i+1)/use.length,p)}
     catch(e){isVid(f)?noPlay++:skipped++;jobs[i]=1}
-    $('scanS').textContent=`${i+1} of ${use.length} · on your device, nothing is uploaded`;
+    $('scanS').textContent=`${i+1} of ${use.length} · ${soft}`;
     if(i%3===0)await new Promise(r=>setTimeout(r,0))}
   scan.off();HEIC.end();
   if(!P.length){toast(noPlay?'This browser cannot play those videos. Try Safari, or save them as H.264 MP4.':'None of those files could be opened.');return}
-  stopStory();freeClips(ST.plan);freeVids();S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};HI.clear();
+  if(sink)return sink(P,skipped);stopStory();freeClips(ST.plan);freeVids();S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};HI.clear();
   const d0=new Date(P.reduce((a,p)=>Math.min(a,p.t),Infinity));
   S.trip='My trip, '+d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});$('tripName').value=S.trip;
   post();refreshAll();crewReset();
@@ -598,7 +617,7 @@ async function hi(p,long=1440){const k=p.id+':'+long;if(HI.has(k))return HI.get(
   if(HI.size>80)HI.delete(HI.keys().next().value);HI.set(k,c);return c}
 
 /* add / drop */
-$('addBtn').onclick=()=>$('fileIn').click();
+$('addBtn').onclick=()=>GR.on&&GR.open&&!GR.demo&&GR.add?GR.add():$('fileIn').click();
 $('fileIn').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
 $('dirIn').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
 $('sampleBtn').onclick=loadSample;
@@ -615,10 +634,10 @@ addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('drop').classList
 $('tripName').addEventListener('input',e=>{S.trip=e.target.value;storyDirty()});
 
 /* ---------- nav ---------- */
-const VIEWS=[['home','Trip'],['library','Photos'],['map','Map'],['story','Film'],['ask','Search'],['clean','Clean up'],['wrapped','Recap'],['split','Expenses']];
+const VIEWS=[['home','Trip'],['library','Photos'],['map','Map'],['story','Film'],['group','Group'],['ask','Search'],['clean','Clean up'],['wrapped','Recap'],['split','Expenses']];
 let cur='home';
-function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.slice(0,4).map(([k,t])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}">${t}</button>`).join('');$('cnt').textContent=n||''}
-function go(v){if(!VIEWS.some(x=>x[0]===v)||SHARED&&(v==='clean'||v==='split'))v='home';const prev=cur;cur=v;
+function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.slice(0,5).filter(([k])=>k!=='group'||!SHARED||GR.on).map(([k,t])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}">${t}</button>`).join('');$('cnt').textContent=n||''}
+function go(v){if(!VIEWS.some(x=>x[0]===v)||SHARED&&(v==='clean'||v==='split'||v==='group'&&!GR.on))v='home';const prev=cur;cur=v;
   const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();document.body.classList.toggle('solid',v!=='home'&&v!=='map');if(prev!==v)scrollTo(0,0);ENTER[v]?.()};
   if(prev!==v&&v!=='story')stopStory();
   if(document.startViewTransition&&!reduce&&prev!==v)document.startViewTransition(swap).ready.catch(()=>{});else swap();
@@ -629,7 +648,7 @@ $('moreBtn').onclick=e=>{e.stopPropagation();moreMenu($('more').hidden)};documen
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 const ENTER={};
-function refreshAll(){VIEWS.forEach(([k])=>REFRESH[k]?.());ENTER[cur]?.()}
+function refreshAll(){grSync();VIEWS.forEach(([k])=>REFRESH[k]?.());ENTER[cur]?.()}
 const REFRESH={};
 /* ---------- HOME: 3D photo universe ---------- */
 const G={ok:!!window.THREE,N:0,prog:0,list:[],F:[],cur:[],t0:0};
@@ -730,7 +749,7 @@ function heroScroll(){const r=$('hero').getBoundingClientRect(),p=HR.p=clamp(-r.
 $('chap').onclick=e=>{const b=e.target.closest('button');if(b)heroShow([...$('chap').children].indexOf(b))};
 $('wall').onclick=e=>{const m=e.target.closest('[data-id]');if(m)openLB(+m.dataset.id)};$('shot').onclick=()=>{const p=HR.list[HR.i];if(p)openLB(p.id)};
 function buildHero(){const L=live();if(!L.length)return;HR.list=heroSet();const nm=S.trip.split(',')[0].trim()||'My trip';$('hT').textContent=nm;$('hT').classList.toggle('long',nm.length>7);
-  const d=S.days,a=new Date(d[0].t),b=new Date(d[d.length-1].t),f=x=>x.toLocaleDateString(undefined,{day:'numeric',month:'long'});$('hP').textContent=`${countText(L)}, ${d.length===1?f(a):f(a)+' to '+f(b)}`;
+  const d=S.days,a=new Date(d[0].t),b=new Date(d[d.length-1].t),f=x=>x.toLocaleDateString(undefined,{day:'numeric',month:'long'});$('hP').textContent=S.sample?`${GR.people.length} friends, one trip, one film. Send your group a link and everyone adds their photos.`:`${countText(L)}${GR.on&&GR.people.length>1?' from '+GR.people.length+' people':''}, ${d.length===1?f(a):f(a)+' to '+f(b)}`;
   const k=Math.round(routeKm());$('wT').innerHTML=`${esc(plural(d.length,'day'))}.<br>${S.places.length>1&&k>1?k.toLocaleString()+' kilometres.':L.length.toLocaleString()+' '+(L.some(isClip)?'moments':'photos')+'.'}`;
   $('chap').innerHTML=HR.list.map(p=>`<button aria-label="Show ${esc(what(p))}"><img src="${p.url}" alt=""><i></i></button>`).join('');layWall();heroShow(0)}
 $('tripName').addEventListener('change',()=>buildHero());
@@ -760,7 +779,7 @@ ENTER.home=()=>{size3d();onScrollHome()};
 /* ---------- LIBRARY ---------- */
 const LIB={by:'day',sort:'time',sel:null};
 const what=p=>p.cap||placeName(p)||MOODS[MI[p.mood]].n;
-function tileHTML(p){return`<figure class="tile" tabindex="0" data-id="${p.id}" style="--k:${clamp(p.iw/p.ih,.56,1.9).toFixed(3)}"><img src="${p.url}" alt="${esc(what(p))}, ${esc(fmtDate(p.t))}" loading="lazy" decoding="async">${p.vid?`<span class="mv">${isLive(p)?'Live':secs(p.vid.dur)}</span>`:''}<div class="tg">${esc(what(p))}<span>${dayName(p.day)}, ${fmtTime(p.t)}</span></div></figure>`}
+function tileHTML(p){return`<figure class="tile" tabindex="0" data-id="${p.id}" style="--k:${clamp(p.iw/p.ih,.56,1.9).toFixed(3)}"><img src="${p.url}" alt="${esc(what(p))}, ${esc(fmtDate(p.t))}" loading="lazy" decoding="async">${p.vid?`<span class="mv">${isLive(p)?'Live':secs(p.vid.dur)}</span>`:''}<div class="tg">${esc(what(p))}<span>${GR.on?esc(nameOf(whoId(p)))+', ':''}${dayName(p.day)}, ${fmtTime(p.t)}</span></div>${badge(p)}</figure>`}
 function bestSet(){const L=live().filter(p=>p.dupOf==null&&!p.blurry).sort((a,b)=>b.score-a.score);return new Set(L.slice(0,Math.max(5,Math.round(L.length*.12))).map(p=>p.id))}
 function renderLib(){const L=live(),B=bestSet();let groups;
   if(LIB.by==='mood')groups=MOODS.map(m=>({k:m.k,n:m.n,f:p=>p.mood===m.k}));
@@ -768,7 +787,7 @@ function renderLib(){const L=live(),B=bestSet();let groups;
   else groups=S.places.map((pl,i)=>({k:'p'+i,n:pl.name,f:p=>p.place===i})).concat(L.some(p=>p.place<0)?[{k:'p-',n:'No location',f:p=>p.place<0}]:[]);
   const srt=LIB.sort==='best'?(a,b)=>b.score-a.score:(a,b)=>a.t-b.t;
   groups.forEach(g=>g.list=L.filter(g.f).sort(srt));groups=groups.filter(g=>g.list.length);
-  const extra=[['*best','Best shots',p=>B.has(p.id)],['*vid','Videos',isClip],['*live','Live Photos',isLive]].map(([k,n,f])=>({k,n,list:L.filter(f).sort(srt)})).filter(g=>g.list.length);
+  const extra=[['*best','Best shots',p=>B.has(p.id)],['*love','Loved',p=>loves(p)>0],...(GR.on&&GR.people.length>1?GR.people.map(x=>['w'+x.id,nameOf(x.id),p=>whoId(p)===x.id]):[]),['*vid','Videos',isClip],['*live','Live Photos',isLive]].map(([k,n,f])=>({k,n,list:L.filter(f).sort(srt)})).filter(g=>g.list.length);
   const all=[...groups,...extra];if(LIB.sel&&!all.some(g=>g.k===LIB.sel))LIB.sel=null;
   $('libChips').innerHTML=`<div class="chips"><button class="chip" data-g="" aria-pressed="${!LIB.sel}">All <b>${L.length}</b></button>${[...extra,...groups].map(g=>`<button class="chip" data-g="${g.k}" aria-pressed="${LIB.sel===g.k}">${esc(g.n)} <b>${g.list.length}</b></button>`).join('')}</div>`;
   const q=cleanQueue();$('libNudge').innerHTML=q.length&&!LIB.sel?`<div class="nudge"><div>${q.slice(0,3).map(p=>`<img src="${p.url}" alt="">`).join('')}</div><p>${q.length} near-duplicate or blurry ${q.length===1?'shot':'shots'} <span>to look through</span></p><button class="btn sm" data-go="clean">Review</button></div>`:'';
@@ -792,7 +811,7 @@ function openLB(id,ids){LBs.ids=ids&&ids.length?[...ids]:live().map(p=>p.id);LBs
 const strip=()=>{$('lbS').innerHTML=LBs.ids.map((id,i)=>`<button data-i="${i}" aria-label="Photo ${i+1}"><img src="${pById(id).url}" alt="" loading="lazy"></button>`).join('')};
 $('lbS').onclick=e=>{const b=e.target.closest('[data-i]');if(b){LBs.i=+b.dataset.i;showLB(true)}};
 $('lbF').onclick=()=>{$('lbF').ariaPressed=$('lb').classList.toggle('info')};
-async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=$('lbI');im.src=p.url;im.width=p.w;im.height=p.h;im.style.width='auto';im.alt=what(p);$('lbB').src=p.url;$('lbT').textContent=what(p);$('lbM').textContent=[fmtDate(p.t)+', '+fmtTime(p.t),p.cap?placeName(p):'',p.by?'Photo by '+p.by:''].filter(Boolean).join(' · ');lbVideo(p);
+async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=$('lbI');im.src=p.url;im.width=p.w;im.height=p.h;im.style.width='auto';im.alt=what(p);$('lbB').src=p.url;lbLove(p);$('lbT').textContent=what(p);$('lbM').textContent=[fmtDate(p.t)+', '+fmtTime(p.t),p.cap?placeName(p):'',GR.on?'Added by '+(whoId(p)===GR.me?'you':nameOf(whoId(p))):'',p.by?'Photo by '+p.by:''].filter(Boolean).join(' · ');lbVideo(p);
   const sb=[...$('lbS').children];sb.forEach((b,i)=>b.classList.toggle('on',i===LBs.i));const on=sb[LBs.i];if(on)$('lbS').scrollTo({left:on.offsetLeft-$('lbS').clientWidth/2+35,behavior:anim&&!reduce?'smooth':'auto'});
   if(anim&&!reduce)im.animate([{opacity:.2},{opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
   if(!isClip(p)){const u=full(p),n=new Image();n.src=u;n.decode().then(()=>{if(LBs.ids[LBs.i]===p.id)im.src=u}).catch(()=>{})}
@@ -988,7 +1007,7 @@ function makePlan(o){const st=STYLES[o.style],beat=60/o.bpm;let k=1;while(k*beat
   const mn=o.style==='punchy'?1.9:2.5;let tb=1;while(tb*beat<mn)tb*=2;const tTitle=tb*beat;let eb=1;while(eb*beat<mn)eb*=2;const tEnd=eb*beat;
   const board=(o.board||[]).map(pById).filter(p=>p&&!S.removed.has(p.id));const useDay=!board.length&&o.style!=='punchy'&&S.days.length>1&&o.len>=60;
   const avail=o.len-tTitle-tEnd-(useDay?S.days.length*per*.75:0);const slots=Math.max(3,Math.floor(avail/per));let n=slots;
-  const rank=p=>p.score+(isClip(p)?.15:isLive(p)?.05:0),long=p=>isClip(p)&&p.vid.dur>=per*2;const pool=live().filter(p=>p.dupOf==null&&!p.blurry);const byDay=S.days.map((d,i)=>pool.filter(p=>p.day===i).sort((a,b)=>rank(b)-rank(a)));
+  const rank=p=>p.score+Math.min(4,loves(p))*.12+(isClip(p)?.15:isLive(p)?.05:0),long=p=>isClip(p)&&p.vid.dur>=per*2;const pool=live().filter(p=>p.dupOf==null&&!p.blurry);const byDay=S.days.map((d,i)=>pool.filter(p=>p.day===i).sort((a,b)=>rank(b)-rank(a)));
   const tot=pool.length||1;let quota;const share=()=>{quota=byDay.map(a=>Math.max(a.length?1:0,Math.round(a.length/tot*n)));
   while(quota.reduce((a,b)=>a+b,0)>n){const i=quota.indexOf(Math.max(...quota));quota[i]--}
   while(quota.reduce((a,b)=>a+b,0)<n&&quota.some((q,i)=>q<byDay[i].length)){let bi=-1,bs=-1;quota.forEach((q,i)=>{if(q<byDay[i].length&&byDay[i][q].score>bs){bs=byDay[i][q].score;bi=i}});if(bi<0)break;quota[bi]++}};
@@ -997,12 +1016,15 @@ function makePlan(o){const st=STYLES[o.style],beat=60/o.bpm;let k=1;while(k*beat
   let dbl=Math.min(vids(),Math.floor(slots/4));n=slots-dbl;share();dbl=Math.min(dbl,vids());const dur=p=>long(p)&&dbl-->0?per*2:per;
   const segs=[];let t=0;const push=(o,d)=>{segs.push({...o,s:t,e:t+d});t+=d};
   push({type:'title',img:null},tTitle);let ti=0;
+  /* everyone who added photos gets at least one shot, as long as there is room */
+  const picks=byDay.map((a,i)=>a.slice(0,quota[i]));if(!board.length&&GR.on)GR.people.forEach(x=>{const cnt={};picks.flat().forEach(p=>cnt[whoId(p)]=(cnt[whoId(p)]||0)+1);if(cnt[x.id])return;const b=pool.filter(p=>whoId(p)===x.id).sort((a,b)=>rank(b)-rank(a))[0];if(!b)return;
+    const spare=d=>picks[d].map((p,i)=>[rank(p),d,i,p]).filter(z=>cnt[whoId(z[3])]>1).sort((a,b)=>a[0]-b[0])[0],z=spare(b.day)||picks.map((_,d)=>spare(d)).filter(Boolean).sort((a,b)=>a[0]-b[0])[0];if(z){picks[z[1]].splice(z[2],1);picks[b.day].push(b)}});
   if(board.length)board.slice(0,n).forEach((p,j,a)=>push({type:'photo',p,first:!j||a[j-1].day!==p.day,day:p.day,tr:st.tr[ti++%st.tr.length],dir:ti%4},dur(p)));
-  else byDay.forEach((a,di)=>{const picks=a.slice(0,quota[di]).sort((x,y)=>x.t-y.t);if(!picks.length)return;
+  else picks.forEach((a,di)=>{a.sort((x,y)=>x.t-y.t);if(!a.length)return;
     if(useDay)push({type:'day',day:di},per*.75>1.4?Math.round(per*.75/beat)*beat||beat:beat*Math.ceil(1.4/beat));
-    picks.forEach((p,j)=>push({type:'photo',p,first:j===0,day:di,tr:st.tr[ti++%st.tr.length],dir:ti%4},dur(p)))});
+    a.forEach((p,j)=>push({type:'photo',p,first:j===0,day:di,tr:st.tr[ti++%st.tr.length],dir:ti%4},dur(p)))});
   push({type:'end'},tEnd);
-  return{segs,len:t,beat,per,style:o.style,title:ST.title||S.trip.split(',')[0]||'Our trip',sub:ST.sub||defSub(),
+  return{segs,len:t,beat,per,style:o.style,title:ST.title||S.trip.split(',')[0]||'Our trip',sub:ST.sub||defSub(),by:GR.on&&GR.people.length>1?GR.people.filter(x=>live().some(p=>whoId(p)===x.id)).map(x=>x.id==='you'?'you':x.name):null,
     pal:kpal(pool.slice().sort((a,b)=>b.score-a.score).slice(0,40)),stats:{photos:live().length,days:S.days.length,places:S.places.length,km:Math.round(routeKm())}}}
 async function prepStory(){const my=Symbol();ST.building=my;const plan=makePlan({style:ST.style,bpm:curBpm(),len:ST.len,board:S.board}),segs=plan.segs;
   freeClips(ST.plan);ST.plan=plan;ST.t=0;$('tLen').textContent=fmtT(plan.len);drawStory(0);
@@ -1072,7 +1094,7 @@ function drawSeg(c,W,H,seg,lt,P){const u=W/100,d=seg.e-seg.s,f=clamp(lt/d,0,1),s
     const st=P.stats,rows=[[st.photos,S.photos.some(isClip)?'moments':'photos'],[st.days,st.days===1?'day':'days'],[st.places,st.places===1?'place':'places'],[st.km,'km']].filter(r=>r[0]>0);
     rows.forEach(([n,l],i)=>{const k=clamp(f*2-.3-i*.1,0,1);const x=W*(.12+i*(.76/Math.max(1,rows.length-1)));font(c,'700',8*u,'s');c.textAlign=rows.length===1?'center':'center';c.fillStyle=dark?'#fff':'#2b2420';c.globalAlpha=k;c.fillText(Math.round(n*E.out(k)).toLocaleString(),rows.length===1?W/2:x,H*.72);font(c,'600',2.6*u,'i');c.fillStyle=dark?'#aaa':'#8a7a6a';c.fillText(l,rows.length===1?W/2:x,H*.76)});c.globalAlpha=1;
     big(c,P.title,W/2,H*.18,W*.8,12*u,'s','600',dark?'#fff':'#e4572e',f*2,'center');
-    font(c,'600',2.4*u,'i');c.textAlign='center';c.fillStyle=dark?'#777':'#a08f7c';c.globalAlpha=clamp(f*2-1,0,1);c.fillText('Made with Trip Studio',W/2,H*.92);c.globalAlpha=1;
+    if(P.by){const n=P.by,t='By '+(n.length>7?n.slice(0,6).join(', ')+` and ${n.length-6} more`:n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]);font(c,'600',4.4*u,'i');c.font=c.font.replace(/([\d.]+)px/,(_,z)=>Math.min(+z,z*W*.86/Math.max(1,c.measureText(t).width))+'px');c.textAlign='center';c.fillStyle=dark?'#fff':'#2b2420';c.globalAlpha=clamp(f*2.4-.6,0,1);c.fillText(t,W/2,H*.84);c.globalAlpha=1}font(c,'600',2.4*u,'i');c.textAlign='center';c.fillStyle=dark?'#777':'#a08f7c';c.globalAlpha=clamp(f*2-1,0,1);c.fillText('Made with Trip Studio',W/2,H*.92);c.globalAlpha=1;
     const fade=clamp((d-lt)/.8,0,1);if(fade<1){c.fillStyle='#000';c.globalAlpha=1-fade;c.fillRect(0,0,W,H);c.globalAlpha=1}}
   c.restore()}
 function big(c,txt,x,y,maxW,size,fam,weight,color,f,align){let sz=size;font(c,weight,sz,fam);while(c.measureText(txt).width>maxW&&sz>size*.35){sz*=.94;font(c,weight,sz,fam)}c.textBaseline='alphabetic';c.textAlign='left';c._a=1;revealText(c,txt,x,y+sz*.3,f,{size:sz,fam,weight,align,color,stagger:.035,rise:.6})}
@@ -1335,6 +1357,93 @@ $('exF').onsubmit=e=>{e.preventDefault();const w=[...$('eW').querySelectorAll('i
 $('exl').onclick=e=>{const b=e.target.closest('[data-dx]');if(b){SP.ex.splice(+b.dataset.dx,1);renderSplit()}};
 renderSplit();
 
+/* ---------- GROUP: everyone's photos in one trip, hearts, what is missing, and a guessing game ---------- */
+/* p.who = the person who added a photo (empty = the host). p.gm = it came from someone else, so it is not part of the host's own saved copy. */
+const GR={on:false,open:false,demo:false,keep:new Map(),me:'you',host:'you',people:[],hearts:new Map(),held:[],feed:[],send:null,next:null,P:null,fresh:[],fly:false};
+const whoId=p=>p.who||GR.host,person=id=>GR.people.find(x=>x.id===id),nameOf=id=>id===GR.me?'You':person(id)?.name||'Someone';
+const lovedBy=p=>GR.hearts.get(p.id)||new Set(),loves=p=>lovedBy(p).size,canLove=()=>!SHARED||GR.on&&GR.open;
+/* a new set of photos starts a new group; adding to the same set keeps it */
+function grSync(){if(GR.P===S.photos)return;GR.P=S.photos;Object.assign(GR,{on:false,open:false,demo:false,me:'you',host:'you',people:[{id:'you',name:'You',score:0}],hearts:new Map(),held:[],feed:[],fresh:[]});QZ.list=null;
+  GR.keep=new Map(Object.entries(S.jk||{}));S.jk=null;if(S.sample)demoGroup();else(S.fav||[]).forEach(id=>GR.hearts.set(id,new Set(['you'])));S.fav=null}
+
+/* ----- the sample group: made-up people on the sample trip ----- */
+function demoGroup(){GR.on=GR.open=GR.demo=true;GR.people=[['you','You'],['maya','Maya'],['alex','Alex'],['noor','Noor'],['sam','Sam']].map(([id,name])=>({id,name,score:0}));
+  const leo=new Set([5,6,7,14,30,58,59]),byF=new Map(),r=rng(11),ids=['you','maya','alex','noor','maya','sam','you','noor','alex','maya'];
+  S.photos.forEach(p=>{const f=parseInt(p.f);p.who=leo.has(f)?'leo':byF.get(f)||ids[(f*7+(f/9|0))%10];byF.set(f,p.who)});
+  GR.held=S.photos.filter(p=>p.who==='leo');for(let i=S.photos.length-1;i>=0;i--)if(S.photos[i].who==='leo')S.photos.splice(i,1);
+  S.photos.forEach(p=>{if(p.dupOf!=null||p.blurry)return;const s=new Set();GR.people.forEach(x=>{if(x.id!=='you'&&r()<p.score*.55)s.add(x.id)});if(s.size)GR.hearts.set(p.id,s)});
+  GR.feed=[['noor','loved 6 photos'],['sam','added 5 photos'],['maya','added 18 photos']].map(([w,t])=>({w,t}));post()}
+function demoJoin(){const L=GR.held;GR.held=[];GR.people.push({id:'leo',name:'Leo',score:0});merge(L);GR.feed.unshift({w:'leo',t:`joined and added ${plural(L.length,'photo')}`});landed('leo',L)}
+
+/* ----- new photos arriving ----- */
+const dateKey=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+/* names, journal days and clean-up choices stay with their photos while the trip is sorted again */
+function dayNotes(){const J=new Map(GR.keep);S.days.forEach((d,i)=>{const k=dateKey(d.t);S.journal[i]?J.set(k,S.journal[i]):J.delete(k)});return J}
+function regroup(change){const J=GR.keep=dayNotes(),set=S.photos.filter(p=>p.score0!=null).map(p=>[p,p.score]);S.photos.forEach(p=>{const n=p.place>=0&&S.places[p.place]?.name;if(n&&!/^Stop \d+$/.test(n))p.pname=n});change();post();set.forEach(([p,v])=>p.score=v);S.journal={};S.days.forEach((d,i)=>{const v=J.get(dateKey(d.t));if(v)S.journal[i]=v});const dec=new Map(CL.dec),h=CL.hist;refreshAll();CL.dec=dec;CL.hist=h;renderClean();renderNav()}
+const merge=L=>regroup(()=>S.photos.push(...L));
+function landed(who,L){GR.fresh=L.filter(p=>p.dupOf==null&&!p.blurry).map(p=>p.id);const days=[...new Set(L.map(p=>p.day))].sort((a,b)=>a-b).map(d=>'Day '+(d+1));$('gNew')._w=who;toast(`${Array.isArray(who)?who.length+' people':nameOf(who)} added ${plural(L.length,'photo')}, from ${days.length>3?days.length+' days':days.join(', ').replace(/, ([^,]*)$/,' and $1')}. The film now includes ${who===GR.me?'you':'them'}.`);renderGroup();if(cur==='group'&&(GR.demo||who===GR.me))$('gNew').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}
+
+/* ----- hearts ----- */
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.300C5.5 16 3 12.6 3 9.2 3 6.6 5 4.7 7.4 4.700c1.9 0 3.5 1.1 4.6 2.9 1.1-1.8 2.7-2.9 4.6-2.900C19 4.7 21 6.6 21 9.200c0 3.4-2.5 6.8-9 11.100z"/></svg>';
+function love(id,on){const p=pById(id);if(!p||!canLove())return;if(GR.on&&!GR.me){GR.askJoin?.(()=>love(id,true));return}
+  if(!GR.hearts.has(id))GR.hearts.set(id,new Set());const s=GR.hearts.get(id),was=s.has(GR.me);on=on??!was;if(on===was)return;on?s.add(GR.me):s.delete(GR.me);GR.send?.(p,on);paintLove(id);
+  clearTimeout(GR.t);GR.t=setTimeout(()=>{storyDirty(true);if(cur==='group')renderGroup()},500)}
+function paintLove(id){const p=pById(id);if(LBs.ids[LBs.i]===id)lbLove(p);document.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{t.querySelector('.hv')?.remove();if(loves(p))t.insertAdjacentHTML('beforeend',badge(p))})}
+const badge=p=>loves(p)?`<span class="hv">${HEART}${loves(p)}</span>`:'';
+function lbLove(p){const b=$('lbH'),n=loves(p),mine=lovedBy(p).has(GR.me);b.hidden=!canLove();b.ariaPressed=mine;b.innerHTML=HEART+(n?`<span>${n}</span>`:'');b.ariaLabel=mine?'Remove your heart':'Love this photo';b.title=[...lovedBy(p)].map(nameOf).join(', ')}
+$('lbH').onclick=()=>love(LBs.ids[LBs.i]);
+function burst(){if(reduce)return;const h=document.createElement('div');h.className='burst';h.innerHTML=HEART;document.querySelector('.lbimg').append(h);setTimeout(()=>h.remove(),900)}
+$('lbI').addEventListener('dblclick',()=>{if(!canLove())return;love(LBs.ids[LBs.i],true);if(!GR.on||GR.me)burst()});
+addEventListener('keydown',e=>{if(e.key==='l'&&$('lb').classList.contains('on')&&!e.target.closest('input,textarea'))$('lbH').click()});
+
+/* ----- what is missing ----- */
+function asks(){if(!GR.on||!GR.open||!S.days.length)return[];const L=live(),A=[],nd=S.days.length,evening=p=>new Date(p.t).getHours()+new Date(p.t).getMinutes()/60>=17.5,at=i=>{const d=S.days[i],n=d.place>=0?S.places[d.place].name.split(',')[0]:'';return{d,n,s:`Day ${i+1}${n?' in '+n:''}`}};
+  const by=S.days.map((_,i)=>L.filter(p=>p.day===i)),late=by.filter(a=>a.some(evening)).length;
+  by.forEach((a,i)=>{const x=at(i);if(a.length&&!a.some(evening)&&late>=2)A.push({w:9+a.length*.1,i,t:`Nothing from the evening of ${x.s}`,m:`We have no photos from the evening of ${x.s}, ${fmtDate(x.d.t)}. Did anyone take some?`,q:`evening ${i}`})
+    const ps=new Set(a.map(whoId));if(GR.people.length>2&&ps.size===1&&a.length>2){const w=[...ps][0];A.push({w:7,i,t:`${x.s} is only ${w===GR.me?'your':nameOf(w)+'’s'} view`,m:`All our photos from ${x.s} are from one person. Can everyone else add theirs?`})}});
+  GR.people.forEach(p=>{const mine=L.filter(x=>whoId(x)===p.id),me=p.id===GR.me;if(!mine.length){A.push({w:12,who:p.id,t:me?'You have not added any photos yet':`${p.name} has not added any photos yet`,m:`${me?'':p.name+', w'}${me?'W':''}e are still missing your photos from the trip!`,mine:me});return}
+    const no=S.days.map((_,i)=>i).filter(i=>by[i].length>3&&!mine.some(x=>x.day===i));if(no.length&&no.length<nd){const i=no.sort((a,b)=>by[b].length-by[a].length)[0],x=at(i);A.push({w:me?8:4+no.length*.3,i,who:p.id,t:me?`You have nothing in ${x.s}`:`${p.name} has nothing in ${x.s}`,m:`${p.name}, do you have any photos from ${x.s}, ${fmtDate(x.d.t)}?`,mine:me})}});
+  const seen=new Set();return A.sort((a,b)=>b.w-a.w).filter(a=>{const k=a.i??a.who;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3)}
+async function sendAsk(a,b){const link=GR.link?.()||'',text=a.m+(link?`\nAdd them here: ${link}`:'');
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text)}catch(e){const i=document.createElement('textarea');i.value=text;document.body.append(i);i.select();document.execCommand('copy');i.remove()}
+  b.textContent='Copied';setTimeout(()=>b.textContent='Ask the group',1800);toast('Message copied. Paste it in your group chat.')}
+
+/* ----- the game ----- */
+const QZ={list:null,i:0,ok:0,done:false};
+function quiz(){const r=Math.random,sh=a=>a.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),L=sh(live().filter(p=>p.dupOf==null&&!p.blurry)),ppl=GR.people.filter(x=>L.some(p=>whoId(p)===x.id)),out=[];
+  for(const p of L){if(out.length>=6)break;const who=ppl.length>2&&out.length%2===0&&whoId(p)!==GR.me;
+    if(who){const o=sh([whoId(p),...sh(ppl.map(x=>x.id).filter(x=>x!==whoId(p))).slice(0,3)]);out.push({p,q:'Who added this one?',o:o.map(nameOf),a:o.indexOf(whoId(p))})}
+    else if(S.days.length>2){const ds=sh(S.days.map((_,i)=>i).filter(i=>i!==p.day)).slice(0,3).concat(p.day).sort((a,b)=>a-b);out.push({p,q:'Which day was this?',o:ds.map(i=>'Day '+(i+1)),a:ds.indexOf(p.day)})}}
+  QZ.list=out;QZ.i=QZ.ok=0;QZ.done=false;QZ.pick=null}
+function drawQuiz(){const el=$('gG'),n=QZ.list?.length;
+  if(!QZ.list){const p=live().filter(p=>p.dupOf==null&&!p.blurry).sort((a,b)=>loves(b)-loves(a)||b.score-a.score)[2];el.hidden=!p||S.days.length<3&&GR.people.length<3;if(!p)return;el.innerHTML=`<img src="${full(p)}" alt=""><div class="gq"><h2>How well do you remember it?</h2><p>Six photos. Guess who added them and which day they are from.</p><button class="btn pri" data-q="go">Play</button>${best()}</div>`;return}
+  if(QZ.i>=n){const p=QZ.list[n-1].p;el.innerHTML=`<img src="${full(p)}" alt=""><div class="gq"><h2>${QZ.ok} of ${n}</h2><p>${QZ.ok===n?'Were you taking notes?':QZ.ok>=n/2?'You were paying attention.':'You may need to go again. On the trip, too.'}</p><button class="btn pri" data-q="go">Play again</button>${best()}</div>`;return}
+  const q=QZ.list[QZ.i];el.innerHTML=`<img src="${full(q.p)}" alt="Photo to guess"><div class="gq"><small>${QZ.i+1} of ${n}</small><h2>${q.q}</h2><div class="go">${q.o.map((t,i)=>`<button class="btn${QZ.pick!=null?i===q.a?' yes':i===QZ.pick?' no':' off':''}" data-o="${i}"${QZ.pick!=null?' disabled':''}>${esc(t)}</button>`).join('')}</div></div>`}
+const best=()=>{const L=GR.people.filter(p=>p.score>0).sort((a,b)=>b.score-a.score).slice(0,5);return L.length?`<ol class="gs">${L.map(p=>`<li><span>${esc(nameOf(p.id))}</span><b>${p.score} of 6</b></li>`).join('')}</ol>`:''};
+$('gG').onclick=e=>{if(e.target.closest('[data-q]')){quiz();drawQuiz();return}const b=e.target.closest('[data-o]');if(!b||QZ.pick!=null)return;const q=QZ.list[QZ.i];QZ.pick=+b.dataset.o;if(QZ.pick===q.a)QZ.ok++;drawQuiz();
+  setTimeout(()=>{QZ.pick=null;QZ.i++;if(QZ.i>=QZ.list.length){const me=person(GR.me);if(me&&QZ.ok>me.score){me.score=QZ.ok;GR.score?.(QZ.ok)}}drawQuiz()},1100)};
+
+/* ----- the page ----- */
+const faces=()=>GR.people.map(x=>{const ps=live().filter(p=>whoId(p)===x.id),top=[...ps].sort((a,b)=>loves(b)-loves(a)||b.score-a.score).find(p=>p.dupOf==null)||ps[0];return{...x,n:ps.length,top}}).sort((a,b)=>b.n-a.n);
+function renderGroup(){if(!S.photos.length)return;const F=faces(),L=live(),solo=!GR.on,A=asks();
+  $('gL').textContent=solo?'One link for everyone who was there. They add their photos, love the best ones, and all of it lands in this trip.':`${F.length+(F.length===1?' person':' people')}, ${plural(L.length,'photo')}, one trip.`+(GR.demo?' These people are made up, so you can try it.':'');
+  $('gB').innerHTML=GR.demo?(GR.held.length?'<button class="btn pri" data-gr="demo">Watch a friend join</button>':'<button class="btn" data-go="story">Play everyone’s film</button>'):(GR.buttons?GR.buttons():'<button class="btn pri" data-gr="invite">Invite your group</button>');
+  $('gP').innerHTML=solo?'':F.map(x=>`<li><button data-w="${esc(x.id)}"${x.n?'':' disabled'}>${x.top?`<img src="${x.top.url}" alt="">`:''}<span><b>${esc(nameOf(x.id))}</b><small>${x.n?plural(x.n,'photo'):'No photos yet'}</small></span></button>${GR.kick&&x.id!==GR.me?`<button class="gx" data-kick="${esc(x.id)}" aria-label="Remove ${esc(x.name)}"><svg><use href="#i-x"/></svg></button>`:''}</li>`).join('');
+  const N=GR.fresh.map(pById).filter(p=>p&&!S.removed.has(p.id));$('gNew').innerHTML=N.length?`<h2>Just in${N.every(p=>whoId(p)===whoId(N[0]))?' from '+esc(whoId(N[0])===GR.me?'you':nameOf(whoId(N[0]))):''}</h2><div class="just in">${N.map(tileHTML).join('')}</div>`:'';
+  $('gA').innerHTML=A.length?`<h2>Still missing</h2><ul>${A.map((a,i)=>`<li><b>${esc(a.t)}</b><button class="btn sm" data-ask="${i}">${a.mine&&GR.add?'Add photos':'Ask the group'}</button></li>`).join('')}</ul>`:'';GR.asks=A;
+  const H=L.filter(p=>loves(p)&&p.dupOf==null).sort((a,b)=>loves(b)-loves(a)||b.score-a.score).slice(0,9);GR.top=H.map(p=>p.id);$('gH').innerHTML=H.length?`<div class="gh"><h2>Most loved</h2><span>These go into the film first</span></div><div class="just">${H.map(tileHTML).join('')}</div>`:canLove()?'<div class="gh"><h2>Most loved</h2></div><p class="lede">Open a photo and tap the heart, or double-tap it. The film picks loved photos first.</p>':'';
+  if(!QZ.list||QZ.i>=QZ.list.length)drawQuiz();
+  $('gF').innerHTML=GR.feed.length?`<h2>Latest</h2><ul>${GR.feed.slice(0,6).map(f=>`<li><b>${esc(nameOf(f.w))}</b> ${esc(f.t)}${f.at?`<small>${ago(f.at)}</small>`:''}</li>`).join('')}</ul>`:''}
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':plural(Math.round(m/1440),'day')+' ago'};
+$('v-group').addEventListener('click',e=>{const t=e.target,b=t.closest('button'),f=t.closest('.tile');if(f){const id=+f.dataset.id;openLB(id,f.closest('#gNew')?GR.fresh:GR.top);return}if(!b)return;
+  if(b.dataset.gr==='demo')demoJoin();else if(b.dataset.gr==='invite')GR.invite?GR.invite():toast('Group links work once your website is online. The sample trip shows how it will feel.');
+  else if(b.dataset.gr==='add')GR.add();else if(b.dataset.kick)GR.kick(b.dataset.kick);else if(b.dataset.w){LIB.by='day';LIB.sel='w'+b.dataset.w;document.querySelectorAll('#v-library [data-by]').forEach(x=>x.ariaPressed=x.dataset.by==='day');renderLib();go('library')}
+  else if(b.dataset.ask){const a=GR.asks[+b.dataset.ask];a.mine&&GR.add?GR.add():sendAsk(a,b)}});
+$('v-group').addEventListener('keydown',e=>{const f=e.target.closest('.tile');if(f&&e.key==='Enter')f.click()});
+/* the invitation on the Trip page */
+function groupBand(){const b=$('gband');b.hidden=!!SHARED&&!GR.on;const F=faces().filter(x=>x.top).slice(0,6);$('gbF').innerHTML=(F.length>1?F.map(x=>x.top):live().filter(p=>p.dupOf==null).sort((a,b)=>b.score-a.score).slice(0,5)).map(p=>`<img src="${p.url}" alt="" loading="lazy">`).join('')}
+REFRESH.group=()=>{renderGroup();groupBand()};ENTER.group=renderGroup;
 /* ---------- boot ---------- */
 (async()=>{renderNav();for(const f of ['500 20px Geist','600 20px Geist','800 20px Geist','500 20px Newsreader','italic 400 20px Newsreader'])document.fonts?.load(f).catch(()=>{});const h=location.hash.slice(1);if(h&&h!=='home')go(h);await Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1200))]);if(SHARED&&typeof openShared==='function'){await openShared();return}await loadSample();go(location.hash.slice(1)||'home');if(typeof cloudBoot==='function')cloudBoot()})();
 </script>

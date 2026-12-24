@@ -15,14 +15,15 @@ async function pool(list,n,fn){let i=0,bad=null;await Promise.all(Array.from({le
 
 /* ----- a trip as plain data ----- */
 const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf','day','place'];
+const mineOnly=()=>S.photos.filter(p=>!p.gm);
 function pack(){const split=JSON.stringify(SP)===SPLIT0?{cur:SP.cur,ppl:['You'],ex:[]}:SP;
-  return{v:1,film:{style:ST.style,music:ST.music==='song'?'calm':ST.music,len:ST.len,title:ST.title,sub:ST.sub,clipSound:ST.clipSound},board:S.board,journal:S.journal,removed:[...S.removed],dec:[...CL.dec],places:S.places.map(p=>p.name),split,
-    photos:S.photos.map(p=>{const o={hash:[...p.hash],z:new Date(p.t).getTimezoneOffset()};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
+  return{v:1,film:{style:ST.style,music:ST.music==='song'?'calm':ST.music,len:ST.len,title:ST.title,sub:ST.sub,clipSound:ST.clipSound},board:S.board,journal:S.journal,removed:[...S.removed],dec:[...CL.dec],jk:Object.fromEntries(dayNotes()),fav:mineOnly().filter(p=>lovedBy(p).has(GR.me)).map(p=>p.id),places:S.places.map(p=>p.name),split,
+    photos:mineOnly().map(p=>{const o={hash:[...p.hash],z:new Date(p.t).getTimezoneOffset()};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
 const tripName=()=>(S.trip||'').trim().slice(0,120)||'My trip';
 const stateOf=()=>JSON.stringify([tripName(),pack()]);
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const coverId=()=>{const L=live().filter(p=>p.dupOf==null).sort((a,b)=>b.score-a.score);return(L[0]||S.photos[0])?.id??null};
-function rowOf(){const T=S.photos.map(p=>p.t);return{name:tripName(),starts:ymd(T.reduce((a,b)=>Math.min(a,b))),ends:ymd(T.reduce((a,b)=>Math.max(a,b))),photo_count:S.photos.length,cover:coverId(),data:pack()}}
+const coverId=()=>{const L=live().filter(p=>p.dupOf==null&&!p.gm).sort((a,b)=>b.score-a.score);return(L[0]||mineOnly()[0])?.id??null};
+function rowOf(){const H=mineOnly(),T=H.map(p=>p.t);return{name:tripName(),starts:ymd(T.reduce((a,b)=>Math.min(a,b))),ends:ymd(T.reduce((a,b)=>Math.max(a,b))),photo_count:H.length,cover:coverId(),data:pack()}}
 /* photo times are wall-clock times: show 9 am as 9 am, wherever the trip is opened */
 const wall=P=>P.forEach(p=>{if(p.z!=null)p.t+=(new Date(p.t).getTimezoneOffset()-p.z)*6e4});
 function applyTrip(name,d,P){stopStory();freeClips(ST.plan);freeVids();HI.clear();
@@ -30,8 +31,10 @@ function applyTrip(name,d,P){stopStory();freeClips(ST.plan);freeVids();HI.clear(
   const f=d.film||{};ST.title=f.title||'';ST.sub=f.sub||'';$('sT').value=ST.title;$('sS').value=ST.sub;if(STYLES[f.style])ST.style=f.style;if([15,30,60].includes(f.len))ST.len=f.len;ST.clipSound=f.clipSound!==false;$('clipS').ariaPressed=ST.clipSound;
   $('styles').querySelectorAll('button').forEach(x=>x.ariaPressed=x.dataset.s===ST.style);$('lens').querySelectorAll('button').forEach(x=>x.ariaPressed=+x.dataset.l===ST.len);if(MUSIC[f.music]&&f.music!=='song')setMusic(f.music);
   if(d.split?.ppl){SP.cur=d.split.cur;SP.ppl=d.split.ppl;SP.ex=d.split.ex||[];spSave();renderSplit()}
+  S.fav=d.fav;S.jk=d.jk;P.forEach(p=>{const n=d.places?.[p.place];if(n&&!p.pname&&!/^Stop \d+$/.test(n))p.pname=String(n)});
   const was=new Map(P.map(p=>[p.id,{score:p.score,blurry:p.blurry,dupOf:p.dupOf??null}]));post();
-  S.photos.forEach(p=>{const w=was.get(p.id);if(w.score!=null){p.score=w.score;p.blurry=!!w.blurry;p.dupOf=w.dupOf}});
+  S.photos.forEach(p=>{const w=was.get(p.id);if(w.score!=null){p.score=w.score;p.blurry=!!w.blurry;p.dupOf=was.has(w.dupOf)?w.dupOf:null}});
+  if(d.jk){S.journal={};S.days.forEach((x,i)=>{const v=d.jk[dateKey(x.t)];if(v)S.journal[i]=v})}
   if(d.places?.length===S.places.length)S.places.forEach((p,i)=>p.name=String(d.places[i]));
   refreshAll();CL.dec.clear();(d.dec||[]).forEach(([k,v])=>CL.dec.set(k,v));renderClean();crewReset();boardNote();go('home')}
 
@@ -72,7 +75,7 @@ const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.resul
 async function openTrip(id){await autosave();let gone=0,n=0;shut();scan.on('Opening your trip','Fetching your saved photos');
   try{const r=ok(await CD.sb.from('trips').select('id,name,data,version').eq('id',id).single()),P=r.data.photos,have=new Set();
     await pool(P,8,async p=>{const f=await CD.sb.storage.from('previews').download(pathOf(id,p.id));if(f.error){if(!navigator.onLine||!/not.?found|400|404/i.test(f.error.message+f.error.status+(f.error.originalError?.status||'')))throw f.error;p.url=grey(p);gone++}else{p.url=await b64(f.data);have.add(p.id)}scan.step(++n/P.length,n%4?null:p)});
-    await attachFull(id,P);wall(P);applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();
+    await attachFull(id,P);wall(P);applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();GP.start();
     toast(gone?`Opened. ${plural(gone,'photo')} never finished uploading, so ${gone===1?'it shows':'they show'} as plain colour.`:'Trip opened')}
   catch(e){toast(why(e))}finally{scan.off();status()}}
 

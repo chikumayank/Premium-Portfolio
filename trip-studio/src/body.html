@@ -53,7 +53,8 @@
 
     <section class="films" id="films"><div class="fhead"><h2 class="say">Three films,<br>already cut.</h2><p>Made from the photos above and playing live. Open one to add music, change the length and save the video.</p></div>
       <div class="screens"><button data-film="cinematic"><canvas width="360" height="640"></canvas><b>Cinematic <span>Slow</span></b></button><button data-film="postcard"><canvas width="360" height="640"></canvas><b>Postcard <span>Framed</span></b></button><button data-film="punchy"><canvas width="360" height="640"></canvas><b>Punchy <span>Fast</span></b></button></div></section>
-    <section class="crewband"><div><h2 class="say">Or hand it to the crew.</h2><p>Four AI agents look at your photos, name the places, write the captions and the journal, and cut the film. Change anything you like after.</p><div class="row"><button class="btn pri" data-crew="auto">Run all four</button><button class="btn" data-crew="open">Ask for something</button></div></div><ul id="crewList"></ul></section>
+    <section class="gband" id="gband"><div><h2 class="say">Everyone was there. Now everyone’s in it.</h2><p>Send one link to the group. They add their photos without an account, love the best ones, and the film makes room for each of them.</p><div class="row"><button class="btn pri" data-go="group">See the group</button></div></div><div id="gbF"></div></section>
+    <section class="crewband" hidden><div><h2 class="say">Or hand it to the crew.</h2><p>Four AI agents look at your photos, name the places, write the captions and the journal, and cut the film. Change anything you like after.</p><div class="row"><button class="btn pri" data-crew="auto">Run all four</button><button class="btn" data-crew="open">Ask for something</button></div></div><ul id="crewList"></ul></section>
     <footer class="foot"><span id="k0"></span><button class="lnk" data-cred>Photo credits</button></footer>
   </section>
 
@@ -108,6 +109,11 @@
       </div>
   </div></div></section>
 
+  <section class="view" id="v-group" aria-label="Group"><div class="wrap">
+    <div class="gtop"><div><h1 class="h1">Group</h1><p class="lede" id="gL"></p></div><div class="row" id="gB"></div></div>
+    <div id="gU"></div><ul id="gP"></ul><div id="gNew"></div><section id="gA"></section><section id="gH"></section><section id="gG" class="game"></section><section id="gF"></section>
+  </div></section>
+
   <section class="view" id="v-wrapped" aria-label="Recap"><div class="wrap"><h1 class="sr">Recap</h1>
     <div class="wr" id="wr"><div class="bars" id="wBars"></div><div id="wCards"></div><div class="wnav"><button id="wPrev" aria-label="Previous"></button><button id="wNext" aria-label="Next"></button></div></div>
     <div class="wtools"><button class="btn sm" id="wPause">Pause</button><button class="btn sm" id="wRe">Start over</button></div>
@@ -134,7 +140,7 @@
 <div class="cbody" id="cBody"><div class="agents" id="agents"></div><div class="autoRow"><button class="btn pri" data-crew="auto" id="autoBtn">Run all four</button><button class="btn" id="stopBtn" hidden>Stop</button></div><p class="fine" id="crewNote"></p><div id="log" role="log" aria-live="polite"></div></div>
 <div class="csug" id="csug"></div><form id="cForm"><label class="sr" for="cIn">Message the crew</label><input id="cIn" autocomplete="off" placeholder="Make a 15 second film of the food"><button type="button" class="btn ic" id="micBtn" aria-label="Speak" hidden><svg><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="btn pri" id="sendBtn">Send</button></form></aside>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo"><img id="lbB" alt="" aria-hidden="true"><div class="lbimg"><img id="lbI" alt=""><video id="lbV" playsinline hidden></video><button class="btn" id="lbL" hidden>Play Live</button><button class="btn ic" id="lbP" aria-label="Previous"><svg><use href="#i-l"/></svg></button><button class="btn ic" id="lbN" aria-label="Next"><svg><use href="#i-r"/></svg></button></div>
-<div class="lbt"><div><b id="lbT"></b><small id="lbM"></small></div><button class="btn ic" id="lbF" aria-label="Details" aria-pressed="false"><svg><use href="#i-info"/></svg></button><button class="btn ic" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><div id="lbS"></div><div class="lbinfo" id="lbInfo"></div></div>
+<div class="lbt"><div><b id="lbT"></b><small id="lbM"></small></div><button class="btn" id="lbH" aria-pressed="false" aria-label="Love this photo"></button><button class="btn ic" id="lbF" aria-label="Details" aria-pressed="false"><svg><use href="#i-info"/></svg></button><button class="btn ic" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button></div><div id="lbS"></div><div class="lbinfo" id="lbInfo"></div></div>
 <dialog id="cred" aria-labelledby="crH"><header><h2 id="crH">Photo credits</h2><button class="btn ic" id="crX" aria-label="Close"><svg><use href="#i-x"/></svg></button></header><p class="fine">The sample trip is put together from photos shared by these photographers under the <a href="https://creativecommons.org/licenses/by/2.0/">Creative Commons Attribution 2.0</a> licence, resized. The dates, order and exact spots are made up for the sample. Map data: Natural Earth.</p><ul id="crL"></ul></dialog>
 <div id="drop"><div>Drop your trip here</div></div>
 <div id="scan"><img id="scanI" alt=""><div class="scan"><div id="scanN">0</div><h3 id="scanT">Reading your photos</h3><p id="scanS">On your device. Nothing is uploaded.</p><div class="meter"><i id="scanC"></i></div></div></div>

@@ -36,6 +36,8 @@ Until this is done, the website still works and saves small copies only.
 
 **Share links** need step 4 above (the two values), but not the bucket. If you ran `setup.sql` before share links existed, run it again. It is safe to run twice.
 
+**Group trips** (everyone adds photos through one link) also need step 4, and the newest `setup.sql`. Run it again if you ran an older one. Photos your group adds count towards the space of the person who made the link. Without the bucket, only small copies are saved, so films look softer.
+
 **Space per person** is 2 GB. To give someone more, add a row to the `storage_limits` table in Supabase with their user ID and the number of bytes (100 GB is `100000000000`).
 
 **Bills:** set a billing notification in Cloudflare before you invite people.
@@ -61,6 +63,7 @@ Under **Authentication**, then **Providers**, open **Google**. Supabase shows a 
 1. Open the website, add a few photos and press **Save trip**.
 2. Open it on another device, sign in with the same account and open the trip.
 3. Choose **Save full size**, then open the trip on the other device and play a video.
-4. Press **Share**, create a link, and open it in a private window without signing in. You should see the trip but no Save or Add buttons. Turn the link off and reload: it should say the link has ended.
+4. Press **Share**, create a link, and open it in a private window without signing in. You should see the trip but no Save button. Turn the link off and reload: it should say the link has ended.
 5. Send yourself a link in WhatsApp. It should show the trip's name and a picture.
 6. Sign in with a different account. **My trips** must be empty.
+5. Open the link on a phone, press **Add your photos**, type a name and add two photos. They should appear on the first device within about 15 seconds, or up to a minute if the page has been sitting idle.

@@ -97,7 +97,7 @@ function heroScroll(){const r=$('hero').getBoundingClientRect(),p=HR.p=clamp(-r.
 $('chap').onclick=e=>{const b=e.target.closest('button');if(b)heroShow([...$('chap').children].indexOf(b))};
 $('wall').onclick=e=>{const m=e.target.closest('[data-id]');if(m)openLB(+m.dataset.id)};$('shot').onclick=()=>{const p=HR.list[HR.i];if(p)openLB(p.id)};
 function buildHero(){const L=live();if(!L.length)return;HR.list=heroSet();const nm=S.trip.split(',')[0].trim()||'My trip';$('hT').textContent=nm;$('hT').classList.toggle('long',nm.length>7);
-  const d=S.days,a=new Date(d[0].t),b=new Date(d[d.length-1].t),f=x=>x.toLocaleDateString(undefined,{day:'numeric',month:'long'});$('hP').textContent=`${countText(L)}, ${d.length===1?f(a):f(a)+' to '+f(b)}`;
+  const d=S.days,a=new Date(d[0].t),b=new Date(d[d.length-1].t),f=x=>x.toLocaleDateString(undefined,{day:'numeric',month:'long'});$('hP').textContent=S.sample?`${GR.people.length} friends, one trip, one film. Send your group a link and everyone adds their photos.`:`${countText(L)}${GR.on&&GR.people.length>1?' from '+GR.people.length+' people':''}, ${d.length===1?f(a):f(a)+' to '+f(b)}`;
   const k=Math.round(routeKm());$('wT').innerHTML=`${esc(plural(d.length,'day'))}.<br>${S.places.length>1&&k>1?k.toLocaleString()+' kilometres.':L.length.toLocaleString()+' '+(L.some(isClip)?'moments':'photos')+'.'}`;
   $('chap').innerHTML=HR.list.map(p=>`<button aria-label="Show ${esc(what(p))}"><img src="${p.url}" alt=""><i></i></button>`).join('');layWall();heroShow(0)}
 $('tripName').addEventListener('change',()=>buildHero());

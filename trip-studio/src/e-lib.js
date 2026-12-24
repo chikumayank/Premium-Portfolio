@@ -1,7 +1,7 @@
 /* ---------- LIBRARY ---------- */
 const LIB={by:'day',sort:'time',sel:null};
 const what=p=>p.cap||placeName(p)||MOODS[MI[p.mood]].n;
-function tileHTML(p){return`<figure class="tile" tabindex="0" data-id="${p.id}" style="--k:${clamp(p.iw/p.ih,.56,1.9).toFixed(3)}"><img src="${p.url}" alt="${esc(what(p))}, ${esc(fmtDate(p.t))}" loading="lazy" decoding="async">${p.vid?`<span class="mv">${isLive(p)?'Live':secs(p.vid.dur)}</span>`:''}<div class="tg">${esc(what(p))}<span>${dayName(p.day)}, ${fmtTime(p.t)}</span></div></figure>`}
+function tileHTML(p){return`<figure class="tile" tabindex="0" data-id="${p.id}" style="--k:${clamp(p.iw/p.ih,.56,1.9).toFixed(3)}"><img src="${p.url}" alt="${esc(what(p))}, ${esc(fmtDate(p.t))}" loading="lazy" decoding="async">${p.vid?`<span class="mv">${isLive(p)?'Live':secs(p.vid.dur)}</span>`:''}<div class="tg">${esc(what(p))}<span>${GR.on?esc(nameOf(whoId(p)))+', ':''}${dayName(p.day)}, ${fmtTime(p.t)}</span></div>${badge(p)}</figure>`}
 function bestSet(){const L=live().filter(p=>p.dupOf==null&&!p.blurry).sort((a,b)=>b.score-a.score);return new Set(L.slice(0,Math.max(5,Math.round(L.length*.12))).map(p=>p.id))}
 function renderLib(){const L=live(),B=bestSet();let groups;
   if(LIB.by==='mood')groups=MOODS.map(m=>({k:m.k,n:m.n,f:p=>p.mood===m.k}));
@@ -9,7 +9,7 @@ function renderLib(){const L=live(),B=bestSet();let groups;
   else groups=S.places.map((pl,i)=>({k:'p'+i,n:pl.name,f:p=>p.place===i})).concat(L.some(p=>p.place<0)?[{k:'p-',n:'No location',f:p=>p.place<0}]:[]);
   const srt=LIB.sort==='best'?(a,b)=>b.score-a.score:(a,b)=>a.t-b.t;
   groups.forEach(g=>g.list=L.filter(g.f).sort(srt));groups=groups.filter(g=>g.list.length);
-  const extra=[['*best','Best shots',p=>B.has(p.id)],['*vid','Videos',isClip],['*live','Live Photos',isLive]].map(([k,n,f])=>({k,n,list:L.filter(f).sort(srt)})).filter(g=>g.list.length);
+  const extra=[['*best','Best shots',p=>B.has(p.id)],['*love','Loved',p=>loves(p)>0],...(GR.on&&GR.people.length>1?GR.people.map(x=>['w'+x.id,nameOf(x.id),p=>whoId(p)===x.id]):[]),['*vid','Videos',isClip],['*live','Live Photos',isLive]].map(([k,n,f])=>({k,n,list:L.filter(f).sort(srt)})).filter(g=>g.list.length);
   const all=[...groups,...extra];if(LIB.sel&&!all.some(g=>g.k===LIB.sel))LIB.sel=null;
   $('libChips').innerHTML=`<div class="chips"><button class="chip" data-g="" aria-pressed="${!LIB.sel}">All <b>${L.length}</b></button>${[...extra,...groups].map(g=>`<button class="chip" data-g="${g.k}" aria-pressed="${LIB.sel===g.k}">${esc(g.n)} <b>${g.list.length}</b></button>`).join('')}</div>`;
   const q=cleanQueue();$('libNudge').innerHTML=q.length&&!LIB.sel?`<div class="nudge"><div>${q.slice(0,3).map(p=>`<img src="${p.url}" alt="">`).join('')}</div><p>${q.length} near-duplicate or blurry ${q.length===1?'shot':'shots'} <span>to look through</span></p><button class="btn sm" data-go="clean">Review</button></div>`:'';
@@ -33,7 +33,7 @@ function openLB(id,ids){LBs.ids=ids&&ids.length?[...ids]:live().map(p=>p.id);LBs
 const strip=()=>{$('lbS').innerHTML=LBs.ids.map((id,i)=>`<button data-i="${i}" aria-label="Photo ${i+1}"><img src="${pById(id).url}" alt="" loading="lazy"></button>`).join('')};
 $('lbS').onclick=e=>{const b=e.target.closest('[data-i]');if(b){LBs.i=+b.dataset.i;showLB(true)}};
 $('lbF').onclick=()=>{$('lbF').ariaPressed=$('lb').classList.toggle('info')};
-async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=$('lbI');im.src=p.url;im.width=p.w;im.height=p.h;im.style.width='auto';im.alt=what(p);$('lbB').src=p.url;$('lbT').textContent=what(p);$('lbM').textContent=[fmtDate(p.t)+', '+fmtTime(p.t),p.cap?placeName(p):'',p.by?'Photo by '+p.by:''].filter(Boolean).join(' · ');lbVideo(p);
+async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=$('lbI');im.src=p.url;im.width=p.w;im.height=p.h;im.style.width='auto';im.alt=what(p);$('lbB').src=p.url;lbLove(p);$('lbT').textContent=what(p);$('lbM').textContent=[fmtDate(p.t)+', '+fmtTime(p.t),p.cap?placeName(p):'',GR.on?'Added by '+(whoId(p)===GR.me?'you':nameOf(whoId(p))):'',p.by?'Photo by '+p.by:''].filter(Boolean).join(' · ');lbVideo(p);
   const sb=[...$('lbS').children];sb.forEach((b,i)=>b.classList.toggle('on',i===LBs.i));const on=sb[LBs.i];if(on)$('lbS').scrollTo({left:on.offsetLeft-$('lbS').clientWidth/2+35,behavior:anim&&!reduce?'smooth':'auto'});
   if(anim&&!reduce)im.animate([{opacity:.2},{opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
   if(!isClip(p)){const u=full(p),n=new Image();n.src=u;n.decode().then(()=>{if(LBs.ids[LBs.i]===p.id)im.src=u}).catch(()=>{})}

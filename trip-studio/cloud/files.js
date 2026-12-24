@@ -9,8 +9,8 @@ async function api(path,o={}){const h={...o.headers};if(o.auth!==false){const {d
 /* short network failures are retried; a clear "no" is not */
 async function tryHard(fn){for(let k=0;;k++){try{return await fn()}catch(e){const real=e.name==='AbortError'||(e.status&&e.status<500&&e.status!==429&&e.status!==408);if(real||k>=4)throw e;await new Promise((r,j)=>{const t=setTimeout(r,800*2**k);FS.ctl?.signal.addEventListener('abort',()=>{clearTimeout(t);j(new DOMException('','AbortError'))},{once:true})})}}}
 
-const sizesOf=p=>{const a=p.orig?.size,b=p.vid?.file?.size;return a||b?{p:a||0,v:b||0,vn:p.vid?.file?.name||''}:p.os};
-const needs=p=>[!p.cloud?.photo&&p.orig&&{kind:'photo',file:p.orig},!p.cloud?.video&&p.vid?.file&&{kind:'video',file:p.vid.file}].filter(Boolean);
+const sizesOf=p=>{if(p.gm)return;const a=p.orig?.size,b=p.vid?.file?.size;return a||b?{p:a||0,v:b||0,vn:p.vid?.file?.name||''}:p.os};
+const needs=p=>p.gm?[]:[!p.cloud?.photo&&p.orig&&{kind:'photo',file:p.orig},!p.cloud?.video&&p.vid?.file&&{kind:'video',file:p.vid.file}].filter(Boolean);
 /* what this trip should hold in full, what it holds, and what is missing but not on this device */
 function fullState(){let want=0,have=0,lost=0;S.photos.forEach(p=>{const z=sizesOf(p);if(!z)return;if(z.p){want++;if(p.cloud?.photo)have++;else if(!p.orig)lost++}if(z.v){want++;if(p.cloud?.video)have++;else if(!p.vid?.file)lost++}});return{want,have,lost}}
 

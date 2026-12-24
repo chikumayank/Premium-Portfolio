@@ -115,7 +115,7 @@ function post(){
   P.forEach(p=>{if(p.lat==null){p.place=-1;return}
     let best=-1,bd=4;pl.forEach((c,i)=>{const d=km(c,p);if(d<bd){bd=d;best=i}});
     if(best<0){pl.push({lat:p.lat,lon:p.lon,n:0,ids:[],name:p.pname||'Stop '+(pl.length+1),auto:!p.pname,t:p.t});best=pl.length-1}
-    const c=pl[best];c.lat=(c.lat*c.n+p.lat)/(c.n+1);c.lon=(c.lon*c.n+p.lon)/(c.n+1);c.n++;c.ids.push(p.id);p.place=best});
+    const c=pl[best];if(c.auto&&p.pname){c.name=p.pname;c.auto=false}c.lat=(c.lat*c.n+p.lat)/(c.n+1);c.lon=(c.lon*c.n+p.lon)/(c.n+1);c.n++;c.ids.push(p.id);p.place=best});
   S.places=pl;nameStops();
   S.days=keys.map((k,i)=>{const ps=P.filter(p=>p.day===i);const pc={};ps.forEach(p=>{if(p.place>=0)pc[p.place]=(pc[p.place]||0)+1});
     const top=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];return{i,t:ps[0].t,n:ps.length,place:top?+top[0]:-1}});
