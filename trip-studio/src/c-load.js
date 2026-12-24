@@ -28,15 +28,15 @@ async function loadFiles(list){
     if(i%3===0)await new Promise(r=>setTimeout(r,0))}
   scan.off();
   if(!P.length){toast('None of those photos could be opened.');return}
-  S.photos=P;S.removed.clear();S.sample=false;HI.clear();
+  S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};HI.clear();
   const d0=new Date(P.reduce((a,p)=>Math.min(a,p.t),Infinity));
   S.trip='My trip, '+d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});$('tripName').value=S.trip;
-  post();refreshAll();
+  post();refreshAll();crewReset();
   toast(`${P.length} photos sorted${skipped?`, ${skipped} skipped`:''}${files.length>MAX?`. The first ${MAX} were used`:''}${heic?`. ${heic} HEIC files skipped`:''}.`);
   go('home');scrollTo(0,0)}
 async function loadSample(){
   stopStory();scan.on('Developing the sample trip','Six days in Portugal, painted for you');
-  S.photos=await makeSample((f,p)=>scan.step(f,p));scan.off();S.removed.clear();S.sample=true;HI.clear();S.trip='Portugal, May 2026';$('tripName').value=S.trip;post();refreshAll()}
+  S.photos=await makeSample((f,p)=>scan.step(f,p));scan.off();S.removed.clear();S.sample=true;S.board=null;S.journal={};HI.clear();S.trip='Portugal, May 2026';$('tripName').value=S.trip;post();refreshAll();crewReset()}
 
 /* hi-res source for story/lightbox */
 const HI=new Map();
@@ -64,11 +64,11 @@ addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('drop').classList
 $('tripName').addEventListener('input',e=>{S.trip=e.target.value;storyDirty()});
 
 /* ---------- nav ---------- */
-const VIEWS=[['home','Home','i-home'],['library','Library','i-lib'],['clean','Clean up','i-clean'],['map','Route','i-map'],['ask','Ask','i-ask'],['story','Story','i-story'],['wrapped','Wrapped','i-wrap'],['split','Expenses','i-split']];
+const VIEWS=[['home','Home','i-home'],['library','Library','i-lib'],['clean','Clean up','i-clean'],['map','Route','i-map'],['ask','Search','i-ask'],['story','Story','i-story'],['wrapped','Wrapped','i-wrap'],['split','Expenses','i-split']];
 let cur='home';
 function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.map(([k,t,i])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}"><svg><use href="#${i}"/></svg>${t}${k==='clean'&&n?`<span class="badge">${n}</span>`:''}</button>`).join('')}
 function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';const prev=cur;cur=v;
-  const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();if(prev!==v)scrollTo(0,0);ENTER[v]?.()};
+  const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();if(prev!==v)scrollTo(0,0);document.querySelector('.bar').style.background='';if(v!=='home')document.body.classList.remove('night','athome');ENTER[v]?.()};
   if(prev!==v&&v!=='story')stopStory();
   if(document.startViewTransition&&!reduce&&prev!==v)document.startViewTransition(swap);else swap();
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}

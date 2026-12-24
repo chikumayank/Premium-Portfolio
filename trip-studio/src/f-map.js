@@ -4,7 +4,7 @@ const merc=(lat,lon)=>[lon,-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Ma
 function renderMap(replay){MP.fitted=0;
   const svg=$('map'),L=live(),geo=L.filter(p=>p.lat!=null);const W=svg.clientWidth||1000,H=svg.clientHeight||600;
   $('mapLeg').innerHTML='';
-  if(!geo.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="#a19fae" font-size="18" font-family="Inter">None of these photos have a location.</text><text x="50%" y="56%" text-anchor="middle" fill="#6e6c7c" font-size="14" font-family="Inter">Turn on location for your camera app, and the route draws itself next time.</text>`;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!geo.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="#101a2c" font-size="18" font-family="Inter">None of these photos have a location.</text><text x="50%" y="56%" text-anchor="middle" fill="#6e6c7c" font-size="14" font-family="Inter">Turn on location for your camera app, and the route draws itself next time.</text>`;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     $('mapLede').textContent='No GPS data in this set of photos.';return}
   // order of visits
   const seq=[];geo.slice().sort((a,b)=>a.t-b.t).forEach(p=>{if(seq[seq.length-1]!==p.place)seq.push(p.place)});
@@ -28,16 +28,16 @@ function drawMap(animate){
   P.forEach(p=>p.o=p.xy.slice());const minD=96*u*((svg.clientWidth||1000)<600?.72:1);for(let it=0;it<80;it++)for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a].xy,B=P[b].xy;let dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy);if(d<minD){if(d<1e-9){dx=u;dy=0;d=u}const m=(minD-d)/2/d;A[0]-=dx*m;A[1]-=dy*m;B[0]+=dx*m;B[1]+=dy*m}}
   if(animate&&!MP.fitted){MP.fitted=1;const xs=P.map(p=>p.xy[0]),ys=P.map(p=>p.xy[1]);const m=60*u;const bx0=Math.min(...xs)-m,bx1=Math.max(...xs)+m,by0=Math.min(...ys)-m,by1=Math.max(...ys)+m*1.4;
    if(bx0<vb.x||bx1>vb.x+vb.w||by0<vb.y||by1>vb.y+vb.h){let w=Math.max(bx1-bx0,vb.w),h=Math.max(by1-by0,vb.h);const ar=vb.w/vb.h;if(w/h<ar)w=h*ar;else h=w/ar;const cx=(bx0+bx1)/2,cy=(by0+by1)/2;MP.base=MP.vb={x:cx-w/2,y:cy-h/2,w,h};MP.base={...MP.vb};return drawMap(true)}}
-  const leaders=P.map(p=>Math.hypot(p.xy[0]-p.o[0],p.xy[1]-p.o[1])>4*u?`<line x1="${p.o[0]}" y1="${p.o[1]}" x2="${p.xy[0]}" y2="${p.xy[1]}" stroke="#ffffff55" stroke-width="${1.2*u}"/><circle cx="${p.o[0]}" cy="${p.o[1]}" r="${3.5*u}" fill="#fff"/>`:'').join('');
+  const leaders=P.map(p=>Math.hypot(p.xy[0]-p.o[0],p.xy[1]-p.o[1])>4*u?`<line x1="${p.o[0]}" y1="${p.o[1]}" x2="${p.xy[0]}" y2="${p.xy[1]}" stroke="#101a2c55" stroke-width="${1.2*u}"/><circle cx="${p.o[0]}" cy="${p.o[1]}" r="${3.5*u}" fill="#fff"/>`:'').join('');
   let d='';MP.seq.forEach((pi,k)=>{const [x,y]=byI[pi].o;if(!k){d+=`M${x} ${y}`;return}const [px,py]=byI[MP.seq[k-1]].o;const mx=(px+x)/2,my=(py+y)/2,dx=x-px,dy=y-py;d+=` Q${mx-dy*.25} ${my+dx*.25} ${x} ${y}`});
   const dots=MP.geo.map(p=>{const [x,y]=merc(p.lat,p.lon);return`<circle cx="${x}" cy="${y}" r="${2.2*u}" fill="${MOODS[MI[p.mood]].c}" opacity=".55"/>`}).join('');
   const firstDay=i=>{const ps=MP.geo.filter(p=>p.place===i);return Math.min(...ps.map(p=>p.day))};
   const pins=P.map(({i,pl,xy},k)=>{const ps=MP.geo.filter(p=>p.place===i).sort((a,b)=>b.score-a.score);const top=ps[0];const r=(22+Math.min(16,Math.sqrt(ps.length)*2.5))*u;const col=DAYC[firstDay(i)%10];
     return`<g class="pin" data-pl="${i}" transform="translate(${xy[0]} ${xy[1]})" style="--d:${k}" tabindex="0" role="button" aria-label="${esc(pl.name)}, ${ps.length} photos"><g class="pg"><circle r="${r+4*u}" fill="${col}"/><clipPath id="cp${i}"><circle r="${r}"/></clipPath><image href="${top.url}" x="${-r}" y="${-r}" width="${r*2}" height="${r*2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp${i})"/>
-      <g transform="translate(${r*.75} ${-r*.75})"><circle r="${11*u}" fill="#0b0b10" stroke="${col}" stroke-width="${2*u}"/><text text-anchor="middle" dy="${4*u}" font-size="${11*u}" font-weight="800" fill="#fff" font-family="Inter">${ps.length}</text></g>
-      <text y="${r+22*u}" text-anchor="middle" font-size="${14*u}" font-weight="700" fill="#fff" font-family="Inter" paint-order="stroke" stroke="#0b0b10" stroke-width="${4*u}">${esc(pl.name)}</text></g></g>`}).join('');
+      <g transform="translate(${r*.75} ${-r*.75})"><circle r="${11*u}" fill="#fff" stroke="${col}" stroke-width="${2*u}"/><text text-anchor="middle" dy="${4*u}" font-size="${11*u}" font-weight="800" fill="#101a2c" font-family="Inter">${ps.length}</text></g>
+      <text y="${r+22*u}" text-anchor="middle" font-size="${14*u}" font-weight="700" fill="#101a2c" font-family="Rethink Sans,Inter" paint-order="stroke" stroke="#dff0ff" stroke-width="${4*u}">${esc(pl.name)}</text></g></g>`}).join('');
   svg.innerHTML=`<defs><filter id="glow"><feGaussianBlur stdDeviation="${4*u}"/></filter><linearGradient id="rg"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs>
-   <g stroke="#ffffff0c" stroke-width="${u}">${g}</g>${dots}
+   <g stroke="#0a3a6618" stroke-width="${u}">${g}</g>${dots}
    <path d="${d}" fill="none" stroke="#ff6a3d" stroke-width="${8*u}" filter="url(#glow)" opacity=".5" class="rt"/>
    <path d="${d}" fill="none" stroke="url(#rg)" stroke-width="${3.2*u}" stroke-linecap="round" class="rt" id="rtp"/>
    <path d="${d}" fill="none" stroke="#0b0b10" stroke-width="${1.2*u}" stroke-dasharray="${6*u} ${8*u}" opacity=".7"/>
@@ -86,6 +86,7 @@ function ask(q){
   const hues=Object.keys(HUES).filter(h=>new RegExp('\\b'+h+'\\b').test(s)&&!(h==='green'&&moods.includes('green')));
   if(moods.length){L=L.filter(p=>moods.includes(p.mood));why.push(moods.map(m=>MOODS[MI[m]].n.toLowerCase()).join(' or '))}
   if(hues.length){L=L.filter(p=>hues.some(h=>{const[a,b]=HUES[h];return a<b?p.hue>=a&&p.hue<b:p.hue>=a||p.hue<b})&&p.Sat>.18);why.push(hues.join('/')+' tones')}
+  if(!moods.length&&!hues.length){const ws=(s.match(/[a-z]{3,}/g)||[]).filter(w=>!/^(the|and|with|photos?|pictures?|show|find|all|day|best|top|from|our|last|first)$/.test(w));const hit=L.filter(p=>p.tags&&ws.some(w=>p.tags.some(t=>t.includes(w.replace(/s$/,'')))));if(hit.length){L=hit;why.push('showing '+ws.join(' '))}}
   let m;const nd=S.days.length;const words={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,last:nd};
   if((m=s.match(/\bday\s*(\d+)\b/))){const d=+m[1]-1;L=L.filter(p=>p.day===d);why.push('day '+(d+1))}
   else if((m=s.match(/\b(first|second|third|fourth|fifth|sixth|seventh|last)\s+day\b/))){const d=words[m[1]]-1;L=L.filter(p=>p.day===d);why.push(m[1]+' day')}

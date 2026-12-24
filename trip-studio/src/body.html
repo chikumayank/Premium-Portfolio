@@ -27,6 +27,7 @@
     <div class="trip"><label class="sr" for="tripName">Trip name</label><input id="tripName" value="Portugal, May 2026"><small id="tripMeta"></small></div>
     <span class="sp"></span>
     <button class="btn sm hidem" id="sampleBtn" hidden>Sample trip</button>
+    <button class="btn sm" data-crew="open" id="crewBtn"><svg><use href="#i-clean"/></svg><span>AI crew</span></button>
     <button class="btn pri" id="addBtn"><svg><use href="#i-plus"/></svg><span>Add photos</span></button>
   </header>
   <input type="file" id="fileIn" accept="image/*" multiple hidden>
@@ -34,22 +35,24 @@
 
   <!-- HOME -->
   <section class="view on" id="v-home" aria-label="Home">
-    <div class="stage" id="stage">
-      <div class="stick">
-        <canvas id="gl" aria-label="Your photos in 3D. Click a photo to open it."></canvas>
-        <div class="vig"></div>
-        <div class="legend" id="legend"></div>
-        <div class="cap" id="caps">
-          <div data-i="0"><div class="k" id="k0">Your trip</div><h2 class="serif"><span id="hN">236</span> photos.<br><span class="it grad">One story.</span></h2><p>Every photo of the trip, floating in one place. Drag to spin it, tap any photo to open it, and scroll to watch it organise itself.</p><div class="row"><button class="btn pri" data-act="add"><svg><use href="#i-plus"/></svg>Add your photos</button><button class="btn" data-act="dir">Choose a folder</button><button class="btn" data-go="story">Watch the story</button></div></div>
-          <div data-i="1"><div class="k">Sorted by feel</div><h2 class="serif">Seven moods,<br><span class="it grad">zero folders.</span></h2><p>Sea and sky, golden hour, after dark… every photo is read for colour and light and lands in its column. All of it happens on your device.</p></div>
-          <div data-i="2"><div class="k">In order</div><h2 class="serif">Day by day,<br><span class="it grad">hour by hour.</span></h2><p>A spiral through time. Each turn is a day, from the first coffee to the last train home.</p></div>
-          <div data-i="3"><div class="k">The best of it</div><h2 class="serif">Best shots<br><span class="it grad">rise to the top.</span></h2><p>Sharp, well lit and not a duplicate. The highlights grow larger and move to the front of the sphere.</p></div>
-        </div>
-        <div class="dots" id="dots"></div>
-        <div class="hint" id="hint"><i></i>Scroll</div>
+    <div class="stage" id="stage"><div class="stick" id="sky">
+      <div id="stars"></div><div id="sun"></div>
+      <svg class="cloud c1" viewBox="0 0 300 90" aria-hidden="true"><path d="M20 80a26 26 0 010-52 40 40 0 0174-12 34 34 0 0158 12 30 30 0 0156 14 20 20 0 0160 38z"/></svg>
+      <svg class="cloud c2" viewBox="0 0 300 90" aria-hidden="true"><path d="M20 80a26 26 0 010-52 40 40 0 0174-12 34 34 0 0158 12 30 30 0 0156 14 20 20 0 0160 38z"/></svg>
+      <canvas id="gl" aria-label="Your photos in 3D. Click a photo to open it."></canvas>
+      <div class="legend" id="legend"></div>
+      <div class="cap" id="caps">
+        <div data-i="0"><h1><span id="hN">184</span> photos.<br>One good story.</h1><p>Drag to spin your trip. Tap a photo to open it. Scroll, and the day goes by.</p><div class="row"><button class="btn pri" data-act="add"><svg><use href="#i-plus"/></svg>Add your photos</button><button class="btn" data-act="dir">Choose a folder</button></div><p class="fine" id="k0"></p></div>
+        <div data-i="1"><h2>By noon, it's sorted.</h2><p>Every photo lands in a column by its colour and light.</p></div>
+        <div data-i="2"><h2>Then it finds the order.</h2><p>A spiral through time. Each turn is one day of the trip.</p></div>
+        <div data-i="3"><h2>By night, the best rise.</h2><p>Sharp, well lit, no duplicates. The strongest shots grow and come forward.</p></div>
       </div>
-    </div>
-    <div class="days" id="days"></div>
+      <div class="dots" id="dots"></div>
+    </div></div>
+    <section class="films" id="films"><div class="fhead"><h2>Now showing: your trip, three ways.</h2><p>These films are cut live from the photos above. Tap one to add music, change the length and export it.</p></div>
+      <div class="screens"><button data-film="postcard" aria-label="Open the Postcard film"><canvas width="360" height="640"></canvas><b>Postcard</b></button><button data-film="cinematic" aria-label="Open the Cinematic film"><canvas width="360" height="640"></canvas><b>Cinematic</b></button><button data-film="punchy" aria-label="Open the Punchy film"><canvas width="360" height="640"></canvas><b>Punchy</b></button></div></section>
+    <section class="roll" id="roll" aria-label="Day by day"><div class="rstick"><div class="track" id="track"></div><div class="rail2"><i id="rollBar"></i></div></div></section>
+    <section class="crewband"><div><h2>Hand the trip to the crew.</h2><p>Four AI agents look at your photos, name the places, write the captions and the journal, and cut the film. You watch, then change anything you like.</p><div class="row"><button class="btn pri" data-crew="auto">Run Autopilot</button><button class="btn" data-crew="open">Talk to the crew</button></div></div><ul id="crewList"></ul></section>
   </section>
 
   <!-- LIBRARY -->
@@ -92,8 +95,8 @@
 
   <!-- ASK -->
   <section class="view" id="v-ask" aria-label="Search"><div class="wrap ask">
-    <h1 class="h1 serif">Ask your trip</h1>
-    <p class="lede">Type it the way you'd say it. Search runs on your device, using each photo's colour, light, time, day and place.</p>
+    <h1 class="h1 serif">Search</h1>
+    <p class="lede">Type it the way you'd say it. This runs on your device. After the Curator has looked at your photos, you can also search for what is in them.</p>
     <form class="askbox" id="askF"><label class="sr" for="askIn">Search</label><input id="askIn" placeholder="golden hour on day 3" autocomplete="off"><button class="btn pri">Search</button></form>
     <div class="chips sugg" id="sugg"></div>
     <p class="ans" id="ans"></p>
@@ -105,7 +108,7 @@
     <h1 class="h1 serif">Story</h1>
     <p class="lede">The best shots of every day, cut to the beat, with titles, captions and transitions. Export it as a vertical video for Reels, Shorts or TikTok.</p>
     <div class="story">
-      <div class="player"><div class="phone"><canvas id="sv" width="720" height="1280"></canvas><button class="pbtn" id="play" aria-label="Play"><span><svg viewBox="0 0 24 24" id="playIc"><path d="M7 4l14 8-14 8z"/></svg></span></button></div>
+      <div class="player"><div class="phone"><canvas id="sv" width="720" height="1280"></canvas><button class="pbtn" id="play" aria-label="Play"><span><svg viewBox="0 0 24 24" id="playIc"><path d="M7 4l14 8-14 8z"/></svg><em>Play with sound</em></span></button></div>
         <div class="scrub" id="scrub"><b id="head"></b></div><div class="tc"><span id="tNow">0:00</span><span id="tLen">0:30</span></div></div>
       <div class="opts">
         <div class="opt"><h4>Style</h4><div class="styles" id="styles"></div></div>
@@ -145,6 +148,9 @@
   </div></section>
 </main>
 
+<aside id="crew" aria-label="AI crew" aria-hidden="true" inert><header><h2>AI crew</h2><button class="btn ic" data-crew="close" aria-label="Close"><svg><use href="#i-x"/></svg></button></header>
+<div class="cbody" id="cBody"><div class="agents" id="agents"></div><div class="autoRow"><button class="btn pri" data-crew="auto" id="autoBtn">Run Autopilot</button><button class="btn" id="stopBtn" hidden>Stop</button></div><p class="fine" id="crewNote"></p><div id="log" role="log" aria-live="polite"></div></div>
+<div class="csug" id="csug"></div><form id="cForm"><label class="sr" for="cIn">Message the crew</label><input id="cIn" autocomplete="off" placeholder="Make a 15 second film of the coast"><button type="button" class="btn ic" id="micBtn" aria-label="Speak" hidden><svg><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="btn pri" id="sendBtn">Send</button></form></aside>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="lbimg"><img id="lbI" alt=""><button class="btn ic lbx" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button><button class="btn ic lbp" id="lbP" aria-label="Previous"><svg><use href="#i-l"/></svg></button><button class="btn ic lbn" id="lbN" aria-label="Next"><svg><use href="#i-r"/></svg></button></div><div class="lbinfo" id="lbInfo"></div></div>
 <div id="drop"><div>Drop your trip photos</div></div>
 <div id="scan"><div class="scan"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke="#ffffff14" stroke-width="4" fill="none"/><circle id="scanC" cx="50" cy="50" r="46" stroke="url(#sg)" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"/><defs><linearGradient id="sg"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs></svg><img id="scanI" alt=""></div><h3 class="serif" id="scanT">Reading your photos</h3><p id="scanS">On your device. Nothing is uploaded.</p><div class="buckets" id="buckets"></div></div></div>

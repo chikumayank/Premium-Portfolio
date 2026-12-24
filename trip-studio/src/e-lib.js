@@ -31,6 +31,7 @@ async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=
   const sim=live().filter(x=>x.id!==p.id).map(x=>[x,ham(p,x)+Math.abs(MI[x.mood]-MI[p.mood])]).sort((a,b)=>a[1]-b[1]).slice(0,6).map(a=>a[0]);
   const dup=p.dupOf!=null?pById(p.dupOf):null;
   $('lbInfo').innerHTML=`<h3>${MOODS[MI[p.mood]].n}</h3><div style="color:var(--mute);font-size:13px;margin-bottom:12px">${esc(p.name||'')}</div>
+   ${p.cap?`<p style="margin:0 0 10px">${esc(p.cap)}${p.tags?.length?`<br><small style="color:var(--mute)">${esc(p.tags.join(', '))}</small>`:''}</p>`:''}
    <div class="row"><span>When</span><b>${fmtDate(p.t)}, ${fmtTime(p.t)}${p.tApprox?' (file date)':''}</b></div>
    <div class="row"><span>Day</span><b>${dayName(p.day)}</b></div>
    <div class="row"><span>Place</span><b>${p.place>=0?esc(placeName(p)):'No location'}</b></div>

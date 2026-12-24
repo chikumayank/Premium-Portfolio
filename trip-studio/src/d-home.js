@@ -8,7 +8,7 @@ const G={ok:!!window.THREE,N:0,prog:0,list:[],F:[],cur:[],t0:0};
   G.dummy=new THREE.Object3D();G.ray=new THREE.Raycaster();G.mouse=new THREE.Vector2(-9,-9);G.q=new THREE.Quaternion();G.v=new THREE.Vector3();
   addEventListener('resize',size3d);size3d();
 })();
-function size3d(){if(!G.ok)return;const w=innerWidth-(innerWidth>760?84:0),h=innerHeight;G.R.setSize(w,h,false);G.cam.aspect=w/h;G.cam.updateProjectionMatrix();const port=G.cam.aspect<.9;G.camZ=port?30:Math.max(20,26/(.83*G.cam.aspect));G.cam.position.set(0,0,G.camZ);const vh=2*G.camZ*Math.tan(22.5*Math.PI/180),vw=vh*G.cam.aspect;G.fit=port?Math.min(1,vw/23):1;G.lift=port?vh*.14:0}
+function size3d(){if(!G.ok)return;const w=innerWidth-(innerWidth>760?84:0),h=innerHeight;G.R.setSize(w,h,false);G.cam.aspect=w/h;G.cam.updateProjectionMatrix();const port=G.cam.aspect<.9;G.camZ=port?30:Math.max(20,26/(.83*G.cam.aspect));G.cam.position.set(0,0,G.camZ);const vh=2*G.camZ*Math.tan(22.5*Math.PI/180),vw=vh*G.cam.aspect;G.fit=port?Math.min(1,vw/23):1;G.lift=port?vh*.16:0;G.side=port?0:vw*.21;if(!port)G.fit=Math.min(1,vw*.45/21)}
 function build3d(){
   if(!G.ok)return;const L=live();let list=L;if(L.length>256)list=[...L].sort((a,b)=>b.score-a.score).slice(0,256).sort((a,b)=>a.t-b.t);
   G.list=list;const N=G.N=list.length;if(G.mesh){G.root.remove(G.mesh);G.mesh.geometry.dispose()}
@@ -19,12 +19,12 @@ function build3d(){
   const geo=new THREE.PlaneGeometry(1,1);const off=new Float32Array(N*2),ar=new Float32Array(N),idx=new Float32Array(N);
   list.forEach((p,i)=>{off[i*2]=(i%16)/16;off[i*2+1]=1-(((i/16)|0)+1)/16;ar[i]=clamp(p.iw/p.ih,.6,1.6);idx[i]=i});
   geo.setAttribute('aOff',new THREE.InstancedBufferAttribute(off,2));geo.setAttribute('aAr',new THREE.InstancedBufferAttribute(ar,1));geo.setAttribute('aIdx',new THREE.InstancedBufferAttribute(idx,1));
-  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:G.tex},hov:{value:-1}},side:THREE.DoubleSide,transparent:true,
+  const mat=new THREE.ShaderMaterial({uniforms:{map:{value:G.tex},hov:{value:-1},fog:{value:new THREE.Color(.8,.93,1)}},side:THREE.DoubleSide,transparent:true,
    vertexShader:`attribute vec2 aOff;attribute float aAr;attribute float aIdx;varying vec2 vUv;varying vec2 vB;varying float vD;varying float vAr;varying float vH;uniform float hov;
     void main(){vB=uv;vAr=aAr;vUv=aOff+(uv*124.+2.)/2048.;vH=abs(aIdx-hov)<.5?1.:0.;vec3 p=position;p.x*=aAr;vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-   fragmentShader:`uniform sampler2D map;varying vec2 vUv;varying vec2 vB;varying float vD;varying float vAr;varying float vH;
+   fragmentShader:`uniform sampler2D map;uniform vec3 fog;varying vec2 vUv;varying vec2 vB;varying float vD;varying float vAr;varying float vH;
     void main(){vec2 sz=vec2(vAr,1.);vec2 q=abs((vB-.5)*sz)-(sz*.5-.07);float d=length(max(q,0.))-.07;if(d>0.)discard;vec3 c=texture2D(map,vUv).rgb;
-    if(d>-.025)c=mix(vec3(1.),vec3(1.,.71,.28),vH);c*=mix(1.,.28,clamp((vD-14.)/30.,0.,1.));c+=vH*.08;gl_FragColor=vec4(c,1.);}`});
+    if(d>-.025)c=mix(vec3(1.),vec3(.94,.25,.12),vH);c=mix(c,fog,clamp((vD-22.)/26.,0.,.75));c+=vH*.08;gl_FragColor=vec4(c,1.);}`});
   G.mesh=new THREE.InstancedMesh(geo,mat,N);G.mesh.frustumCulled=false;G.root.add(G.mesh);
   forms3d();
 }
@@ -54,7 +54,7 @@ let rotY=0,rotV=0,dragX=null,hovI=-1;
 const ss=t=>t*t*(3-2*t);
 function frame3d(now){requestAnimationFrame(frame3d);if(!G.ok||!G.mesh||cur!=='home'||document.hidden)return;
   const st=$('stage').getBoundingClientRect();if(st.bottom<0)return;
-  const t=now/1000,N=G.N,fa=Math.min(2,Math.floor(G.prog)),ft=G.prog-fa,D=G.dummy;
+  G.prog+=((G.goal||0)-G.prog)*(reduce?1:.09);const t=now/1000,N=G.N,fa=Math.min(2,Math.floor(G.prog)),ft=G.prog-fa,D=G.dummy;
   for(let i=0;i<N;i++){const A=G.F[fa][i],B=G.F[fa+1][i];let k=ss(clamp((ft-G.seeds[i]*.4)/.6,0,1));if(G.prog>=3)k=1;
     G.v.lerpVectors(A.p,B.p,k);G.q.copy(A.q).slerp(B.q,k);let s=A.s+(B.s-A.s)*k;
     if(fa===0&&k<1){const sp=(1-k)*t*.05;const x=G.v.x,y=G.v.y;G.v.x=x*Math.cos(sp)-y*Math.sin(sp);G.v.y=x*Math.sin(sp)+y*Math.cos(sp)}
@@ -62,7 +62,7 @@ function frame3d(now){requestAnimationFrame(frame3d);if(!G.ok||!G.mesh||cur!=='h
     D.position.copy(G.v);D.quaternion.copy(G.q);D.scale.setScalar(s);D.updateMatrix();G.mesh.setMatrixAt(i,D.matrix)}
   G.mesh.instanceMatrix.needsUpdate=true;
   if(dragX===null){rotV*=.94;const auto=(G.prog<.5||G.prog>2.5)&&!reduce?.0015:0;rotY+=rotV+auto;if(G.prog>.5&&G.prog<1.5)rotY*=.92}
-  G.root.scale.setScalar(G.fit||1);G.root.position.y=G.lift||0;G.root.rotation.y=rotY+(G.mx||0)*.12;G.root.rotation.x=(G.my||0)*.08;
+  G.root.scale.setScalar(G.fit||1);G.root.position.y=G.lift||0;G.root.position.x=G.side||0;G.mesh.material.uniforms.fog.value.setRGB(...SKY.b);G.root.rotation.y=rotY+(G.mx||0)*.12;G.root.rotation.x=(G.my||0)*.08;
   G.R.render(G.scene,G.cam);
   // hover pick (throttled)
   if(!(now%3<1)&&G.mouse.x>-5){G.ray.setFromCamera(G.mouse,G.cam);const h=G.ray.intersectObject(G.mesh);const ni=h.length?h[0].instanceId:-1;if(ni!==hovI){hovI=ni;G.mesh.material.uniforms.hov.value=ni;$('gl').classList.toggle('hov',ni>=0)}}
@@ -78,27 +78,43 @@ requestAnimationFrame(frame3d);
 })();
 $('dots').innerHTML=[0,1,2,3].map(i=>`<button aria-label="Chapter ${i+1}" data-ch="${i}"></button>`).join('');
 $('dots').onclick=e=>{const b=e.target.closest('[data-ch]');if(!b)return;const st=$('stage');const top=st.offsetTop+(st.offsetHeight-innerHeight)*(+b.dataset.ch/3.35);scrollTo({top,behavior:reduce?'auto':'smooth'})};
-function onScrollHome(){if(cur!=='home')return;const st=$('stage'),r=st.getBoundingClientRect();const f=clamp(-r.top/(st.offsetHeight-innerHeight),0,1);G.prog=clamp(f*3.35,0,3);
-  const ci=Math.round(G.prog);document.querySelectorAll('#caps>div').forEach((d,i)=>d.classList.toggle('on',i===ci));document.querySelectorAll('#dots button').forEach((d,i)=>d.classList.toggle('on',i===ci));
-  $('legend').classList.toggle('on',Math.abs(G.prog-1)<.35);$('hint').style.opacity=G.prog<.15?1:0;
-  // parallax on day photos
-  document.querySelectorAll('.ph figure.in img').forEach(im=>{const b=im.parentNode.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;const o=(b.top+b.height/2-innerHeight/2)/innerHeight;im.style.transform=`translate3d(0,${-8-o*8}%,0)`})}
+/* the scroll is one day: morning, noon, golden hour, night */
+const SKYS=[[[118,192,245],[226,244,255]],[[52,152,232],[190,229,255]],[[226,104,98],[255,214,150]],[[12,18,66],[74,58,140]]];
+const SKY={b:[.8,.93,1]};const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+function paintSky(p){const i=Math.min(2,Math.floor(p)),k=ss(clamp(p-i,0,1)),t=mix(SKYS[i][0],SKYS[i+1][0],k),b=mix(SKYS[i][1],SKYS[i+1][1],k);SKY.b=b.map(v=>v/255);
+  $('sky').style.background=`linear-gradient(${rgb(t.map(Math.round))},${rgb(b.map(Math.round))})`;
+  const f=p/2.6;$('sun').style.transform=`translate3d(${(6+f*76).toFixed(2)}vw,${(62-Math.sin(clamp(f,0,1.2)*Math.PI*.86+.25)*54).toFixed(2)}vh,0)`;$('sun').style.background=p>1.4?'#fff0b8':'#fffbe0';$('sky').style.setProperty('--co',(.75*clamp(2.6-p,.08,1)).toFixed(2));$('stars').style.opacity=clamp(p-2.2,0,.8)/.8}
+function onScrollHome(){if(cur!=='home')return;const st=$('stage'),r=st.getBoundingClientRect();const f=clamp(-r.top/(st.offsetHeight-innerHeight),0,1);G.goal=clamp(f*3.35,0,3);if(!G.ok)G.prog=G.goal;
+  const ci=Math.round(G.goal);document.querySelectorAll('#caps>div').forEach((d,i)=>{d.classList.toggle('on',i===ci);d.inert=i!==ci});document.querySelectorAll('#dots button').forEach((d,i)=>d.classList.toggle('on',i===ci));
+  $('legend').classList.toggle('on',Math.abs(G.goal-1)<.35);
+  const fr=$('films').getBoundingClientRect();document.body.classList.toggle('night',(G.goal>2.45&&r.bottom>60)||(fr.top<60&&fr.bottom>60));document.body.classList.toggle('athome',true);
+  const cr=document.querySelector('.crewband').getBoundingClientRect();document.querySelector('.bar').style.background=fr.top<60&&fr.bottom>60?'#17123f':cr.top<60?'#ffd84a':''}
 addEventListener('scroll',onScrollHome,{passive:true});
 if(!G.ok){$('gl').replaceWith(Object.assign(document.createElement('div'),{id:'gl',className:'nogl'}))}
 
-/* ---------- day-by-day editorial ---------- */
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});
-REFRESH.home=()=>{
-  build3d();const L=live();$('hN').textContent=L.length;$('k0').textContent=S.sample?'Sample trip · Portugal':S.trip;
-  const best=L.filter(p=>p.dupOf==null&&!p.blurry);
-  let h=`<div class="intro"><h2 class="serif">The trip,<br><span class="it grad">day by day.</span></h2><p>The best photos of each day, chosen automatically. Tap any photo to see it full size.</p></div>`;
-  S.days.forEach((d,i)=>{const ps=best.filter(p=>p.day===i).sort((a,b)=>b.score-a.score).slice(0,7);if(!ps.length)return;
-    const all=L.filter(p=>p.day===i);const mc={};all.forEach(p=>mc[p.mood]=(mc[p.mood]||0)+1);const tm=Object.entries(mc).sort((a,b)=>b[1]-a[1])[0];
-    const place=d.place>=0?S.places[d.place].name:fmtDate(d.t);
-    h+=`<article class="day"><div class="lab"><div class="num">${String(i+1).padStart(2,'0')}</div><h3 class="serif">${esc(place)}</h3><div class="meta">${fmtDate(d.t)} · <b>${all.length}</b> photos · mostly <b>${MOODS[MI[tm[0]]].n.toLowerCase()}</b></div><div class="sw">${ps.slice(0,5).map(p=>`<i style="background:${rgb(p.avg)}"></i>`).join('')}</div></div>
-      <div class="ph">${ps.map(p=>`<figure data-id="${p.id}" data-day="${i}"><img src="${p.url}" alt="${esc(MOODS[MI[p.mood]].n)} photo, ${fmtTime(p.t)}" loading="lazy"><figcaption>${fmtTime(p.t)}</figcaption></figure>`).join('')}</div></article>`});
-  const cq=cleanQueue().length;
-  h+=`<div class="outro"><h2 class="serif">Now make it<br><span class="it grad">something to share.</span></h2><div class="row"><button class="btn pri" data-go="story">Make the story video</button><button class="btn" data-go="wrapped">See it wrapped</button>${cq?`<button class="btn" data-go="clean">Clean up ${cq} photos</button>`:''}</div></div>`;
-  $('days').innerHTML=h;document.querySelectorAll('.ph figure').forEach(f=>io.observe(f));onScrollHome()};
-$('days').addEventListener('click',e=>{const f=e.target.closest('figure');if(!f)return;const ids=[...document.querySelectorAll(`.ph figure[data-day="${f.dataset.day}"]`)].map(x=>+x.dataset.id);openLB(+f.dataset.id,ids)});
-ENTER.home=()=>{size3d();onScrollHome()};
+/* ---------- self-playing films ---------- */
+const FILM={plans:{},imgs:new Map(),vis:false,last:0};
+function filmImg(p){let i=FILM.imgs.get(p.id);if(!i||i._u!==p.url){i=new Image();i.src=p.url;i._u=p.url;FILM.imgs.set(p.id,i)}return i}
+function buildFilms(){if(!live().length)return;for(const [k,bpm] of [['cinematic',84],['postcard',100],['punchy',118]]){const P=makePlan({style:k,bpm,len:15,board:S.board});P.segs.forEach(s=>{if(s.p)s.img=filmImg(s.p)});P.segs[0].img=P.segs.find(s=>s.p)?.img;FILM.plans[k]=P}}
+new IntersectionObserver(e=>{FILM.vis=e[0].isIntersecting}).observe($('films'));
+$('films').onclick=e=>{const b=e.target.closest('[data-film]');if(!b)return;$('styles').querySelector(`[data-s="${b.dataset.film}"]`).click();go('story')};
+
+/* ---------- days: a sideways journey ---------- */
+const ROLL={x:0,n:0};
+const tint=(p,l)=>{const [r,g,b]=p.avg.map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),c=mx-mn||1e-6;let h=mx===r?((g-b)/c)%6:mx===g?(b-r)/c+2:(r-g)/c+4;return`hsl(${Math.round((h*60+360)%360)} 78% ${l}%)`};
+function buildRoll(){const L=live(),best=L.filter(p=>p.dupOf==null&&!p.blurry);let h='',n=0;
+  S.days.forEach((d,i)=>{const all=best.filter(p=>p.day===i).sort((a,b)=>b.score-a.score);const ps=[],seen={};all.forEach(p=>{if((seen[p.mood]=(seen[p.mood]||0)+1)<=2&&ps.length<5)ps.push(p)});all.forEach(p=>{if(ps.length<5&&!ps.includes(p))ps.push(p)});if(!ps.length)return;n++;
+    const j=S.journal[i],place=d.place>=0?S.places[d.place].name:fmtDate(d.t),cnt=L.filter(p=>p.day===i).length;
+    h+=`<article class="dp" style="background:${tint(ps[0],84)}"><div class="dt"><b class="dn">Day ${i+1}</b><h2>${esc(j?.title||place)}</h2><p class="dm">${j?.title?esc(place)+' · ':''}${fmtDate(d.t)} · ${cnt} photos</p>${j?`<p class="dj">${esc(j.text)}</p><button class="btn sm" data-say="${i}">Listen</button>`:''}</div><div class="dc">${ps.map((p,k)=>`<img class="q${k}" data-z="${[.02,.12,.2,.07,.16][k]}" data-id="${p.id}" data-day="${i}" src="${p.url}" alt="${esc(p.cap||MOODS[MI[p.mood]].n)}" loading="lazy" tabindex="0">`).join('')}</div></article>`});
+  ROLL.n=n;$('track').innerHTML=h;$('roll').style.height=reduce?'':`${100+Math.max(0,n-1)*85}vh`;$('roll').classList.toggle('still',reduce);ROLL.imgs=[...document.querySelectorAll('.dc img')];ROLL.x=-1}
+$('track').addEventListener('click',e=>{const f=e.target.closest('[data-id]');if(!f)return;openLB(+f.dataset.id,[...document.querySelectorAll(`.dc [data-day="${f.dataset.day}"]`)].map(x=>+x.dataset.id))});
+$('track').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)e.target.click()});
+function homeLoop(now){requestAnimationFrame(homeLoop);if(cur!=='home'||document.hidden)return;
+  if($('stage').getBoundingClientRect().bottom>0)paintSky(G.prog);
+  if(FILM.vis&&now-FILM.last>32){const first=!FILM.last;FILM.last=now;if(!reduce||first||!FILM.st){FILM.st=1;document.querySelectorAll('[data-film]').forEach((b,i)=>{const P=FILM.plans[b.dataset.film];if(!P)return;const c=b.firstElementChild;renderAt(c.getContext('2d'),360,640,reduce?P.segs[1].s+1:(now/1000+i*2.3)%(P.len-.05),P)})}}
+  if(!reduce&&ROLL.n){const r=$('roll').getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0){const f=clamp(-r.top/Math.max(1,r.height-innerHeight),0,1),goal=f*(ROLL.n-1);const prev=ROLL.x;ROLL.x=prev<0?goal:prev+(goal-prev)*.12;
+    if(Math.abs(ROLL.x-prev)>1e-4){const W=$('track').clientWidth;$('track').style.transform=`translate3d(${-ROLL.x*W}px,0,0)`;$('rollBar').style.width=(ROLL.n>1?ROLL.x/(ROLL.n-1)*100:100)+'%';
+      ROLL.imgs.forEach(im=>{const k=[...$('track').children].indexOf(im.closest('.dp'));const o=k-ROLL.x;if(Math.abs(o)<1.3)im.style.translate=`${(o*W*im.dataset.z*1.6).toFixed(1)}px 0`})}}}}
+requestAnimationFrame(homeLoop);
+REFRESH.home=()=>{build3d();$('hN').textContent=live().length;$('k0').textContent=S.sample?'Showing a painted sample trip to Portugal.':'';buildFilms();buildRoll();onScrollHome()};
+ENTER.home=()=>{size3d();ROLL.x=-1;onScrollHome()};
