@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trip photo sorter</title>
-<meta name="claude:search" content="A trip photo sorter prototype. A swirling pile of photo thumbnails flies into category cards like Beaches, Food, Streets and Sunsets, with counts ticking up. Drop your own photos to sort them by colour and mood, spot near-duplicates, browse a day-by-day timeline, see where photos were taken on a map of trip spots joined in visit order, play a story-style highlights reel of the best shots with transitions, animated captions and generated music that cuts on the beat or your own song, a trip colour palette, an export to a 1080 by 1920 video file, and open any photo in a lightbox. Pink and black, like a polished photo-organiser app.">
+<meta name="claude:search" content="A trip photo sorter prototype. A swirling pile of photo thumbnails flies into category cards like Beaches, Food, Streets and Sunsets, with counts ticking up. Drop your own photos to sort them by colour and mood, spot near-duplicates, browse a day-by-day timeline, see where photos were taken on a map of trip spots joined in visit order, play a story-style highlights reel of the best shots with transitions, animated captions and generated music that cuts on the beat or your own song, a trip colour palette, editable captions and draggable stickers, an export to a 1080 by 1920 video file, and open any photo in a lightbox. Pink and black, like a polished photo-organiser app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
@@ -96,7 +96,7 @@ main{padding:20px 16px 60px}
 /* text animations: words rise, letters drop in, lines type on */
 .w,.ch{display:inline-block;white-space:pre}
 .slide.on .cap .w{animation:up .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--k)*70ms)}
-.slide.on .cap span{animation:type 1s steps(24) both .6s}
+.slide.on .cap>span{animation:type 1s steps(24) both .6s}
 .slide.on.title .ch{animation:drop .55s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.15s + var(--k)*40ms)}
 .slide.on.title em .ch{animation-name:up;animation-delay:calc(.55s + var(--k)*30ms)}
 .slide.on.title p{animation:up .6s ease both 1s}
@@ -105,7 +105,7 @@ main{padding:20px 16px 60px}
 @keyframes drop{from{opacity:0;transform:translateY(-60%) rotate(-12deg)}}
 @keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes grow{from{transform:scaleY(0)}}
-.cap span{display:inline-block}
+.cap>span{display:inline-block}
 .slide i{position:absolute;inset:-6%;background:center/cover}
 .slide.on i{animation:kb var(--d,3.2s) linear forwards}
 .slide:nth-child(even).on i{animation-name:kb2}
@@ -113,7 +113,7 @@ main{padding:20px 16px 60px}
 @keyframes kb2{from{transform:scale(1.14) translate(3%,2%)}to{transform:scale(1) translate(0,0)}}
 .slide .cap{position:absolute;left:0;right:0;bottom:0;padding:70px 18px 22px;background:linear-gradient(transparent,#000a)}
 .cap b{display:block;font-size:28px;line-height:1.05;font-weight:800}
-.cap span{font-size:14px;opacity:.85}
+.cap>span{font-size:14px;opacity:.85}
 .slide.title{display:grid;place-items:center;text-align:center;background:var(--hot);padding:24px}
 .slide.title h2{font-size:40px;line-height:1.05;margin:0;font-weight:800}
 .slide.title h2 em{font-family:"Instrument Serif",serif;font-weight:400;display:block}
@@ -130,6 +130,19 @@ main{padding:20px 16px 60px}
 #exp{max-width:380px}#exp video{width:100%;border-radius:18px;margin-top:14px;background:#000}#exp p{font-size:14px;margin:12px 0 6px}
 .ebar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.ebar i{display:block;height:100%;width:0;background:var(--hot)}
 button:disabled{opacity:.5;cursor:wait}
+.stks{position:absolute;inset:0;z-index:2;pointer-events:none}
+.stk{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));filter:drop-shadow(0 3px 6px #0005)}
+.slide.on .stk{animation:stk .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(.45s + var(--k)*120ms)}
+@keyframes stk{from{transform:translate(-50%,-50%) rotate(calc(var(--r) - 30deg)) scale(0)}}
+.reel.editing .tapl,.reel.editing .tapr{display:none}
+.reel.editing .stk{pointer-events:auto;cursor:grab;touch-action:none;animation:none}
+.reel.editing .stk.sel{outline:2px dashed #fff;outline-offset:4px;border-radius:8px}
+.reel.editing .slide.on i{animation:none}
+#edit{max-width:380px;margin-top:16px}#edit h2{font-size:17px;margin:14px 0 8px}
+.capin{display:flex;gap:8px}.capin input{flex:1;font:16px inherit;font-family:inherit;min-height:44px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.capin input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.tray{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.tray .st{padding:0;width:52px;justify-content:center}.tray .st img{width:34px;height:34px}
+.cap b .w{white-space:normal}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .reel .big{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:4;background:#fff;color:#170a12;border-color:#fff;min-height:52px;padding:0 24px;font-size:16px;box-shadow:0 6px 24px #0005}
 .reel .big.gone{display:none}
@@ -330,15 +343,15 @@ function buildReel(){const slide=timing();const count=Math.max(3,Math.min(40,Mat
   const top=pl.length?[...pl].sort((a,b)=>b.ps.length-a.ps.length)[0]:null;
   const byDay={};photos.forEach(p=>{const d=dayN(p);byDay[d]=(byDay[d]||0)+1});const busy=Object.entries(byDay).sort((a,b)=>b[1]-a[1])[0];
   const slides=[`<div class="slide title"><div><h2>${num(days)} ${chars('days')}<em>${chars('of the trip')}</em></h2><p>${esc(where)}</p></div></div>`,
-    ...picks.map(p=>`<div class="slide"><i style="background-image:url(${big(p)})"></i><div class="cap"><b>${words(p.place||p.cat)}</b><span>Day ${dayN(p)} · ${esc(fmt(p.date))}</span></div></div>`),
+    ...picks.map(photoSlide),
     `<div class="slide title pal"><div><h2>${chars('Your trip')}<em>${chars('in colour')}</em></h2><div class="sw">${pal.map((c,k)=>`<span style="background:${c};--k:${k}"></span>`).join('')}</div><p>The five colours your camera saw most</p></div></div>`,
     `<div class="slide title"><div><h2>${num(photos.length)} ${chars('photos')}<em>${num(picks.length)} ${chars('favourites')}</em></h2><p>${top?`Most photographed: ${esc(top.name.split(' (')[0])}, ${top.ps.length} shots<br>`:''}Busiest day: Day ${busy[0]}, ${busy[1]} photos</p></div></div>`];
   reel.slides=slides.length;
-  reel.desc=[{type:'title',num:days,word:'days',em:'of the trip',p:where},...picks.map(p=>({type:'photo',p,cap:p.place||p.cat,sub:`Day ${dayN(p)} · ${fmt(p.date)}`})),
+  reel.desc=[{type:'title',num:days,word:'days',em:'of the trip',p:where},...picks.map(p=>({type:'photo',p})),
     {type:'pal',pal,p:'The five colours your camera saw most'},{type:'stats',num:photos.length,num2:picks.length,lines:[...(top?[`Most photographed: ${top.name.split(' (')[0]}, ${top.ps.length} shots`]:[]),`Busiest day: Day ${busy[0]}, ${busy[1]} photos`]}];
   return`<div class="reel" id="reel" tabindex="0" aria-label="Highlights reel"><div class="prog">${slides.map(()=>'<s><u></u></s>').join('')}</div>${slides.join('')}<div class="tapl" id="rPrev"></div><div class="tapr" id="rNext"></div>
     <button class="big" id="rBig">Play with music</button></div>
-  <div class="rc"><button id="rPlay">Play</button><button class="ghost" id="rBack" aria-label="Previous">Prev</button><button class="ghost" id="rFwd" aria-label="Next">Next</button><button id="rExp">Export video</button><button class="ghost" id="rMute">${reel.muted?'Unmute':'Mute'}</button></div><div id="exp"></div>`}
+  <div class="rc"><button id="rPlay">Play</button><button class="ghost" id="rBack" aria-label="Previous">Prev</button><button class="ghost" id="rFwd" aria-label="Next">Next</button><button id="rExp">Export video</button><button class="ghost" id="rMute">${reel.muted?'Unmute':'Mute'}</button></div><div id="edit"></div><div id="exp"></div>`}
 const TRS=['fade','slide','zoom','wipe','blur','spin'];
 function trFor(i){const m=reel.tr;if(m!=='mixed')return m;if(i===0)return'fade';const t=moodKey(),pool=t==='cinematic'?['fade','blur','wipe']:t==='upbeat'?['slide','zoom','spin','wipe']:['fade','slide','blur','wipe'];return pool[i%pool.length]}
 function countUp(el,dur){const n=+el.dataset.count,t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/dur);el.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
@@ -347,7 +360,7 @@ function paint(i,animate){const R=$('reel');if(!R)return;const prev=reel.i;reel.
   sl.forEach(s=>s.classList.remove('out'));if(animate&&prev!==i&&sl[prev]){sl[prev].classList.add('out');clearTimeout(reel.ot);reel.ot=setTimeout(()=>sl[prev].classList.remove('out'),800)}
   sl[i]?.querySelectorAll('[data-count]').forEach(e=>reduce?0:countUp(e,1200));
   if(animate&&!reduce&&(tr==='zoom'||tr==='spin'||i===sl.length-1)){R.classList.remove('flash');R.offsetWidth;R.classList.add('flash')}$('rBig').classList.toggle('gone',reel.play||i>0);const dur=timing()*1000;
-  R.querySelectorAll('.slide').forEach((s,j)=>{if(j===i&&s.classList.contains('on')){s.classList.remove('on');s.offsetWidth}s.classList.toggle('on',j===i);s.style.setProperty('--d',dur+'ms')});
+  R.querySelectorAll('.slide').forEach((s,j)=>{if(j===i&&s.classList.contains('on')){s.classList.remove('on');s.offsetWidth}s.classList.toggle('on',j===i);s.style.setProperty('--d',dur+'ms')});renderEdit();
   R.querySelectorAll('.prog u').forEach((u,j)=>{u.style.transition='none';u.style.width=j<i?'100%':'0';if(j===i&&animate&&!reduce){u.offsetWidth;u.style.transition=`width ${dur}ms linear`;u.style.width='100%'}});
 }
 function stopAll(){reel.t.forEach(clearTimeout);reel.t=[];if(reel.src){try{reel.src.stop()}catch(e){}reel.src=null}if(ac&&master){master.disconnect();master=ac.createGain();master.connect(ac.destination);master.gain.value=reel.muted?0:.8}
@@ -360,8 +373,66 @@ function playFrom(from){stopAll();audio();ac.resume();reel.play=true;$('rPlay').
   else score(MOODS[moodKey()],t0,Math.ceil(left*per/(4*reel.beat)));
   for(let k=0;k<left;k++)reel.t.push(setTimeout(()=>paint(from+k,true),(k*per+.1)*1000));
   reel.t.push(setTimeout(()=>{stopAll();$('rPlay').textContent='Play again'},(left*per+.3)*1000))}
-function toggle(){if(reel.play){const i=reel.i;stopAll();paint(i,false)}else playFrom(reel.i>=reel.slides-1?0:reel.i)}
+function toggle(){if(reel.play){const i=reel.i;stopAll();paint(i,false);return}else playFrom(reel.i>=reel.slides-1?0:reel.i)}
 function jump(d){const i=Math.max(0,Math.min(reel.slides-1,reel.i+d));if(reel.play)playFrom(i);else paint(i,false)}
+/* ================= captions and stickers ================= */
+const CAPS={'Beaches & water':['Salt water, sun-kissed skin','Beach days at {p}','Sea you soon'],'Food & cafés':['Best bite of the trip','Eating our way through {p}','Fuel for the next adventure'],
+  'Streets & city':['Lost in the lanes of {p}','Every corner a postcard','City strolls'],'Hills & nature':['Up where the air is clear','Green for days','Chasing waterfalls'],
+  'Sunsets':['Golden hour at {p}','Sky on fire','Ending the day right'],'Night out':['Nights in {p}','After dark','Dancing till late'],'Selfies & people':['Us, in {p}','Making memories','Main character energy'],
+  'Golden hour':['Golden hour glow','Chasing the light'],'Sky & water':['Blue on blue','Somewhere by the water'],'Greenery':['Into the green','Fresh air only'],'Night & moody':['After dark','Moody nights'],
+  'Warm & cosy':['Warm days, warmer hearts'],'Black & white':['Timeless'],'Bright & airy':['Light and easy'],'Everyday moments':['Little moments','Moments from {p}']};
+const capList=p=>(CAPS[p.cat]||['Moments from {p}']).map(t=>t.replace('{p}',p.place||'the trip'));
+const capOf=p=>p.caption??capList(p)[0];
+const subOf=p=>`${p.place?p.place+' · ':''}Day ${dayN(p)} · ${fmt(p.date)}`;
+/* sticker art: one SVG per sticker, shown in the reel and drawn into the video */
+const ART={
+ sun:'<circle cx="50" cy="50" r="22" fill="#ffd23f"/><g stroke="#ffd23f" stroke-width="7" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return`<line x1="${50+32*Math.cos(r)}" y1="${50+32*Math.sin(r)}" x2="${50+44*Math.cos(r)}" y2="${50+44*Math.sin(r)}"/>`}).join('')+'</g><circle cx="50" cy="50" r="22" fill="none" stroke="#fff" stroke-width="3"/>',
+ heart:'<path d="M50 86C20 64 8 48 8 32 8 18 19 9 31 9c8 0 15 4 19 11 4-7 11-11 19-11 12 0 23 9 23 23 0 16-12 32-42 54z" fill="#e8336f" stroke="#fff" stroke-width="4"/><ellipse cx="30" cy="30" rx="7" ry="5" fill="#fff8"/>',
+ palm:'<path d="M52 92c-2-22 0-40 6-56" stroke="#8a5a3c" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="#2fa36b" stroke="#fff" stroke-width="2.5"><path d="M58 34C46 18 24 18 12 30c16-4 30 0 46 4z"/><path d="M58 34C66 16 86 12 96 24c-14-2-26 2-38 10z"/><path d="M58 34C52 22 54 8 64 2c-2 12 0 22-6 32z"/><path d="M58 34c-16 2-30 14-32 30 10-12 20-20 32-30z"/><path d="M58 34c14 4 26 18 26 32-8-12-16-22-26-32z"/></g>',
+ plane:'<g transform="rotate(-25 50 50)"><path d="M10 52l34-6 20-30h10L62 46l26-4 6-10h6l-4 18 4 18h-6l-6-10-26-4 12 30H64L44 54l-34-2z" fill="#fff" stroke="#e8336f" stroke-width="3.5" stroke-linejoin="round"/></g>',
+ star:'<path d="'+Array.from({length:24},(_,i)=>{const r=i%2?30:47,a=i*Math.PI/12;return(i?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(50+r*Math.sin(a)).toFixed(1)}).join('')+'z" fill="#ffd23f" stroke="#e8336f" stroke-width="3"/><text x="50" y="59" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="25" fill="#e8336f">WOW</text>',
+ pin:'<path d="M50 94S18 60 18 38a32 32 0 0164 0c0 22-32 56-32 56z" fill="#e8336f" stroke="#fff" stroke-width="4"/><circle cx="50" cy="38" r="12" fill="#fff"/>',
+ wave:'<path d="M4 56c12-14 22-14 32 0s20 14 30 0 20-14 30 0v34H4z" fill="#1d8fc4" stroke="#fff" stroke-width="3"/><path d="M4 70c12-12 22-12 32 0s20 12 30 0 20-12 30 0" stroke="#fff" stroke-width="4" fill="none"/><circle cx="74" cy="26" r="12" fill="#ffd23f"/>',
+ camera:'<rect x="10" y="30" width="80" height="54" rx="10" fill="#170a12" stroke="#fff" stroke-width="3"/><rect x="30" y="20" width="22" height="14" rx="3" fill="#170a12" stroke="#fff" stroke-width="3"/><circle cx="50" cy="57" r="17" fill="#ffd6e0" stroke="#fff" stroke-width="4"/><circle cx="50" cy="57" r="8" fill="#e8336f"/><circle cx="78" cy="40" r="4" fill="#ffd23f"/>'};
+const svgCache={};
+function stkSrc(s){const key=s.k+'|'+(s.t||'');if(svgCache[key])return svgCache[key];let svg;
+  if(s.k==='tag'){const t=String(s.t||'').slice(0,40),w=Math.max(120,t.length*21+44);
+    svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 64"><rect x="3" y="3" width="${w-6}" height="58" rx="29" fill="#fff" stroke="#e8336f" stroke-width="4"/><text x="${w/2}" y="42" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="28" fill="#e8336f">${esc(t)}</text></svg>`}
+  else svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${ART[s.k]}</svg>`;
+  return svgCache[key]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+const tagSize=t=>Math.min(.62,.05*String(t).length+.14);
+function autoStickers(p,idx){const m={'Beaches & water':'wave','Food & cafés':'heart','Streets & city':'camera','Hills & nature':'palm','Sunsets':'sun','Night out':'star','Selfies & people':'heart',
+  'Golden hour':'sun','Sky & water':'wave','Greenery':'palm','Night & moody':'star','Warm & cosy':'heart'}[p.cat]||'star';
+  const out=[{k:idx===0?'plane':m,x:.78,y:.2,s:.26,r:12}];out.push({k:'tag',t:`Day ${dayN(p)}`,x:.26,y:.12,s:tagSize(`Day ${dayN(p)}`),r:-6});return out}
+const stkHTML=p=>`<div class="stks">${(p.stk||[]).map((s,j)=>`<img class="stk${reel.sel===j&&reel.selP===p?' sel':''}" data-j="${j}" alt="" draggable="false" src="${stkSrc(s)}" style="left:${s.x*100}%;top:${s.y*100}%;width:${s.s*100}%;--r:${s.r}deg;--k:${j}">`).join('')}</div>`;
+const photoSlide=p=>`<div class="slide"><i style="background-image:url(${big(p)})"></i>${stkHTML(p)}<div class="cap"><b>${words(capOf(p))}</b><span>${esc(subOf(p))}</span></div></div>`;
+function refreshSlide(i){const R=$('reel'),d=reel.desc[i];if(!R||d?.type!=='photo')return;const old=R.querySelectorAll('.slide')[i],t=document.createElement('div');t.innerHTML=photoSlide(d.p);
+  const n=t.firstChild;n.className=old.className;n.style.cssText=old.style.cssText;old.replaceWith(n)}
+/* edit panel: shown while paused on a photo */
+function renderEdit(){const box=$('edit'),R=$('reel');if(!box||!R)return;const d=reel.desc[reel.i];const on=!reel.play&&!reel.exporting&&d?.type==='photo';
+  R.classList.toggle('editing',on);if(!on){box.innerHTML=reel.play?'':'<p class="note">Pause on a photo to edit its caption and stickers.</p>';return}
+  const p=d.p,selOK=reel.selP===p&&p.stk?.[reel.sel];
+  const tags=[`Day ${dayN(p)}`,p.place,'Vibes','Wish you were here','Best day ever'].filter(Boolean);
+  box.innerHTML=`<h2>Caption</h2><div class="capin"><input id="capIn" maxlength="60" value="${esc(capOf(p))}" aria-label="Caption for this photo"><button class="ghost" id="capSug">Suggest</button></div>
+    <h2>Stickers</h2><div class="tray">${Object.keys(ART).map(k=>`<button class="ghost st" data-add="${k}" aria-label="Add ${k} sticker"><img alt="" src="${stkSrc({k})}"></button>`).join('')}</div>
+    <div class="tray">${tags.map(t=>`<button class="ghost" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="rc">${selOK?`<button class="ghost" id="sBig">Bigger</button><button class="ghost" id="sSmall">Smaller</button><button class="ghost" id="sRot">Rotate</button><button class="ghost" id="sDel">Remove</button>`:'<span class="note" style="margin:0">Drag stickers on the photo to move them. Tap one to resize or remove it.</span>'}</div>
+    <div class="rc"><button class="ghost" id="sAuto">Auto stickers on every photo</button><button class="ghost" id="sClear">Clear all stickers</button></div>`;
+  const upd=()=>{refreshSlide(reel.i);renderEdit()};
+  $('capIn').oninput=e=>{p.caption=e.target.value;const b=$('reel').querySelectorAll('.slide')[reel.i].querySelector('.cap b');b.innerHTML=words(p.caption)};
+  $('capSug').onclick=()=>{const l=capList(p);p.caption=l[(l.indexOf(capOf(p))+1)%l.length];upd()};
+  box.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{p.stk=p.stk||[];p.stk.push({k:b.dataset.add,x:.5+(Math.random()-.5)*.3,y:.4+(Math.random()-.5)*.2,s:.28,r:Math.round(Math.random()*30-15)});reel.selP=p;reel.sel=p.stk.length-1;upd()});
+  box.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{p.stk=p.stk||[];const t=b.dataset.tag;p.stk.push({k:'tag',t,x:.5,y:.62,s:tagSize(t),r:Math.round(Math.random()*12-6)});reel.selP=p;reel.sel=p.stk.length-1;upd()});
+  if(selOK){const s=p.stk[reel.sel];$('sBig').onclick=()=>{s.s=Math.min(.9,s.s*1.2);upd()};$('sSmall').onclick=()=>{s.s=Math.max(.08,s.s/1.2);upd()};$('sRot').onclick=()=>{s.r=(s.r+15)%360;upd()};$('sDel').onclick=()=>{p.stk.splice(reel.sel,1);reel.sel=-1;upd()}}
+  $('sAuto').onclick=()=>{reel.desc.forEach((d,i)=>{if(d.type==='photo'){d.p.stk=autoStickers(d.p,i-1);refreshSlide(i)}});reel.sel=-1;renderEdit()};
+  $('sClear').onclick=()=>{reel.desc.forEach((d,i)=>{if(d.type==='photo'){d.p.stk=[];refreshSlide(i)}});reel.sel=-1;renderEdit()}}
+/* drag stickers while editing */
+function bindDrag(){const R=$('reel');let drag=null;
+  R.addEventListener('pointerdown',e=>{const el=e.target.closest('.stk');if(!el||!R.classList.contains('editing'))return;e.preventDefault();const p=reel.desc[reel.i].p,j=+el.dataset.j;
+    reel.selP=p;reel.sel=j;R.querySelectorAll('.stk.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');drag={el,s:p.stk[j],moved:false};el.setPointerCapture(e.pointerId)});
+  R.addEventListener('pointermove',e=>{if(!drag)return;const r=R.getBoundingClientRect();drag.s.x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));drag.s.y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
+    drag.el.style.left=drag.s.x*100+'%';drag.el.style.top=drag.s.y*100+'%';drag.moved=true});
+  const end=()=>{if(drag){drag=null;renderEdit()}};R.addEventListener('pointerup',end);R.addEventListener('pointercancel',end)}
 /* ================= export: redraw the reel on a canvas and record it with the music ================= */
 let dl=null;window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 const eo=t=>1-(1-Math.min(1,Math.max(0,t)))**3,eio=t=>{t=Math.min(1,Math.max(0,t));return t<.5?4*t*t*t:1-(-2*t+2)**3/2};
@@ -370,12 +441,13 @@ function vidMime(){for(const m of['video/mp4;codecs=avc1.42E01F,mp4a.40.2','vide
 async function exportVideo(){
   if(reel.exporting)return;const mime=vidMime();const box=$('exp');
   if(!mime||!HTMLCanvasElement.prototype.captureStream){box.innerHTML='<p>This browser cannot record video. Try Chrome, Edge or Safari on a computer.</p>';return}
-  reel.exporting=true;$('rExp').disabled=true;
+  reel.exporting=true;$('rExp').disabled=true;renderEdit();
   const W=1080,H=1920,S=W/380,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   const SANS='"Schibsted Grotesk",system-ui,sans-serif',SERIF='"Instrument Serif",Georgia,serif';
   try{await Promise.all([document.fonts.load(`800 40px ${SANS}`),document.fonts.load(`400 15px ${SANS}`),document.fonts.load(`italic 40px ${SERIF}`)])}catch(e){}
   box.innerHTML='<p id="expMsg">Getting photos ready…</p><div class="ebar"><i id="expBar"></i></div>';
   const desc=reel.desc,imgs=await Promise.all(desc.map(d=>d.type!=='photo'?null:new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=big(d.p)})));
+  const stkImgs={};await Promise.all(desc.flatMap(d=>d.type==='photo'?(d.p.stk||[]):[]).map(st=>new Promise(res=>{const key=st.k+'|'+(st.t||'');if(stkImgs[key])return res();const im=new Image();im.onload=()=>{stkImgs[key]=im;res()};im.onerror=res;im.src=stkSrc(st)})));
   const per=timing(),n=desc.length,total=n*per,TD=.7;
   /* --- one slide at local time lt --- */
   const letters=(str,cx,y,font,start,step,kind,col='#fff')=>{x.font=font;const w=x.measureText(str).width;let px=cx-w/2;
@@ -387,10 +459,13 @@ async function exportVideo(){
       if(im){const q=Math.min(1,lt/per),odd=k%2,s=(odd?1.14-.14*q:1+.14*q),dx=(odd?.03*(1-q):-.03*q)*W,dy=(odd?.02*(1-q):-.02*q)*H;
         const cover=Math.max(W*1.12/im.width,H*1.12/im.height)*s,iw=im.width*cover,ih=im.height*cover;x.drawImage(im,(W-iw)/2+dx,(H-ih)/2+dy,iw,ih)}
       const g=x.createLinearGradient(0,H-200*S,0,H);g.addColorStop(0,'#0000');g.addColorStop(1,'#000a');x.fillStyle=g;x.fillRect(0,H-200*S,W,200*S);
-      x.font=`800 ${28*S}px ${SANS}`;let px=18*S;const yb=H-22*S-24*S;
-      d.cap.split(' ').forEach((w,k2)=>{const q=(lt-(.25+k2*.07))/.6,ww=x.measureText(w+' ').width;if(q>0){x.save();x.globalAlpha=Math.min(1,q*2);x.fillStyle='#fff';x.fillText(w,px,yb+31*S*(1-eo(q)));x.restore()}px+=ww});
-      const q=Math.min(1,Math.max(0,(lt-.6)/1));x.font=`400 ${14*S}px ${SANS}`;const sw=x.measureText(d.sub).width;
-      x.save();x.beginPath();x.rect(18*S,H-60*S,sw*q+2,60*S);x.clip();x.globalAlpha=.85;x.fillStyle='#fff';x.fillText(d.sub,18*S,H-22*S-2*S);x.restore();return}
+      (d.p.stk||[]).forEach((st,j)=>{const im=stkImgs[st.k+'|'+(st.t||'')];if(!im)return;const q=(lt-(.45+j*.12))/.5;if(q<=0)return;const e=back(q),w=st.s*W,h=w*im.height/im.width;
+        x.save();x.translate(st.x*W,st.y*H);x.rotate((st.r-30*(1-e))*Math.PI/180);x.scale(e,e);x.globalAlpha=Math.min(1,q*2);x.drawImage(im,-w/2,-h/2,w,h);x.restore()});
+      x.font=`800 ${28*S}px ${SANS}`;const maxW=W-36*S,ws=capOf(d.p).split(' '),lines=[[]];ws.forEach(w=>{const l=lines[lines.length-1];if(l.length&&x.measureText([...l,w].join(' ')).width>maxW)lines.push([w]);else l.push(w)});
+      let k2=0;lines.forEach((l,li)=>{let px=18*S;const yb=H-22*S-24*S-(lines.length-1-li)*29.4*S;
+        l.forEach(w=>{const q=(lt-(.25+k2++*.07))/.6,ww=x.measureText(w+' ').width;if(q>0){x.save();x.globalAlpha=Math.min(1,q*2);x.fillStyle='#fff';x.fillText(w,px,yb+31*S*(1-eo(q)));x.restore()}px+=ww})});
+      const sub=subOf(d.p),q=Math.min(1,Math.max(0,(lt-.6)/1));x.font=`400 ${14*S}px ${SANS}`;const sw=x.measureText(sub).width;
+      x.save();x.beginPath();x.rect(18*S,H-60*S,sw*q+2,60*S);x.clip();x.globalAlpha=.85;x.fillStyle='#fff';x.fillText(sub,18*S,H-22*S-2*S);x.restore();return}
     x.fillStyle='#e8336f';x.fillRect(0,0,W,H);x.textAlign='left';const cx=W/2,cy=H/2;
     const cnt=v=>Math.round(v*eo(lt/1.2));
     const line=(numv,word,y,font,start,kind)=>{x.font=font;const full=(numv!=null?numv+' ':'')+word,fw=x.measureText(full).width;let px=cx-fw/2;
@@ -429,7 +504,7 @@ async function exportVideo(){
       if(T>=total+.15){res();return}requestAnimationFrame(tick)};tick()});
   await new Promise(res=>{rec.onstop=res;rec.stop()});stream.getTracks().forEach(t=>t.stop());reel.muted=wasMuted;if(master)master.gain.value=reel.muted?0:.8;
   const ext=mime.includes('mp4')?'mp4':'webm',blob=new Blob(chunks,{type:mime.split(';')[0]}),url=URL.createObjectURL(blob),mb=(blob.size/1048576).toFixed(1);
-  reel.exporting=false;$('rExp').disabled=false;
+  reel.exporting=false;$('rExp').disabled=false;renderEdit();
   box.innerHTML=`<video src="${url}" controls playsinline></video><div class="rc"><button id="expSave">Save video (${ext.toUpperCase()}, ${mb} MB)</button></div><p class="note" id="expNote">1080 × 1920, ready for Reels, Shorts and Stories.</p>`;
   $('expSave').onclick=async()=>{const note=$('expNote');if(!dl){note.textContent='Saving files is not available in this view. Open the page in claude.ai to save it.';return}
     try{await dl.save({filename:`trip-highlights.${ext}`,data:blob});note.textContent='Saved.'}
@@ -448,7 +523,7 @@ function renderHl(){stopAll();const html=buildReel();const mk=moodKey();
     <h2 style="margin-top:20px">Best ${reel.picks.length} shots</h2><p class="note" style="margin:0 0 14px">Picked for sharpness, contrast and colour, a few per category, no near-duplicates, in trip order.</p>
     <div class="picks">${reel.picks.map(p=>`<div class="pick">${tile(p)}<b>${esc(p.place||p.cat)}</b>Day ${dayN(p)} · score ${Math.round(p.score*100)}</div>`).join('')}</div></div></div>`;
   $('rPlay').onclick=$('rBig').onclick=toggle;$('rBack').onclick=$('rPrev').onclick=()=>jump(-1);$('rFwd').onclick=$('rNext').onclick=()=>jump(1);
-  $('rExp').onclick=exportVideo;
+  $('rExp').onclick=exportVideo;bindDrag();
   $('rMute').onclick=()=>{reel.muted=!reel.muted;if(master)master.gain.value=reel.muted?0:.8;$('rMute').textContent=reel.muted?'Unmute':'Mute'};
   $('reel').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')jump(-1);if(e.key==='ArrowRight')jump(1);if(e.key===' '){e.preventDefault();toggle()}});
   document.querySelectorAll('[data-mood]').forEach(b=>b.onclick=()=>{reel.mood=b.dataset.mood;reel.song=null;renderHl();playFrom(0)});
