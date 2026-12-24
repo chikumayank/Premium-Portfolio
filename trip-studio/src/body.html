@@ -1,0 +1,152 @@
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></symbol>
+<symbol id="i-clean" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+<symbol id="i-ask" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-story" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol>
+<symbol id="i-wrap" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-split" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15c.8-.6 1.9-1 3-1 2.8 0 5 2.2 5 5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-chk" viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></symbol>
+<symbol id="i-und" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
+</defs></svg>
+
+<nav class="rail" aria-label="Main">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1a0d06" stroke-width="2.4" stroke-linecap="round"><path d="M4 17c3-6 6-9 8-9s3 4 8-4"/><circle cx="20" cy="4" r="1.6" fill="#1a0d06"/></svg></div>
+  <div class="nav" id="nav"></div>
+</nav>
+
+<main>
+  <header class="bar">
+    <div class="trip"><label class="sr" for="tripName">Trip name</label><input id="tripName" value="Portugal, May 2026"><small id="tripMeta"></small></div>
+    <span class="sp"></span>
+    <button class="btn sm hidem" id="sampleBtn" hidden>Sample trip</button>
+    <button class="btn pri" id="addBtn"><svg><use href="#i-plus"/></svg><span>Add photos</span></button>
+  </header>
+  <input type="file" id="fileIn" accept="image/*" multiple hidden>
+  <input type="file" id="dirIn" webkitdirectory multiple hidden>
+
+  <!-- HOME -->
+  <section class="view on" id="v-home" aria-label="Home">
+    <div class="stage" id="stage">
+      <div class="stick">
+        <canvas id="gl" aria-label="Your photos in 3D. Click a photo to open it."></canvas>
+        <div class="vig"></div>
+        <div class="legend" id="legend"></div>
+        <div class="cap" id="caps">
+          <div data-i="0"><div class="k" id="k0">Your trip</div><h2 class="serif"><span id="hN">236</span> photos.<br><span class="it grad">One story.</span></h2><p>Every photo of the trip, floating in one place. Drag to spin it, tap any photo to open it, and scroll to watch it organise itself.</p><div class="row"><button class="btn pri" data-act="add"><svg><use href="#i-plus"/></svg>Add your photos</button><button class="btn" data-act="dir">Choose a folder</button><button class="btn" data-go="story">Watch the story</button></div></div>
+          <div data-i="1"><div class="k">Sorted by feel</div><h2 class="serif">Seven moods,<br><span class="it grad">zero folders.</span></h2><p>Sea and sky, golden hour, after dark… every photo is read for colour and light and lands in its column. All of it happens on your device.</p></div>
+          <div data-i="2"><div class="k">In order</div><h2 class="serif">Day by day,<br><span class="it grad">hour by hour.</span></h2><p>A spiral through time. Each turn is a day, from the first coffee to the last train home.</p></div>
+          <div data-i="3"><div class="k">The best of it</div><h2 class="serif">Best shots<br><span class="it grad">rise to the top.</span></h2><p>Sharp, well lit and not a duplicate. The highlights grow larger and move to the front of the sphere.</p></div>
+        </div>
+        <div class="dots" id="dots"></div>
+        <div class="hint" id="hint"><i></i>Scroll</div>
+      </div>
+    </div>
+    <div class="days" id="days"></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section class="view" id="v-library" aria-label="Library"><div class="wrap">
+    <h1 class="h1 serif">Library</h1>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Group by"><button data-by="mood" aria-pressed="true">Moods</button><button data-by="day" aria-pressed="false">Days</button><button data-by="place" aria-pressed="false">Places</button></div>
+      <span class="sp"></span>
+      <div class="seg" role="group" aria-label="Sort"><button data-sort="time" aria-pressed="true">Time</button><button data-sort="best" aria-pressed="false">Best first</button></div>
+    </div>
+    <div class="subchips" id="libChips"></div>
+    <div class="grid" id="libGrid"></div>
+  </div></section>
+
+  <!-- CLEAN -->
+  <section class="view" id="v-clean" aria-label="Clean up"><div class="wrap">
+    <h1 class="h1 serif">Clean up</h1>
+    <p class="lede">Near-duplicates and blurry shots, one at a time. Swipe right or press → to keep, swipe left or press ← to remove. Your original files are never touched.</p>
+    <div class="clean">
+      <div><div class="deck" id="deck"></div>
+        <div class="acts" id="acts"><button class="del" data-c="del" aria-label="Remove"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button><button class="und" data-c="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><use href="#i-und"/></svg></button><button class="keep" data-c="keep" aria-label="Keep"><svg viewBox="0 0 24 24"><use href="#i-chk"/></svg></button></div></div>
+      <aside class="side">
+        <div class="card"><div style="color:var(--mute);font-size:13px">Reviewed</div><div class="big" id="cDone">0</div><div class="meter"><i id="cBar" style="width:0"></i></div><div style="color:var(--mute);font-size:13px" id="cLeft"></div></div>
+        <div class="card"><div style="color:var(--mute);font-size:13px">Marked to remove</div><div class="big" id="cDel">0</div><div style="color:var(--mute);font-size:13px" id="cMb"></div>
+          <button class="btn sm" id="cList" style="margin-top:14px"><svg><use href="#i-dl"/></svg>Save the list of files</button></div>
+      </aside>
+    </div>
+  </div></section>
+
+  <!-- MAP -->
+  <section class="view" id="v-map" aria-label="Map"><div class="wrap">
+    <h1 class="h1 serif">Route</h1>
+    <p class="lede" id="mapLede"></p>
+    <div class="mapw"><svg id="map" role="img" aria-label="Map of photo locations"></svg>
+      <div class="maplegend" id="mapLeg"></div>
+      <div class="mapui"><button class="btn ic" id="zin" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button class="btn ic" id="zout" aria-label="Zoom out"><svg><path d="M5 12h14"/></svg></button><button class="btn sm" id="replay">Replay</button></div>
+      <div class="drawer" id="drawer"><header><div><h4 id="dwT"></h4><small id="dwS" style="color:var(--mute)"></small></div><button class="btn ic sm" id="dwX" aria-label="Close"><svg><use href="#i-x"/></svg></button></header><div class="strip" id="dwStrip"></div></div>
+    </div>
+  </div></section>
+
+  <!-- ASK -->
+  <section class="view" id="v-ask" aria-label="Search"><div class="wrap ask">
+    <h1 class="h1 serif">Ask your trip</h1>
+    <p class="lede">Type it the way you'd say it. Search runs on your device, using each photo's colour, light, time, day and place.</p>
+    <form class="askbox" id="askF"><label class="sr" for="askIn">Search</label><input id="askIn" placeholder="golden hour on day 3" autocomplete="off"><button class="btn pri">Search</button></form>
+    <div class="chips sugg" id="sugg"></div>
+    <p class="ans" id="ans"></p>
+    <div class="grid" id="askGrid"></div>
+  </div></section>
+
+  <!-- STORY -->
+  <section class="view" id="v-story" aria-label="Story video"><div class="wrap">
+    <h1 class="h1 serif">Story</h1>
+    <p class="lede">The best shots of every day, cut to the beat, with titles, captions and transitions. Export it as a vertical video for Reels, Shorts or TikTok.</p>
+    <div class="story">
+      <div class="player"><div class="phone"><canvas id="sv" width="720" height="1280"></canvas><button class="pbtn" id="play" aria-label="Play"><span><svg viewBox="0 0 24 24" id="playIc"><path d="M7 4l14 8-14 8z"/></svg></span></button></div>
+        <div class="scrub" id="scrub"><b id="head"></b></div><div class="tc"><span id="tNow">0:00</span><span id="tLen">0:30</span></div></div>
+      <div class="opts">
+        <div class="opt"><h4>Style</h4><div class="styles" id="styles"></div></div>
+        <div class="opt"><h4>Music</h4><div class="chips" id="music"></div><p class="note" id="musicNote"></p><input type="file" id="songIn" accept="audio/*" hidden></div>
+        <div class="opt"><h4>Length</h4><div class="seg" id="lens" role="group" aria-label="Length"></div></div>
+        <div class="opt two"><div class="fld"><label for="sT">Title</label><input id="sT" maxlength="28"></div><div class="fld"><label for="sS">Subtitle</label><input id="sS" maxlength="40"></div></div>
+        <div class="exp"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Export video</b><div class="note" style="margin:2px 0 0">1080 × 1920, 30 fps, with music. Recording runs in real time.</div></div><button class="btn pri" id="expBtn"><svg><use href="#i-dl"/></svg>Export</button></div>
+          <div class="meter" id="expM" hidden><i id="expBar" style="width:0"></i></div><p class="note" id="expNote"></p></div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- WRAPPED -->
+  <section class="view" id="v-wrapped" aria-label="Trip wrapped"><div class="wrap">
+    <h1 class="h1 serif" style="text-align:center">Trip, wrapped</h1>
+    <p class="lede" style="text-align:center;margin-left:auto;margin-right:auto">Your trip as a story of numbers. Tap the right side to go forward, the left to go back.</p>
+    <div class="wr" id="wr"><div class="bars" id="wBars"></div><div id="wCards"></div><div class="wnav"><button id="wPrev" aria-label="Previous"></button><button id="wNext" aria-label="Next"></button></div></div>
+    <div class="wtools"><button class="btn sm" id="wPause">Pause</button><button class="btn sm" id="wRe">Start over</button></div>
+  </div></section>
+
+  <!-- SPLIT -->
+  <section class="view" id="v-split" aria-label="Trip expenses"><div class="wrap">
+    <h1 class="h1 serif">Trip expenses</h1>
+    <p class="lede">Log who paid for what. Trip Studio works out the fewest payments that settle everyone up.</p>
+    <div class="split">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>Travellers</b><select id="cur" aria-label="Currency" style="min-height:38px;border-radius:10px;background:var(--s2);border:1px solid var(--ln2);padding:0 8px"></select></div>
+        <div class="ppl" id="ppl" style="margin-top:12px"></div>
+        <form class="addp" id="addP"><input id="pIn" placeholder="Add a name" aria-label="Name" maxlength="16"><button class="btn sm">Add</button></form>
+        <hr style="border:0;border-top:1px solid var(--ln);margin:20px 0">
+        <b>Add an expense</b>
+        <form class="ex" id="exF"><input id="eD" placeholder="Dinner in Alfama" aria-label="Description" required maxlength="40"><input id="eA" type="number" min="0.01" step="0.01" placeholder="Amount" aria-label="Amount" required><select id="eP" aria-label="Paid by"></select><div class="who" id="eW"></div><button class="btn pri" style="grid-column:1/-1">Add expense</button></form>
+        <div class="exl" id="exl"></div>
+      </div>
+      <div class="card"><b>Balances</b><div style="color:var(--mute);font-size:13px" id="tot"></div><div class="bal" id="bal"></div><b>Settle up</b><div class="settle" id="settle"></div></div>
+    </div>
+  </div></section>
+</main>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="lbimg"><img id="lbI" alt=""><button class="btn ic lbx" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button><button class="btn ic lbp" id="lbP" aria-label="Previous"><svg><use href="#i-l"/></svg></button><button class="btn ic lbn" id="lbN" aria-label="Next"><svg><use href="#i-r"/></svg></button></div><div class="lbinfo" id="lbInfo"></div></div>
+<div id="drop"><div>Drop your trip photos</div></div>
+<div id="scan"><div class="scan"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke="#ffffff14" stroke-width="4" fill="none"/><circle id="scanC" cx="50" cy="50" r="46" stroke="url(#sg)" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"/><defs><linearGradient id="sg"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs></svg><img id="scanI" alt=""></div><h3 class="serif" id="scanT">Reading your photos</h3><p id="scanS">On your device. Nothing is uploaded.</p><div class="buckets" id="buckets"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="three.min.js"></script>
