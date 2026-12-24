@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)};
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),Math.max(2800,t.length*65))};
 const rng=s=>()=>(s=(s+0x6D2B79F5)|0,s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),((s^s>>>14)>>>0)/4294967296);
 let dl=null;window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 async function save(filename,blob,noteEl){
@@ -97,11 +97,11 @@ function post(){
   P.sort((a,b)=>a.t-b.t);
   const laps=P.map(p=>p.lap).sort((a,b)=>a-b),med=laps[laps.length>>1]||1;
   P.forEach(p=>{let lo=0,hi=laps.length;while(lo<hi){const m=(lo+hi)>>1;laps[m]<p.lap?lo=m+1:hi=m}p.sharp=laps.length>1?lo/(laps.length-1):1;
-    p.blurry=p.sharp<.2&&p.lap<med*.08;
+    p.blurry=!isClip(p)&&p.sharp<.2&&p.lap<med*.08;
     const expo=1-Math.abs(p.L-.5)*2;p.score=.5*p.sharp+.2*clamp(p.con*4,0,1)+.18*clamp(p.Sat*1.8,0,1)+.12*expo-(p.blurry?.5:0);p.dupOf=null});
   // duplicates: near hashes taken within 15 minutes
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(P[j].t-P[i].t>15*60e3)break;
-    if(ham(P[i],P[j])<=7){const a=P[i].dupOf!=null?P.find(x=>x.id===P[i].dupOf):P[i],b=P[j];const keep=a.score>=b.score?a:b,lose=keep===a?b:a;
+    if(!isClip(P[i])&&!isClip(P[j])&&ham(P[i],P[j])<=7){const a=P[i].dupOf!=null?P.find(x=>x.id===P[i].dupOf):P[i],b=P[j];const keep=a.score>=b.score?a:b,lose=keep===a?b:a;
       if(lose.dupOf==null&&lose!==keep){lose.dupOf=keep.id;P.forEach(x=>{if(x.dupOf===lose.id)x.dupOf=keep.id})}}}
   P.forEach(p=>{if(p.dupOf!=null)p.score-=.4});
   // days
@@ -118,7 +118,7 @@ function post(){
   S.days=keys.map((k,i)=>{const ps=P.filter(p=>p.day===i);const pc={};ps.forEach(p=>{if(p.place>=0)pc[p.place]=(pc[p.place]||0)+1});
     const top=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];return{i,t:ps[0].t,n:ps.length,place:top?+top[0]:-1}});
   S.ver++;
-  const L=live();$('tripMeta').textContent=`${L.length} photos · ${S.days.length} day${S.days.length===1?'':'s'}${S.places.length?' · '+S.places.length+' place'+(S.places.length===1?'':'s'):''}${S.sample?' · sample':''}`;
+  const L=live();$('tripMeta').textContent=`${countText(L)} · ${S.days.length} day${S.days.length===1?'':'s'}${S.places.length?' · '+S.places.length+' place'+(S.places.length===1?'':'s'):''}${S.sample?' · sample':''}`;
   $('sampleBtn').hidden=S.sample;
   renderNav();
 }

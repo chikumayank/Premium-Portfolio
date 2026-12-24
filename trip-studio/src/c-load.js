@@ -27,32 +27,38 @@ async function decode(file){
   if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}
   return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};i.src=u})}
 async function loadFiles(list){
-  const files=[...list].filter(f=>f.type.startsWith('image/')||OK.test(f.name));
-  if(!files.length){toast('No photos found in that selection.');return}
+  const imgs=[...list].filter(f=>!isVid(f)&&(f.type.startsWith('image/')||OK.test(f.name))),byStem=new Map();
+  imgs.forEach(f=>{const k=stem(f);if(!byStem.has(k)||/hei[cf]$/i.test(f.name))byStem.set(k,f)});
+  const motion=new Map(),clips=[];let still=0,noPlay=0;[...list].filter(isVid).forEach(f=>{const im=byStem.get(stem(f));if(im&&!motion.has(im)&&f.size<4e7)motion.set(im,f);else clips.push(f)});
+  const files=[...imgs,...clips];
+  if(!files.length){toast('No photos or videos found in that selection.');return}
   const MAX=800;const use=files.slice(0,MAX);
-  stopStory();scan.on('Reading your photos',`0 of ${use.length} · on your device, nothing is uploaded`);
+  stopStory();scan.on(clips.length?'Reading your photos and videos':'Reading your photos',`0 of ${use.length} · on your device, nothing is uploaded`);
   const P=[];let skipped=0;const jobs=[],ahead=files.some(f=>/hei[cf]|hif$/i.test(f.name+f.type))?HEIC.max:1;
-  const job=i=>{if(i<use.length&&!jobs[i]){jobs[i]=Promise.all([exif(use[i]),decode(use[i])]);jobs[i].catch(()=>{})}return jobs[i]};
+  const job=i=>{if(i<use.length&&!jobs[i]&&!isVid(use[i])){jobs[i]=Promise.all([exif(use[i]),decode(use[i])]);jobs[i].catch(()=>{})}return jobs[i]};
   const c=document.createElement('canvas'),x=c.getContext('2d');
   for(let i=0;i<use.length;i++){const f=use[i];
-    try{const [meta,img]=await(()=>{for(let k=0;k<=ahead;k++)job(i+k);return job(i)})();jobs[i]=1;const iw=img.width,ih=img.height,s=Math.min(1,480/Math.max(iw,ih));
+    try{if(isVid(f)){const r=await readVideo(f);const p={id:i,name:f.name,file:r.still,size:f.size,w:r.W,h:r.H,iw:r.iw,ih:r.ih,t:r.meta.t||f.lastModified||Date.now(),tApprox:!r.meta.t,lat:r.meta.lat,lon:r.meta.lon,...r.a,url:r.url,vid:{file:f,dur:r.dur,at:r.at,live:false}};P.push(p);scan.step((i+1)/use.length,p);$('scanS').textContent=`${i+1} of ${use.length} · on your device, nothing is uploaded`;continue}
+      const [meta,img]=await(()=>{for(let k=0;k<=ahead;k++)job(i+k);return job(i)})();jobs[i]=1;const iw=img.width,ih=img.height,s=Math.min(1,480/Math.max(iw,ih));
       c.width=Math.round(iw*s);c.height=Math.round(ih*s);x.drawImage(img,0,0,c.width,c.height);img.close?.();
       const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:img.orig?.blob||f,size:f.size,w:img.orig?.w||iw,h:img.orig?.h||ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
+      const mf=motion.get(f);if(mf){try{const l=await readLive(mf);if(l.dur<=6){p.vid=l;p.size+=mf.size;if(!meta.t&&l.meta.t){p.t=l.meta.t;p.tApprox=false}if(p.lat==null&&l.meta.lat!=null){p.lat=l.meta.lat;p.lon=l.meta.lon}}else if(use.length<MAX)use.push(mf)}catch(e){still++}}
       P.push(p);scan.step((i+1)/use.length,p)}
-    catch(e){skipped++;jobs[i]=1}
+    catch(e){isVid(f)?noPlay++:skipped++;jobs[i]=1}
     $('scanS').textContent=`${i+1} of ${use.length} · on your device, nothing is uploaded`;
     if(i%3===0)await new Promise(r=>setTimeout(r,0))}
   scan.off();HEIC.end();
-  if(!P.length){toast('None of those photos could be opened.');return}
-  S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};HI.clear();
+  if(!P.length){toast(noPlay?'This browser cannot play those videos. Try Safari, or save them as H.264 MP4.':'None of those files could be opened.');return}
+  stopStory();freeClips(ST.plan);freeVids();S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};HI.clear();
   const d0=new Date(P.reduce((a,p)=>Math.min(a,p.t),Infinity));
   S.trip='My trip, '+d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});$('tripName').value=S.trip;
   post();refreshAll();crewReset();
-  toast(`${P.length} photos sorted${skipped?`, ${skipped} could not be opened`:''}${files.length>MAX?`. The first ${MAX} were used`:''}.`);
+  const lv=P.filter(isLive).length;
+  toast(`${countText(P)} sorted${lv?`, ${lv} of them Live`:''}${skipped?`. ${plural(skipped,'photo')} could not be opened`:''}${files.length>MAX?`. The first ${MAX} were used`:''}${noPlay?`. ${plural(noPlay,'video')} skipped: this browser can't play that format, but Safari may`:''}${still?`. ${plural(still,'Live Photo')} kept as a still`:''}.`);
   go('home');scrollTo(0,0)}
 async function loadSample(){
   stopStory();scan.on('Developing the sample trip','Six days in Portugal, painted for you');
-  S.photos=await makeSample((f,p)=>scan.step(f,p));scan.off();S.removed.clear();S.sample=true;S.board=null;S.journal={};HI.clear();S.trip='Portugal, May 2026';$('tripName').value=S.trip;post();refreshAll();crewReset()}
+  const smp=await makeSample((f,p)=>scan.step(f,p));freeClips(ST.plan);freeVids();S.photos=smp;scan.off();S.removed.clear();S.sample=true;S.board=null;S.journal={};HI.clear();S.trip='Portugal, May 2026';$('tripName').value=S.trip;post();refreshAll();crewReset()}
 
 /* hi-res source for story/lightbox */
 const HI=new Map();
@@ -74,7 +80,7 @@ addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('drop').classList.rem
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('drop').classList.remove('on');
   const items=[...e.dataTransfer.items||[]];const files=[];
-  const walk=async en=>{if(!en)return;if(en.isFile)await new Promise(r=>en.file(f=>{files.push(f);r()},r));else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const b of batch)await walk(b)}while(batch.length)}};
+  const walk=async en=>{if(!en)return;if(en.isFile)await new Promise(r=>en.file(f=>{f._dir=en.fullPath.replace(/[^/]*$/,'');files.push(f);r()},r));else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const b of batch)await walk(b)}while(batch.length)}};
   if(items.length&&items[0].webkitGetAsEntry){for(const it of items)await walk(it.webkitGetAsEntry())}else files.push(...e.dataTransfer.files);
   loadFiles(files)});
 $('tripName').addEventListener('input',e=>{S.trip=e.target.value;storyDirty()});

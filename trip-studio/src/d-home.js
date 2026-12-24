@@ -116,5 +116,5 @@ function homeLoop(now){requestAnimationFrame(homeLoop);if(cur!=='home'||document
     if(Math.abs(ROLL.x-prev)>1e-4){const W=$('track').clientWidth;$('track').style.transform=`translate3d(${-ROLL.x*W}px,0,0)`;$('rollBar').style.width=(ROLL.n>1?ROLL.x/(ROLL.n-1)*100:100)+'%';
       ROLL.imgs.forEach(im=>{const k=[...$('track').children].indexOf(im.closest('.dp'));const o=k-ROLL.x;if(Math.abs(o)<1.3)im.style.translate=`${(o*W*im.dataset.z*1.6).toFixed(1)}px 0`})}}}}
 requestAnimationFrame(homeLoop);
-REFRESH.home=()=>{build3d();$('hN').textContent=live().length;$('k0').textContent=S.sample?'Showing a painted sample trip to Portugal.':'';buildFilms();buildRoll();onScrollHome()};
+REFRESH.home=()=>{build3d();$('hN').textContent=live().length;$('hU').textContent=live().some(isClip)?'moments':'photos';$('k0').textContent=S.sample?'Showing a painted sample trip to Portugal.':'';buildFilms();buildRoll();onScrollHome()};
 ENTER.home=()=>{size3d();ROLL.x=-1;onScrollHome()};

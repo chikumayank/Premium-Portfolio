@@ -30,7 +30,7 @@
     <button class="btn sm" data-crew="open" id="crewBtn"><svg><use href="#i-clean"/></svg><span>AI crew</span></button>
     <button class="btn pri" id="addBtn"><svg><use href="#i-plus"/></svg><span>Add photos</span></button>
   </header>
-  <input type="file" id="fileIn" accept="image/*,.heic,.heif,.hif" multiple hidden>
+  <input type="file" id="fileIn" accept="image/*,video/*,.heic,.heif,.hif,.mov,.mp4,.m4v" multiple hidden>
   <input type="file" id="dirIn" webkitdirectory multiple hidden>
 
   <!-- HOME -->
@@ -42,7 +42,7 @@
       <canvas id="gl" aria-label="Your photos in 3D. Click a photo to open it."></canvas>
       <div class="legend" id="legend"></div>
       <div class="cap" id="caps">
-        <div data-i="0"><h1><span id="hN">184</span> photos.<br>One good story.</h1><p>Drag to spin your trip. Tap a photo to open it. Scroll, and the day goes by.</p><div class="row"><button class="btn pri" data-act="add"><svg><use href="#i-plus"/></svg>Add your photos</button><button class="btn" data-act="dir">Choose a folder</button></div><p class="fine" id="k0"></p></div>
+        <div data-i="0"><h1><span id="hN">184</span> <span id="hU">photos</span>.<br>One good story.</h1><p>Drag to spin your trip. Tap a photo to open it. Scroll, and the day goes by.</p><div class="row"><button class="btn pri" data-act="add"><svg><use href="#i-plus"/></svg>Add your photos</button><button class="btn" data-act="dir">Choose a folder</button></div><p class="fine" id="k0"></p></div>
         <div data-i="1"><h2>By noon, it's sorted.</h2><p>Every photo lands in a column by its colour and light.</p></div>
         <div data-i="2"><h2>Then it finds the order.</h2><p>A spiral through time. Each turn is one day of the trip.</p></div>
         <div data-i="3"><h2>By night, the best rise.</h2><p>Sharp, well lit, no duplicates. The strongest shots grow and come forward.</p></div>
@@ -112,7 +112,7 @@
         <div class="scrub" id="scrub"><b id="head"></b></div><div class="tc"><span id="tNow">0:00</span><span id="tLen">0:30</span></div></div>
       <div class="opts">
         <div class="opt"><h4>Style</h4><div class="styles" id="styles"></div></div>
-        <div class="opt"><h4>Music</h4><div class="chips" id="music"></div><p class="note" id="musicNote"></p><input type="file" id="songIn" accept="audio/*" hidden></div>
+        <div class="opt"><h4>Music</h4><div class="chips" id="music"></div><p class="note" id="musicNote"></p><button class="chip" id="clipS" aria-pressed="true" hidden>Sound from videos</button><input type="file" id="songIn" accept="audio/*" hidden></div>
         <div class="opt"><h4>Length</h4><div class="seg" id="lens" role="group" aria-label="Length"></div></div>
         <div class="opt two"><div class="fld"><label for="sT">Title</label><input id="sT" maxlength="28"></div><div class="fld"><label for="sS">Subtitle</label><input id="sS" maxlength="40"></div></div>
         <div class="exp"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Export video</b><div class="note" style="margin:2px 0 0">1080 × 1920, 30 fps, with music. Recording runs in real time.</div></div><button class="btn pri" id="expBtn"><svg><use href="#i-dl"/></svg>Export</button></div>
@@ -151,8 +151,8 @@
 <aside id="crew" aria-label="AI crew" aria-hidden="true" inert><header><h2>AI crew</h2><button class="btn ic" data-crew="close" aria-label="Close"><svg><use href="#i-x"/></svg></button></header>
 <div class="cbody" id="cBody"><div class="agents" id="agents"></div><div class="autoRow"><button class="btn pri" data-crew="auto" id="autoBtn">Run Autopilot</button><button class="btn" id="stopBtn" hidden>Stop</button></div><p class="fine" id="crewNote"></p><div id="log" role="log" aria-live="polite"></div></div>
 <div class="csug" id="csug"></div><form id="cForm"><label class="sr" for="cIn">Message the crew</label><input id="cIn" autocomplete="off" placeholder="Make a 15 second film of the coast"><button type="button" class="btn ic" id="micBtn" aria-label="Speak" hidden><svg><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="btn pri" id="sendBtn">Send</button></form></aside>
-<div id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="lbimg"><img id="lbI" alt=""><button class="btn ic lbx" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button><button class="btn ic lbp" id="lbP" aria-label="Previous"><svg><use href="#i-l"/></svg></button><button class="btn ic lbn" id="lbN" aria-label="Next"><svg><use href="#i-r"/></svg></button></div><div class="lbinfo" id="lbInfo"></div></div>
-<div id="drop"><div>Drop your trip photos</div></div>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Photo"><div class="lbimg"><img id="lbI" alt=""><video id="lbV" playsinline hidden></video><button class="btn lbl" id="lbL" hidden>Play Live</button><button class="btn ic lbx" id="lbX" aria-label="Close"><svg><use href="#i-x"/></svg></button><button class="btn ic lbp" id="lbP" aria-label="Previous"><svg><use href="#i-l"/></svg></button><button class="btn ic lbn" id="lbN" aria-label="Next"><svg><use href="#i-r"/></svg></button></div><div class="lbinfo" id="lbInfo"></div></div>
+<div id="drop"><div>Drop your trip photos and videos</div></div>
 <div id="scan"><div class="scan"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke="#ffffff14" stroke-width="4" fill="none"/><circle id="scanC" cx="50" cy="50" r="46" stroke="url(#sg)" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"/><defs><linearGradient id="sg"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs></svg><img id="scanI" alt=""></div><h3 class="serif" id="scanT">Reading your photos</h3><p id="scanS">On your device. Nothing is uploaded.</p><div class="buckets" id="buckets"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="three.min.js"></script>
