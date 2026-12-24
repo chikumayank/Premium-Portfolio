@@ -1,9 +1,6 @@
 /* ---------- scan overlay ---------- */
-const scan={on(t,s){$('scan').classList.add('on');$('scanT').textContent=t;$('scanS').textContent=s;
-  $('buckets').innerHTML=MOODS.map(m=>`<div data-m="${m.k}"><b>0</b><span style="color:${m.c}">●</span> ${m.n}</div>`).join('');this.c={};this.set(0)},
- set(f){$('scanC').style.strokeDashoffset=289*(1-f)},
- step(f,p){this.set(f);if(!p)return;$('scanI').src=p.url;$('scanI').style.animation='none';$('scanI').offsetWidth;$('scanI').style.animation='';
-   this.c[p.mood]=(this.c[p.mood]||0)+1;const b=document.querySelector(`#buckets [data-m="${p.mood}"]`);if(b){b.querySelector('b').textContent=this.c[p.mood];b.classList.add('bump');setTimeout(()=>b.classList.remove('bump'),200)}},
+const scan={on(t,s){$('scan').classList.add('on');$('scanT').textContent=t;$('scanS').textContent=s;$('scanN').textContent='0';$('scanI').removeAttribute('src');this.n=0;this.last=0;$('scanC').style.width=0},
+ step(f,p){this.n++;$('scanN').textContent=this.n;$('scanC').style.width=f*100+'%';const now=performance.now();if(p&&now-this.last>260){this.last=now;$('scanI').src=p.url}},
  off(){$('scan').classList.remove('on')}};
 
 /* ---------- real files ---------- */
@@ -57,15 +54,17 @@ async function loadFiles(list){
   toast(`${countText(P)} sorted${lv?`, ${lv} of them Live`:''}${skipped?`. ${plural(skipped,'photo')} could not be opened`:''}${files.length>MAX?`. The first ${MAX} were used`:''}${noPlay?`. ${plural(noPlay,'video')} skipped: this browser can't play that format, but Safari may`:''}${still?`. ${plural(still,'Live Photo')} kept as a still`:''}.`);
   go('home');scrollTo(0,0)}
 async function loadSample(){
-  stopStory();scan.on('Developing the sample trip','Six days in Portugal, painted for you');
-  const smp=await makeSample((f,p)=>scan.step(f,p));freeClips(ST.plan);freeVids();S.photos=smp;scan.off();S.removed.clear();S.sample=true;S.board=null;S.journal={};HI.clear();S.trip='Portugal, May 2026';$('tripName').value=S.trip;post();refreshAll();crewReset()}
+  stopStory();const first=!S.photos.length;if(!first)scan.on('Opening the sample trip','Eight days in Japan');
+  let smp;try{smp=await makeSample((f,p,n,N)=>{if(first)$('hP').textContent=`Loading ${n} of ${N} photos`;else scan.step(f,p)})}catch(e){console.error(e);scan.off();$('hP').textContent='The sample trip did not load. You can still add your own photos.';return}
+  freeClips(ST.plan);freeVids();S.photos=smp;scan.off();S.removed.clear();S.sample=true;S.board=null;S.journal={};HI.clear();S.trip='Japan, April 2026';$('tripName').value=S.trip;post();refreshAll();crewReset()}
+/* the sharpest picture we have, as an address for an <img> */
+const full=p=>p.src||(p.file?p._u||(p._u=URL.createObjectURL(p.file)):p.url);
 
 /* hi-res source for story/lightbox */
 const HI=new Map();
 async function hi(p,long=1440){const k=p.id+':'+long;if(HI.has(k))return HI.get(k);let c;
   const f=p.file||(p.src&&await fetch(p.src).then(r=>r.ok?r.blob():null).catch(()=>null));
   if(f){try{const img=await decode(f);const s=Math.min(1,long/Math.max(img.width,img.height));c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close?.()}catch(e){}}
-  else if(p.kind)c=paintTo(p,long);
   if(!c){c=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=p.url})}
   if(HI.size>80)HI.delete(HI.keys().next().value);HI.set(k,c);return c}
 
@@ -87,14 +86,17 @@ addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('drop').classList
 $('tripName').addEventListener('input',e=>{S.trip=e.target.value;storyDirty()});
 
 /* ---------- nav ---------- */
-const VIEWS=[['home','Home','i-home'],['library','Library','i-lib'],['clean','Clean up','i-clean'],['map','Route','i-map'],['ask','Search','i-ask'],['story','Story','i-story'],['wrapped','Wrapped','i-wrap'],['split','Expenses','i-split']];
+const VIEWS=[['home','Trip'],['library','Photos'],['map','Map'],['story','Film'],['ask','Search'],['clean','Clean up'],['wrapped','Recap'],['split','Expenses']];
 let cur='home';
-function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.map(([k,t,i])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}"><svg><use href="#${i}"/></svg>${t}${k==='clean'&&n?`<span class="badge">${n}</span>`:''}</button>`).join('')}
+function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.slice(0,4).map(([k,t])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}">${t}</button>`).join('');$('cnt').textContent=n||''}
 function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';const prev=cur;cur=v;
-  const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();if(prev!==v)scrollTo(0,0);document.querySelector('.bar').style.background='';if(v!=='home')document.body.classList.remove('night','athome');ENTER[v]?.()};
+  const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();document.body.classList.toggle('solid',v!=='home'&&v!=='map');if(prev!==v)scrollTo(0,0);ENTER[v]?.()};
   if(prev!==v&&v!=='story')stopStory();
-  if(document.startViewTransition&&!reduce&&prev!==v)document.startViewTransition(swap);else swap();
+  if(document.startViewTransition&&!reduce&&prev!==v)document.startViewTransition(swap).ready.catch(()=>{});else swap();
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}
+const moreMenu=on=>{$('more').hidden=!on;$('moreBtn').ariaExpanded=on};
+$('moreBtn').onclick=e=>{e.stopPropagation();moreMenu($('more').hidden)};document.addEventListener('click',()=>moreMenu(false));addEventListener('keydown',e=>{if(e.key==='Escape')moreMenu(false);
+  if((e.key==='/'||((e.metaKey||e.ctrlKey)&&e.key==='k'))&&!e.target.closest('input,select,dialog')&&!$('lb').classList.contains('on')){e.preventDefault();go('ask')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 const ENTER={};

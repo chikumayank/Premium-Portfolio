@@ -47,16 +47,16 @@ Do not identify people. Reply with only a JSON array.`,{images:blobs,signal:sig}
   let n=0;(Array.isArray(res)?res:[]).forEach(r=>{const p=pById(Number(r?.id));if(!p||!P.includes(p))return;p.cap=str(r.caption,40);p.word=str(r.word,14);p.tags=(Array.isArray(r.tags)?r.tags:[]).slice(0,6).map(t=>str(t,24).toLowerCase()).filter(Boolean);const q=Number(r.rating);if(q>0){p.score0=p.score0??p.score;p.score=p.score0*.4+clamp(q,1,10)/10*.6}n++});
   if(!n)throw{code:'invalid_json'};S.ver++;['home','library'].forEach(k=>REFRESH[k]());return`Captioned ${n} photos`},
  async scout(sig){
-  const todo=S.places.map((p,i)=>({i,p})).filter(x=>/^Stop \d+$/.test(x.p.name));
+  const todo=S.places.map((p,i)=>({i,p})).filter(x=>x.p.auto);
   if(!S.places.length)return'No GPS in these photos';if(!todo.length)return'Every place already has a name';
   setA('scout','run',`Naming ${todo.length} places`);
   const res=await CR.s.json(`Name each GPS point the way a traveller would: neighbourhood or landmark, then city, at most 28 characters. If you are unsure of the neighbourhood give only the city or region. Reply with only a JSON array of {"i": number, "name": string}.\n\n${todo.map(x=>`${x.i}: ${x.p.lat.toFixed(4)}, ${x.p.lon.toFixed(4)}`).join('\n')}`,{signal:sig});
-  let n=0;(Array.isArray(res)?res:[]).forEach(r=>{const t=todo.find(x=>x.i===Number(r?.i)),nm=str(r?.name,32);if(t&&nm){t.p.name=nm;n++}});REFRESH.home();REFRESH.library();return`Named ${n} places. Check them on the Route page`},
+  let n=0;(Array.isArray(res)?res:[]).forEach(r=>{const t=todo.find(x=>x.i===Number(r?.i)),nm=str(r?.name,32);if(t&&nm){t.p.name=nm;t.p.auto=false;n++}});REFRESH.home();REFRESH.library();return`Named ${n} places. Check them on the Map page`},
  async writer(sig){
   setA('writer','run',`Writing ${S.days.length} days`);
   const P=spread(Math.min(90,S.days.length*9));
   const res=await CR.s.json(`Write a travel journal for this trip, "${str(S.trip,60)}", one entry per day, using only the photo log below. First person plural, warm, concrete, a little dry humour. Do not invent people, meals, prices or events that the log does not show. Each entry: a title of 2 to 5 words and 35 to 55 words of text. Reply with only a JSON array of {"day": number, "title": string, "text": string}.\n\nPhoto log (id | time | place | what | score | tags):\n${P.map(line).join('\n')}`,{signal:sig});
-  let n=0;(Array.isArray(res)?res:[]).forEach(r=>{const d=Number(r?.day)-1;if(S.days[d]&&r.text){S.journal[d]={title:str(r.title,40),text:str(r.text,600)};n++}});if(!n)throw{code:'invalid_json'};buildRoll();return`Wrote ${n} journal entries. They are on Home`},
+  let n=0;(Array.isArray(res)?res:[]).forEach(r=>{const d=Number(r?.day)-1;if(S.days[d]&&r.text){S.journal[d]={title:str(r.title,40),text:str(r.text,600)};n++}});if(!n)throw{code:'invalid_json'};buildRoll();return`Wrote ${n} journal entries. They are on the Trip page`},
  async director(sig){
   setA('director','run','Choosing shots and music');
   const r=await CR.s.json(`You are directing a 30 second vertical film of the trip "${str(S.trip,60)}". Choose 9 to 18 photos from the log and put them in an order that tells a story: a strong opening, changes of pace, an ending that lands. Mostly keep time order. Items marked video or Live Photo move on screen, so use some when there are any. Choose a style: "cinematic" (slow, warm), "postcard" (framed prints) or "punchy" (fast cuts). Choose music: "calm", "upbeat" or "epic". Reply with only JSON: {"ids": number[], "style": string, "music": string, "title": up to 22 characters, "subtitle": up to 34 characters, "why": one sentence to the user about your choices}.\n\nPhoto log (id | time | place | what | score | tags):\n${spread(80).map(line).join('\n')}`,{signal:sig});
@@ -99,7 +99,7 @@ async function chat(q){log('me',q);await guard(async sig=>{const turn=[...CR.tur
     const r=await CR.s([{role:'user',content:brief()},...turn],o);b.classList.remove('wait');b.textContent=r.text;$('log').append(b);CR.turns=[...turn,{role:'assistant',content:r.text}]}
   catch(e){b.classList.remove('wait');b.textContent=e?.code==='cancelled'?(e.text||'Stopped.'):(e?.text?e.text+' ':'')+errOf(e);if(!e?.code)console.error(e)}
   $('cBody').scrollTop=1e6})}
-$('csug').innerHTML=['Show me the best sunsets','Make a fast 15 second film of Porto','Hide the blurry photos','Alex paid 40 for taxis'].map(t=>`<button class="chip" type="button">${t}</button>`).join('');
+$('csug').innerHTML=['Show me the best sunsets','Make a fast 15 second film of Kyoto','Hide the blurry photos','Alex paid 40 for taxis'].map(t=>`<button class="chip" type="button">${t}</button>`).join('');
 $('csug').onclick=e=>{const b=e.target.closest('button');if(b&&!CR.busy)chat(b.textContent)};
 $('cForm').onsubmit=e=>{e.preventDefault();const q=$('cIn').value.trim();if(!q||CR.busy)return;$('cIn').value='';chat(q)};
 $('stopBtn').onclick=()=>CR.busy?.abort();

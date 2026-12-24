@@ -14,12 +14,12 @@ async function save(filename,blob,noteEl){
   catch(e){say(e?.code==='declined'?'Save cancelled.':e?.code==='rate_limited'?'Another save is still open. Try again in a moment.':'Could not save the file.');return false}}
 
 const MOODS=[
- {k:'sea',n:'Sea & sky',c:'#3aa7ff'},{k:'green',n:'Greenery',c:'#3ccf7a'},{k:'gold',n:'Golden hour',c:'#ff9a3c'},
+ {k:'sea',n:'Sea & sky',c:'#3aa7ff'},{k:'green',n:'Greenery',c:'#3ccf7a'},{k:'gold',n:'Warm light',c:'#ff9a3c'},
  {k:'night',n:'After dark',c:'#8b7cff'},{k:'stone',n:'Streets & stone',c:'#c2ad94'},{k:'vivid',n:'Colour pop',c:'#ff4f8b'},{k:'soft',n:'Soft light',c:'#f4c9d8'}];
 const MI=Object.fromEntries(MOODS.map((m,i)=>[m.k,i]));
 const DAYC=['#ff6a3d','#ffb547','#3ccf7a','#3aa7ff','#8b7cff','#ff4f8b','#2fd3c4','#f4c9d8','#c2ad94','#ffd23f'];
 
-const S={photos:[],removed:new Set(),sample:true,places:[],days:[],trip:'Portugal, May 2026',ver:0,board:null,journal:{}};
+const S={photos:[],removed:new Set(),sample:true,places:[],days:[],trip:'Japan, April 2026',ver:0,board:null,journal:{}};
 const live=()=>S.photos.filter(p=>!S.removed.has(p.id));
 
 /* ---------- EXIF ---------- */
@@ -102,7 +102,7 @@ function post(){
     const expo=1-Math.abs(p.L-.5)*2;p.score=.5*p.sharp+.2*clamp(p.con*4,0,1)+.18*clamp(p.Sat*1.8,0,1)+.12*expo-(p.blurry?.5:0);p.dupOf=null});
   // duplicates: near hashes taken within 15 minutes
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(P[j].t-P[i].t>15*60e3)break;
-    if(!isClip(P[i])&&!isClip(P[j])&&ham(P[i],P[j])<=7){const a=P[i].dupOf!=null?P.find(x=>x.id===P[i].dupOf):P[i],b=P[j];const keep=a.score>=b.score?a:b,lose=keep===a?b:a;
+    if(!isClip(P[i])&&!isClip(P[j])&&ham(P[i],P[j])<=(P[j].t-P[i].t<6e4?12:7)){const a=P[i].dupOf!=null?P.find(x=>x.id===P[i].dupOf):P[i],b=P[j];const keep=a.score>=b.score?a:b,lose=keep===a?b:a;
       if(lose.dupOf==null&&lose!==keep){lose.dupOf=keep.id;P.forEach(x=>{if(x.dupOf===lose.id)x.dupOf=keep.id})}}}
   P.forEach(p=>{if(p.dupOf!=null)p.score-=.4});
   // days
@@ -113,13 +113,13 @@ function post(){
   const pl=[];
   P.forEach(p=>{if(p.lat==null){p.place=-1;return}
     let best=-1,bd=4;pl.forEach((c,i)=>{const d=km(c,p);if(d<bd){bd=d;best=i}});
-    if(best<0){pl.push({lat:p.lat,lon:p.lon,n:0,ids:[],name:p.pname||'Stop '+(pl.length+1),t:p.t});best=pl.length-1}
+    if(best<0){pl.push({lat:p.lat,lon:p.lon,n:0,ids:[],name:p.pname||'Stop '+(pl.length+1),auto:!p.pname,t:p.t});best=pl.length-1}
     const c=pl[best];c.lat=(c.lat*c.n+p.lat)/(c.n+1);c.lon=(c.lon*c.n+p.lon)/(c.n+1);c.n++;c.ids.push(p.id);p.place=best});
-  S.places=pl;
+  S.places=pl;nameStops();
   S.days=keys.map((k,i)=>{const ps=P.filter(p=>p.day===i);const pc={};ps.forEach(p=>{if(p.place>=0)pc[p.place]=(pc[p.place]||0)+1});
     const top=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];return{i,t:ps[0].t,n:ps.length,place:top?+top[0]:-1}});
   S.ver++;
-  const L=live();$('tripMeta').textContent=`${countText(L)} · ${S.days.length} day${S.days.length===1?'':'s'}${S.places.length?' · '+S.places.length+' place'+(S.places.length===1?'':'s'):''}${S.sample?' · sample':''}`;
+  const L=live();$('tripMeta').textContent=`${countText(L)} · ${S.days.length} day${S.days.length===1?'':'s'}${S.sample?' · sample':''}`;
   $('sampleBtn').hidden=S.sample;
   renderNav();
 }

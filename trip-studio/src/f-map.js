@@ -1,79 +1,62 @@
-/* ---------- MAP ---------- */
-const MP={vb:null,base:null,route:[],sel:-1,anim:0};
-const merc=(lat,lon)=>[lon,-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI];
-function renderMap(replay){MP.fitted=0;
-  const svg=$('map'),L=live(),geo=L.filter(p=>p.lat!=null);const W=svg.clientWidth||1000,H=svg.clientHeight||600;
-  $('mapLeg').innerHTML='';
-  if(!geo.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="#101a2c" font-size="18" font-family="Inter">None of these photos have a location.</text><text x="50%" y="56%" text-anchor="middle" fill="#6e6c7c" font-size="14" font-family="Inter">Turn on location for your camera app, and the route draws itself next time.</text>`;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-    $('mapLede').textContent='No GPS data in this set of photos.';return}
-  // order of visits
-  const seq=[];geo.slice().sort((a,b)=>a.t-b.t).forEach(p=>{if(seq[seq.length-1]!==p.place)seq.push(p.place)});
-  const used=[...new Set(seq)];
-  let kmT=0;for(let i=1;i<seq.length;i++)kmT+=km(S.places[seq[i-1]],S.places[seq[i]]);
-  const noGeo=L.length-geo.length;
-  $('mapLede').textContent=`${used.length} place${used.length===1?'':'s'} · about ${Math.round(kmT).toLocaleString()} km between them${noGeo?` · ${noGeo} photos without location`:''}. Drag to pan, scroll or pinch to zoom, tap a place to open it.`;
-  const pts=geo.map(p=>merc(p.lat,p.lon));let x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
-  let sw=Math.max(x1-x0,.02),sh=Math.max(y1-y0,.02);const cx=(x0+x1)/2,cy=(y0+y1)/2;
-  const ar=W/H;if(sw/sh<ar)sw=sh*ar;else sh=sw/ar;sw*=1.6;sh*=1.6;
-  if(!MP.base||replay!=='keep'){MP.base={x:cx-sw/2,y:cy-sh/2,w:sw,h:sh};MP.vb={...MP.base}}
-  MP.geo=geo;MP.seq=seq;MP.used=used;
-  drawMap(replay!=='keep')}
-function drawMap(animate){
-  const svg=$('map'),vb=MP.vb,u=vb.w/(svg.clientWidth||1000);svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-  // graticule
-  const step=Math.pow(10,Math.floor(Math.log10(vb.w/4)));let g='';
-  for(let x=Math.floor(vb.x/step)*step;x<vb.x+vb.w;x+=step)g+=`<line x1="${x}" y1="${vb.y}" x2="${x}" y2="${vb.y+vb.h}"/>`;
-  for(let y=Math.floor(vb.y/step)*step;y<vb.y+vb.h;y+=step)g+=`<line x1="${vb.x}" y1="${y}" x2="${vb.x+vb.w}" y2="${y}"/>`;
-  const P=MP.used.map(i=>{const pl=S.places[i];return{i,pl,xy:merc(pl.lat,pl.lon)}});const byI=Object.fromEntries(P.map(p=>[p.i,p]));
-  P.forEach(p=>p.o=p.xy.slice());const minD=96*u*((svg.clientWidth||1000)<600?.72:1);for(let it=0;it<80;it++)for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a].xy,B=P[b].xy;let dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy);if(d<minD){if(d<1e-9){dx=u;dy=0;d=u}const m=(minD-d)/2/d;A[0]-=dx*m;A[1]-=dy*m;B[0]+=dx*m;B[1]+=dy*m}}
-  if(animate&&!MP.fitted){MP.fitted=1;const xs=P.map(p=>p.xy[0]),ys=P.map(p=>p.xy[1]);const m=60*u;const bx0=Math.min(...xs)-m,bx1=Math.max(...xs)+m,by0=Math.min(...ys)-m,by1=Math.max(...ys)+m*1.4;
-   if(bx0<vb.x||bx1>vb.x+vb.w||by0<vb.y||by1>vb.y+vb.h){let w=Math.max(bx1-bx0,vb.w),h=Math.max(by1-by0,vb.h);const ar=vb.w/vb.h;if(w/h<ar)w=h*ar;else h=w/ar;const cx=(bx0+bx1)/2,cy=(by0+by1)/2;MP.base=MP.vb={x:cx-w/2,y:cy-h/2,w,h};MP.base={...MP.vb};return drawMap(true)}}
-  const leaders=P.map(p=>Math.hypot(p.xy[0]-p.o[0],p.xy[1]-p.o[1])>4*u?`<line x1="${p.o[0]}" y1="${p.o[1]}" x2="${p.xy[0]}" y2="${p.xy[1]}" stroke="#101a2c55" stroke-width="${1.2*u}"/><circle cx="${p.o[0]}" cy="${p.o[1]}" r="${3.5*u}" fill="#fff"/>`:'').join('');
-  let d='';MP.seq.forEach((pi,k)=>{const [x,y]=byI[pi].o;if(!k){d+=`M${x} ${y}`;return}const [px,py]=byI[MP.seq[k-1]].o;const mx=(px+x)/2,my=(py+y)/2,dx=x-px,dy=y-py;d+=` Q${mx-dy*.25} ${my+dx*.25} ${x} ${y}`});
-  const dots=MP.geo.map(p=>{const [x,y]=merc(p.lat,p.lon);return`<circle cx="${x}" cy="${y}" r="${2.2*u}" fill="${MOODS[MI[p.mood]].c}" opacity=".55"/>`}).join('');
-  const firstDay=i=>{const ps=MP.geo.filter(p=>p.place===i);return Math.min(...ps.map(p=>p.day))};
-  const pins=P.map(({i,pl,xy},k)=>{const ps=MP.geo.filter(p=>p.place===i).sort((a,b)=>b.score-a.score);const top=ps[0];const r=(22+Math.min(16,Math.sqrt(ps.length)*2.5))*u;const col=DAYC[firstDay(i)%10];
-    return`<g class="pin" data-pl="${i}" transform="translate(${xy[0]} ${xy[1]})" style="--d:${k}" tabindex="0" role="button" aria-label="${esc(pl.name)}, ${ps.length} photos"><g class="pg"><circle r="${r+4*u}" fill="${col}"/><clipPath id="cp${i}"><circle r="${r}"/></clipPath><image href="${top.url}" x="${-r}" y="${-r}" width="${r*2}" height="${r*2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp${i})"/>
-      <g transform="translate(${r*.75} ${-r*.75})"><circle r="${11*u}" fill="#fff" stroke="${col}" stroke-width="${2*u}"/><text text-anchor="middle" dy="${4*u}" font-size="${11*u}" font-weight="800" fill="#101a2c" font-family="Inter">${ps.length}</text></g>
-      <text y="${r+22*u}" text-anchor="middle" font-size="${14*u}" font-weight="700" fill="#101a2c" font-family="Rethink Sans,Inter" paint-order="stroke" stroke="#dff0ff" stroke-width="${4*u}">${esc(pl.name)}</text></g></g>`}).join('');
-  svg.innerHTML=`<defs><filter id="glow"><feGaussianBlur stdDeviation="${4*u}"/></filter><linearGradient id="rg"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs>
-   <g stroke="#0a3a6618" stroke-width="${u}">${g}</g>${dots}
-   <path d="${d}" fill="none" stroke="#ff6a3d" stroke-width="${8*u}" filter="url(#glow)" opacity=".5" class="rt"/>
-   <path d="${d}" fill="none" stroke="url(#rg)" stroke-width="${3.2*u}" stroke-linecap="round" class="rt" id="rtp"/>
-   <path d="${d}" fill="none" stroke="#0b0b10" stroke-width="${1.2*u}" stroke-dasharray="${6*u} ${8*u}" opacity=".7"/>
-   ${leaders}<circle id="trv" r="${7*u}" fill="#fff" opacity="0"/>${pins}`;
-  $('mapLeg').innerHTML=[...new Set(MP.used.map(firstDay))].sort((a,b)=>a-b).map(dd=>`<span><i style="background:${DAYC[dd%10]}"></i>Day ${dd+1}</span>`).join('');
-  if(animate&&!reduce){const rt=svg.querySelectorAll('.rt'),len=$('rtp').getTotalLength();rt.forEach(r=>{r.style.strokeDasharray=len;r.style.strokeDashoffset=len});
-    const pinsEl=[...svg.querySelectorAll('.pin .pg')];pinsEl.forEach(p=>{p.style.transform='scale(0)';p.style.transformOrigin='center';p.style.transformBox='fill-box'});
-    const T=Math.min(6000,1400+MP.seq.length*500),t0=performance.now(),trv=$('trv');cancelAnimationFrame(MP.anim);
-    const tick=now=>{const f=clamp((now-t0)/T,0,1),e=1-Math.pow(1-f,2);rt.forEach(r=>r.style.strokeDashoffset=len*(1-e));
-      if(len>0){const pt=$('rtp').getPointAtLength(len*e);trv.setAttribute('cx',pt.x);trv.setAttribute('cy',pt.y);trv.setAttribute('opacity',f<1?1:0)}
-      P.forEach((p,k)=>{const at=MP.seq.indexOf(p.i)/Math.max(1,MP.seq.length-1);const el=pinsEl[k];if(e>=at-.02&&!el._in){el._in=1;el.animate([{transform:'scale(0)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:600,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'forwards'})}});
-      if(f<1)MP.anim=requestAnimationFrame(tick)};MP.anim=requestAnimationFrame(tick)}}
-(function bindMap(){const svg=$('map');const ptrs=new Map();let last=null;
-  const toV=(cx,cy)=>{const r=svg.getBoundingClientRect(),vb=MP.vb;return[vb.x+(cx-r.left)/r.width*vb.w,vb.y+(cy-r.top)/r.height*vb.h]};
-  const zoom=(k,cx,cy)=>{if(!MP.vb)return;const vb=MP.vb,[x,y]=toV(cx,cy);const nw=clamp(vb.w*k,MP.base.w/60,MP.base.w*3);const f=nw/vb.w;MP.vb={x:x-(x-vb.x)*f,y:y-(y-vb.y)*f,w:nw,h:vb.h*f};drawMap(false)};
-  svg.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
-  svg.addEventListener('pointerdown',e=>{if(e.target.closest('.pin'))return;svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);last=null});
-  svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!MP.vb)return;const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-    if(ptrs.size===2){const [a,b]=[...ptrs.values()];const dd=Math.hypot(a[0]-b[0],a[1]-b[1]);if(last)zoom(last/dd,(a[0]+b[0])/2,(a[1]+b[1])/2);last=dd;return}
-    const r=svg.getBoundingClientRect();MP.vb.x-=(e.clientX-prev[0])/r.width*MP.vb.w;MP.vb.y-=(e.clientY-prev[1])/r.height*MP.vb.h;svg.setAttribute('viewBox',`${MP.vb.x} ${MP.vb.y} ${MP.vb.w} ${MP.vb.h}`)});
-  const up=e=>{ptrs.delete(e.pointerId);last=null};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-  const pick=e=>{const g=e.target.closest('.pin');if(g)openPlace(+g.dataset.pl)};svg.addEventListener('click',pick);svg.addEventListener('keydown',e=>{if(e.key==='Enter')pick(e)});
-  const r=svg.getBoundingClientRect.bind(svg);$('zin').onclick=()=>{const b=r();zoom(.6,b.left+b.width/2,b.top+b.height/2)};$('zout').onclick=()=>{const b=r();zoom(1.6,b.left+b.width/2,b.top+b.height/2)};
-  $('replay').onclick=()=>{MP.vb={...MP.base};drawMap(true)};
-})();
-function openPlace(i){const pl=S.places[i];const ps=live().filter(p=>p.place===i).sort((a,b)=>a.t-b.t);MP.sel=i;
-  $('dwT').textContent=pl.name;$('dwT').contentEditable='true';$('dwT').spellcheck=false;$('dwT').title='Click to rename';
-  const days=[...new Set(ps.map(p=>p.day))].map(d=>'Day '+(d+1)).join(', ');$('dwS').textContent=`${ps.length} photos · ${days}`;
-  $('dwStrip').innerHTML=ps.map(p=>`<img src="${p.url}" data-id="${p.id}" alt="Photo at ${esc(pl.name)}" loading="lazy">`).join('');$('drawer').classList.add('on');MP.ids=ps.map(p=>p.id)}
-$('dwT').addEventListener('input',()=>{if(MP.sel>=0){S.places[MP.sel].name=$('dwT').textContent.trim().slice(0,40)||'Unnamed';clearTimeout(MP.rn);MP.rn=setTimeout(()=>{drawMap(false);REFRESH.home();storyDirty()},600)}});
-$('dwT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
-$('dwX').onclick=()=>$('drawer').classList.remove('on');
-$('dwStrip').onclick=e=>{const im=e.target.closest('[data-id]');if(im)openLB(+im.dataset.id,MP.ids)};
-REFRESH.map=()=>{MP.base=null;$('drawer').classList.remove('on');if(cur==='map')renderMap()};
-ENTER.map=()=>requestAnimationFrame(()=>renderMap(MP.base?'keep':undefined));
-addEventListener('resize',()=>{if(cur==='map'){MP.base=null;renderMap('keep')}});
+/* ---------- MAP: Natural Earth coastlines, cities and lakes, drawn here ---------- */
+const MP={c:{x:138,y:-38,s:40},stops:[],seq:[],vis:[],f:1,open:-1,raf:0};
+const merc=(lat,lon)=>[lon,-Math.log(Math.tan(Math.PI/4+clamp(lat,-84,84)*Math.PI/360))*180/Math.PI];
+let GEO=null,geoP=null;
+function unpack(s){const o=[];let i=0,x=0,y=0;const next=()=>{let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){x+=next();y+=next();o.push(merc(y/500,x/500))}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [a,b] of o){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b}return{o,b:[x0,y0,x1,y1],p:null}}
+const shapePath=s=>{if(!s.p){s.p=new Path2D();s.o.forEach(([x,y],i)=>i?s.p.lineTo(x,y):s.p.moveTo(x,y));s.o=null}return s.p};
+const loadGeo=()=>geoP||(geoP=fetch('geo/world.json').then(r=>r.json()).then(g=>{for(const k of ['land','lake','urban','river','line'])g[k]=g[k].map(unpack);g.place=g.place.map(([n,lon,lat,pop,c])=>({n,lat,lon,pop,c:g.country[c],m:merc(lat,lon)}));return GEO=g}).catch(e=>{geoP=null;throw e}));
+/* real names for stops, from the nearest town on the map */
+async function nameStops(){const pl=S.places;if(!pl.some(p=>p.auto))return;try{await loadGeo()}catch(e){return}if(S.places!==pl)return;let n=0;const used={};
+  pl.forEach(p=>{if(!p.auto||!/^Stop \d+$/.test(p.name))return;let b=null,bd=70;for(const q of GEO.place){if(Math.abs(q.lat-p.lat)>1)continue;const d=km(p,q)-Math.min(8,q.pop/800);if(d<bd){bd=d;b=q}}if(!b)return;const nm=(bd<14?'':'Near ')+b.n;used[nm]=(used[nm]||0)+1;p.name=used[nm]>1?`${nm} (${used[nm]})`:nm;n++});
+  if(n)refreshAll()}
+function mapSize(){const c=$('mapC'),d=Math.min(2,devicePixelRatio);MP.W=c.clientWidth;MP.H=c.clientHeight;if(c.width!==Math.round(MP.W*d)||c.height!==Math.round(MP.H*d)){c.width=Math.round(MP.W*d);c.height=Math.round(MP.H*d)}MP.d=d}
+const toS=([x,y])=>[MP.W/2+(x-MP.c.x)*MP.c.s,MP.H/2+(y-MP.c.y)*MP.c.s];
+const later=()=>{if(!MP.raf)MP.raf=requestAnimationFrame(()=>{MP.raf=0;drawMap()})};
+function drawMap(){if(cur!=='map')return;mapSize();const {W,H,d,c}=MP,x=$('mapC').getContext('2d');x.setTransform(d,0,0,d,0,0);x.fillStyle='#07090b';x.fillRect(0,0,W,H);
+  if(GEO){const x0=c.x-W/2/c.s,x1=c.x+W/2/c.s,y0=c.y-H/2/c.s,y1=c.y+H/2/c.s;x.setTransform(d*c.s,0,0,d*c.s,d*(W/2-c.x*c.s),d*(H/2-c.y*c.s));
+    const each=(k,min,f)=>{for(const s of GEO[k]){const b=s.b;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1||Math.max(b[2]-b[0],b[3]-b[1])*c.s<min)continue;f(shapePath(s))}};x.lineJoin='round';
+    x.fillStyle='#1b1d20';x.strokeStyle='#4b5057';x.lineWidth=1/c.s;each('land',1.2,p=>{x.fill(p);x.stroke(p)});
+    if(c.s>60){x.fillStyle='#2d3035';each('urban',2,p=>x.fill(p))}
+    x.fillStyle='#07090b';each('lake',2,p=>x.fill(p));if(c.s>28){x.strokeStyle='#0b0e11';x.lineWidth=1.4/c.s;each('river',6,p=>x.stroke(p))}
+    x.strokeStyle='#5a5f67';x.lineWidth=.8/c.s;x.setLineDash([3/c.s,3/c.s]);each('line',4,p=>x.stroke(p));x.setLineDash([])}
+  x.setTransform(d,0,0,d,0,0);
+  // the route
+  const R=MP.seq.map(i=>toS(MP.stops[i].m)),pts=[];R.forEach((b,i)=>{if(!i){pts.push(b);return}const a=R[i-1],mx=(a[0]+b[0])/2-(b[1]-a[1])*.16,my=(a[1]+b[1])/2+(b[0]-a[0])*.16;for(let k=1;k<=24;k++){const t=k/24,u=1-t;pts.push([u*u*a[0]+2*u*t*mx+t*t*b[0],u*u*a[1]+2*u*t*my+t*t*b[1]])}});
+  const n=(pts.length-1)*MP.f,m=Math.floor(n);if(pts.length>1){x.beginPath();pts.slice(0,m+1).forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));let h=pts[m];if(m<pts.length-1){const q=pts[m+1],f=n-m;h=[h[0]+(q[0]-h[0])*f,h[1]+(q[1]-h[1])*f];x.lineTo(...h)}x.strokeStyle='#fff';x.lineWidth=2;x.lineCap='round';x.stroke();if(MP.f<1){x.fillStyle='#fff';x.beginPath();x.arc(h[0],h[1],6,0,7);x.fill();x.fillStyle='#ffffff2b';x.beginPath();x.arc(h[0],h[1],15,0,7);x.fill()}}
+  // photo pins: stops closer than a thumb's width share one
+  const G2=[];MP.stops.forEach((s,i)=>{const at=MP.seq.indexOf(i);if(at>0&&at*24>n+.5)return;const [px,py]=toS(s.m),g=G2.find(g=>Math.hypot(g.x-px,g.y-py)<66);if(g)g.i.push(i);else G2.push({x:px,y:py,i:[i]})});
+  const box=$('pins'),seen=new Set();MP.vis=G2;G2.forEach(g=>{const key=g.i.join('_'),ps=g.i.map(i=>MP.stops[i]);seen.add(key);let e=box.querySelector(`[data-k="${key}"]`);
+    if(!e){e=document.createElement('button');e.className='pin'+(MP.f<1&&!reduce?' in':'');e.dataset.k=key;const top=ps.map(s=>s.top).sort((a,b)=>b.score-a.score)[0];e.setAttribute('aria-label',ps.map(s=>s.name).join(', '));e.innerHTML=`<span><img src="${top.url}" alt=""><b>${ps.reduce((a,s)=>a+s.n,0)}</b></span>`;box.append(e)}
+    e.classList.toggle('on',g.i.includes(MP.open));e.style.transform=`translate3d(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px,0)`;e.style.zIndex=Math.round(g.y)+1000});
+  [...box.children].forEach(e=>{if(!seen.has(e.dataset.k))e.remove()});
+  // town names, biggest first, never on top of a pin or each other
+  if(GEO){const B=G2.map(g=>[g.x-42,g.y-82,g.x+42,g.y+8]);let k=0;x.textAlign='left';x.textBaseline='middle';for(const q of GEO.place){if(k>42)break;const [px,py]=toS(q.m);if(px<8||px>W-20||py<70||py>H-20)continue;const big=q.pop>3000,sz=big?15:13;x.font=`${big?500:400} ${sz}px Geist,Inter,sans-serif`;const w=x.measureText(q.n).width,b=[px-6,py-11,px+w+14,py+11];if(B.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]))continue;B.push(b);k++;x.fillStyle='#8d9299';x.beginPath();x.arc(px,py,big?2.5:1.8,0,7);x.fill();x.lineWidth=3;x.strokeStyle='#101214';x.strokeText(q.n,px+8,py);x.fillStyle=big?'#d7dadf':'#a0a5ad';x.fillText(q.n,px+8,py)}}}
+const camFor=(idx,zoom)=>{const m=idx.map(i=>MP.stops[i].m),xs=m.map(p=>p[0]),ys=m.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),small=MP.W<700,pw=small?60:180,pt=small?210:230,pb=small?210:150;
+  const s=clamp(Math.min((MP.W-pw*2)/Math.max(x1-x0,1e-6),(MP.H-pt-pb)/Math.max(y1-y0,1e-6)),8,zoom||900);return{x:(x0+x1)/2,y:(y0+y1)/2+(pb-pt)/2/s,s}};
+let fly=0;function flyTo(to,T=1400){cancelAnimationFrame(fly);if(reduce){MP.c=to;later();return}const a={...MP.c},t0=performance.now(),dist=Math.hypot((to.x-a.x)*a.s,(to.y-a.y)*a.s)/MP.W,dip=Math.min(1.2,Math.log2(1+dist)*.5);
+  const step=now=>{const f=clamp((now-t0)/T,0,1),e=E.io(f),s=Math.exp(Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e-Math.sin(f*Math.PI)*dip);const k=Math.abs(to.s-a.s)<1e-6?e:(1/a.s-1/Math.exp(Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e))/(1/a.s-1/to.s);MP.c={x:a.x+(to.x-a.x)*k,y:a.y+(to.y-a.y)*k,s};drawMap();if(f<1&&cur==='map')fly=requestAnimationFrame(step)};fly=requestAnimationFrame(step)}
+let runA=0;function playRoute(){cancelAnimationFrame(runA);closeStop();MP.c=camFor(MP.stops.map((_,i)=>i));if(reduce||MP.seq.length<2){MP.f=1;drawMap();return}$('pins').innerHTML='';const T=clamp(MP.seq.length*650,2200,9000),t0=performance.now();const step=now=>{MP.f=clamp((now-t0)/T,0,1);drawMap();if(MP.f<1&&cur==='map')runA=requestAnimationFrame(step);else{MP.f=1;drawMap()}};runA=requestAnimationFrame(step)}
+function renderMap(){const L=live(),geo=L.filter(p=>p.lat!=null).sort((a,b)=>a.t-b.t);MP.stops=S.places.map((p,i)=>{const ps=geo.filter(q=>q.place===i);return ps.length?{name:p.name,m:merc(p.lat,p.lon),n:ps.length,top:[...ps].sort((a,b)=>b.score-a.score)[0],day:Math.min(...ps.map(q=>q.day)),i}:null}).filter(Boolean);
+  const at=Object.fromEntries(MP.stops.map((s,k)=>[s.i,k]));MP.seq=[];geo.forEach(p=>{const k=at[p.place];if(MP.seq[MP.seq.length-1]!==k)MP.seq.push(k)});MP.f=1;MP.open=-1;$('drawer').classList.remove('on');$('pins').innerHTML='';
+  const no=L.length-geo.length;$('mapT').textContent=S.trip.split(',')[0];$('replay').hidden=MP.seq.length<2;
+  $('mapLede').textContent=MP.stops.length?`${plural(MP.stops.length,'stop')}, about ${Math.round(routeKm()).toLocaleString()} km between them.${no?` ${plural(no,'photo')} had no location.`:''}`:'None of these photos have a location. Turn on location for your camera app and the route draws itself next time.';
+  $('stops').innerHTML=MP.stops.map((s,k)=>`<button data-k="${k}"><img src="${s.top.url}" alt=""><span><b>${esc(s.name)}</b><small>Day ${s.day+1}, ${plural(s.n,'photo')}</small></span></button>`).join('')}
+function openStop(k){const s=MP.stops[k];if(!s)return;MP.open=k;MP.f=1;const ps=live().filter(p=>p.place===s.i);MP.ids=ps.map(p=>p.id);$('dwT').textContent=s.name;$('dwS').textContent=`${plural(ps.length,'photo')}, ${fmtDate(ps[0].t)}`;$('dwStrip').innerHTML=ps.filter(p=>p.dupOf==null&&!p.blurry).map(p=>`<img src="${p.url}" data-id="${p.id}" width="${p.iw}" height="${p.ih}" alt="${esc(what(p))}">`).join('');$('drawer').classList.add('on');
+  [...$('stops').children].forEach((b,i)=>b.classList.toggle('on',i===k));$('stops').children[k].scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest',inline:'center'});const s2=clamp(MP.c.s*2,420,900),wide=MP.W>860;flyTo({x:s.m[0]+(wide?190/s2:0),y:s.m[1]+(wide?0:MP.H*.14/s2),s:s2})}
+function closeStop(){MP.open=-1;$('drawer').classList.remove('on');[...$('stops').children].forEach(b=>b.classList.remove('on'));later()}
+$('stops').onclick=e=>{const b=e.target.closest('[data-k]');if(b){cancelAnimationFrame(runA);openStop(+b.dataset.k)}};$('dwX').onclick=closeStop;$('dwStrip').onclick=e=>{const m=e.target.closest('[data-id]');if(m)openLB(+m.dataset.id,MP.ids)};
+$('pins').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k.split('_').map(Number);cancelAnimationFrame(runA);MP.f=1;if(k.length===1)return openStop(k[0]);const to=camFor(k,2600);if(to.s<MP.c.s*1.2)openStop(k[0]);else flyTo(to)};
+(function(){const c=$('mapC'),P=new Map();let last=0;const zoom=(k,px,py)=>{cancelAnimationFrame(fly);const s=clamp(MP.c.s*k,3,3600),ax=MP.c.x+(px-MP.W/2)/MP.c.s,ay=MP.c.y+(py-MP.H/2)/MP.c.s;MP.c={s,x:ax-(px-MP.W/2)/s,y:clamp(ay-(py-MP.H/2)/s,-150,150)};later()};
+  c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);last=0;cancelAnimationFrame(fly)});
+  c.addEventListener('pointermove',e=>{const q=P.get(e.pointerId);if(!q)return;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=c.getBoundingClientRect();if(last)zoom(d/last,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);last=d;return}
+    MP.c={...MP.c,x:MP.c.x-(e.clientX-q[0])/MP.c.s,y:clamp(MP.c.y-(e.clientY-q[1])/MP.c.s,-150,150)};later()});
+  const up=e=>{P.delete(e.pointerId);last=0};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.ondblclick=e=>{const r=c.getBoundingClientRect();zoom(2,e.clientX-r.left,e.clientY-r.top)};$('zin').onclick=()=>{const c=MP.c;flyTo({...c,s:Math.min(3600,c.s*2)},350)};$('zout').onclick=()=>{const c=MP.c;flyTo({...c,s:Math.max(3,c.s/2)},350)}})();
+$('replay').onclick=playRoute;addEventListener('resize',()=>{if(cur==='map')later()});
+REFRESH.map=()=>{renderMap();if(cur==='map')ENTER.map()};
+ENTER.map=()=>{mapSize();if(MP.stops.length)MP.c=camFor(MP.stops.map((_,i)=>i));const lede=$('mapLede').textContent;if(!GEO)$('mapLede').textContent='Loading the map…';loadGeo().then(()=>{$('mapLede').textContent=lede;if(cur==='map')playRoute()},()=>{$('mapLede').textContent=lede+' The map background did not load.';playRoute()})};
 
 /* ---------- ASK ---------- */
 const SYN={sea:/\b(sea|ocean|beach|coast|sky|blue sky|water|waves?|boat|seaside)\b/,green:/\b(green|nature|forest|trees?|park|garden|hills?|mountains?|countryside|vineyards?|hike|hiking)\b/,
@@ -84,11 +67,11 @@ function ask(q){
   const s=' '+q.toLowerCase()+' ';let L=live();const why=[];
   const moods=Object.entries(SYN).filter(([k,re])=>re.test(s)).map(([k])=>k);
   const hues=Object.keys(HUES).filter(h=>new RegExp('\\b'+h+'\\b').test(s)&&!(h==='green'&&moods.includes('green')));
-  if(moods.length){L=L.filter(p=>moods.includes(p.mood));why.push(moods.map(m=>MOODS[MI[m]].n.toLowerCase()).join(' or '))}
+  if(moods.length){L=L.filter(p=>moods.includes(p.mood));if(/\b(sunsets?|dusk|evening sky)\b/.test(s))L=L.filter(p=>new Date(p.t).getHours()>=16);if(/\b(sunrise|dawn)\b/.test(s))L=L.filter(p=>new Date(p.t).getHours()<9);why.push(moods.map(m=>MOODS[MI[m]].n.toLowerCase()).join(' or '))}
   if(/\blive\b/.test(s)&&L.some(isLive)){L=L.filter(isLive);why.push('Live Photos')}
   else if(/\b(videos?|clips?|movies?)\b/.test(s)){L=L.filter(isClip);why.push('videos')}
   if(hues.length){L=L.filter(p=>hues.some(h=>{const[a,b]=HUES[h];return a<b?p.hue>=a&&p.hue<b:p.hue>=a||p.hue<b})&&p.Sat>.18);why.push(hues.join('/')+' tones')}
-  if(!moods.length&&!hues.length){const ws=(s.match(/[a-z]{3,}/g)||[]).filter(w=>!/^(the|and|with|photos?|pictures?|videos?|clips?|movies?|live|show|find|all|day|best|top|from|our|last|first)$/.test(w));const hit=L.filter(p=>p.tags&&ws.some(w=>p.tags.some(t=>t.includes(w.replace(/s$/,'')))));if(hit.length){L=hit;why.push('showing '+ws.join(' '))}}
+  if(!moods.length&&!hues.length){const ws=(s.match(/[a-z]{3,}/g)||[]).filter(w=>!/^(the|and|with|photos?|pictures?|videos?|clips?|movies?|live|show|find|all|day|best|top|from|our|last|first)$/.test(w));const hit=L.filter(p=>{const x=((p.tags||[]).join(' ')+' '+(p.cap||'')).toLowerCase();return ws.some(w=>x.includes(w.replace(/s$/,'')))});if(hit.length){L=hit;why.push('showing '+ws.join(' '))}}
   let m;const nd=S.days.length;const words={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,last:nd};
   if((m=s.match(/\bday\s*(\d+)\b/))){const d=+m[1]-1;L=L.filter(p=>p.day===d);why.push('day '+(d+1))}
   else if((m=s.match(/\b(first|second|third|fourth|fifth|sixth|seventh|last)\s+day\b/))){const d=words[m[1]]-1;L=L.filter(p=>p.day===d);why.push(m[1]+' day')}
@@ -99,18 +82,18 @@ function ask(q){
   if(/\bafternoon\b/.test(s)){L=L.filter(p=>hr(p)>=12&&hr(p)<17);why.push('afternoon')}
   if(/\bevening\b/.test(s)&&!moods.includes('gold')){L=L.filter(p=>hr(p)>=17&&hr(p)<21);why.push('evening')}
   if(/\bblurr?y\b/.test(s)){L=L.filter(p=>p.blurry);why.push('blurry')}
-  if(/\b(duplicates?|similar|same)\b/.test(s)){L=L.filter(p=>p.dupOf!=null);why.push('near-duplicates')}
+  if(/\b(duplicates?|similar|same)\b/.test(s)){L=L.filter(p=>p.dupOf!=null);why.push('near-duplicates')}else L=L.filter(p=>p.dupOf==null)
   if(/\b(no location|without location|no gps)\b/.test(s)){L=L.filter(p=>p.lat==null);why.push('no location')}
   let lim=0;if((m=s.match(/\b(?:top|best)\s*(\d+)\b/)))lim=+m[1];
   if(/\b(best|top|sharpest|favou?rites?|highlights?|nicest|great)\b/.test(s)){L=L.filter(p=>p.dupOf==null&&!p.blurry).sort((a,b)=>b.score-a.score);if(!lim)lim=12;why.unshift('best')}
   else L.sort((a,b)=>a.t-b.t);
   if(lim)L=L.slice(0,lim);
   return{L,why,understood:why.length>0}}
-const SUG=['best sunsets','after dark in Porto','day 3','top 9','blue tones','morning coffee','greenery','duplicates'];
+const SUG=['ramen','torii','Kyoto','day 5','after dark','top 9','blue tones','duplicates'];
 function renderAskSug(){const pn=S.places[0]?.name.split(',')[0];const sg=S.sample?SUG:['best 12','sunsets','night',S.days.length>2?'day 2':'morning','blue tones',pn?pn.toLowerCase():'greenery','duplicates','blurry'];
   $('sugg').innerHTML=sg.map(x=>`<button class="chip" type="button">${esc(x)}</button>`).join('')}
 function runAsk(q){$('askIn').value=q;const r=ask(q);ASKIDS=r.L.map(p=>p.id);
-  $('ans').innerHTML=!r.understood?`I couldn't match <em>“${esc(q)}”</em>. Try a mood, colour, day, time of day or place.`:r.L.length?`<em>${r.L.length}</em> photo${r.L.length===1?'':'s'} · ${esc(r.why.join(' · '))}`:`No photos match ${esc(r.why.join(' · '))}.`;
+  $('ans').innerHTML=!r.understood?`Nothing matched <em>${esc(q)}</em>. Try a place, a day, a colour or a time of day.`:r.L.length?`<em>${r.L.length}</em> photo${r.L.length===1?'':'s'} · ${esc(r.why.join(' · '))}`:`No photos match ${esc(r.why.join(' · '))}.`;
   const B=bestSet();$('askGrid').innerHTML=r.understood?r.L.map((p,i)=>tileHTML(p,i,B.has(p.id))).join(''):''}
 let ASKIDS=[];gridOpen($('askGrid'),()=>ASKIDS);
 $('askF').onsubmit=e=>{e.preventDefault();const q=$('askIn').value.trim();if(q)runAsk(q)};
