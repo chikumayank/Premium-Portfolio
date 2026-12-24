@@ -14,11 +14,11 @@ const ok=r=>{if(r.error)throw r.error;return r.data};
 async function pool(list,n,fn){let i=0,bad=null;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(i<list.length&&!bad){const x=list[i++];try{await fn(x)}catch(e){bad=e}}}));if(bad)throw bad}
 
 /* ----- a trip as plain data ----- */
-const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf','day','place'];
+const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','tDay','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf','day','place'];
 const mineOnly=()=>S.photos.filter(p=>!p.gm);
 function pack(){const split=JSON.stringify(SP)===SPLIT0?{cur:SP.cur,ppl:['You'],ex:[]}:SP;
-  return{v:1,film:{style:ST.style,music:ST.music==='song'?'calm':ST.music,len:ST.len,title:ST.title,sub:ST.sub,clipSound:ST.clipSound},board:S.board,journal:S.journal,removed:[...S.removed],dec:[...CL.dec],jk:Object.fromEntries(dayNotes()),fav:mineOnly().filter(p=>lovedBy(p).has(GR.me)).map(p=>p.id),places:S.places.map(p=>p.name),split,
-    photos:mineOnly().map(p=>{const o={hash:[...p.hash],z:new Date(p.t).getTimezoneOffset()};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
+  return{v:1,film:{style:ST.style,music:ST.music==='song'?'calm':ST.music,len:ST.len,title:ST.title,sub:ST.sub,clipSound:ST.clipSound},board:S.board,journal:S.journal,removed:[...S.removed],dec:[...CL.dec],fix:S.fix,jk:Object.fromEntries(dayNotes()),fav:mineOnly().filter(p=>lovedBy(p).has(GR.me)).map(p=>p.id),places:S.places.map(p=>p.name),split,
+    photos:mineOnly().map(p=>{const o={hash:[...p.hash],z:new Date(p.t).getTimezoneOffset()};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});if(p.t0!=null)o.t=p.t0;if(p.lent){delete o.lat;delete o.lon}const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
 const tripName=()=>(S.trip||'').trim().slice(0,120)||'My trip';
 const stateOf=()=>JSON.stringify([tripName(),pack()]);
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -27,7 +27,7 @@ function rowOf(){const H=mineOnly(),T=H.map(p=>p.t);return{name:tripName(),start
 /* photo times are wall-clock times: show 9 am as 9 am, wherever the trip is opened */
 const wall=P=>P.forEach(p=>{if(p.z!=null)p.t+=(new Date(p.t).getTimezoneOffset()-p.z)*6e4});
 function applyTrip(name,d,P){stopStory();freeClips(ST.plan);freeVids();HI.clear();
-  S.photos=P;S.sample=false;S.removed=new Set(d.removed||[]);S.board=d.board||null;S.journal=d.journal||{};S.trip=name;$('tripName').value=name;
+  S.photos=P;S.sample=false;S.removed=new Set(d.removed||[]);S.board=d.board||null;S.journal=d.journal||{};S.fix=d.fix||{};S.trip=name;$('tripName').value=name;
   const f=d.film||{};ST.title=f.title||'';ST.sub=f.sub||'';$('sT').value=ST.title;$('sS').value=ST.sub;if(STYLES[f.style])ST.style=f.style;if([15,30,60].includes(f.len))ST.len=f.len;ST.clipSound=f.clipSound!==false;$('clipS').ariaPressed=ST.clipSound;
   $('styles').querySelectorAll('button').forEach(x=>x.ariaPressed=x.dataset.s===ST.style);$('lens').querySelectorAll('button').forEach(x=>x.ariaPressed=+x.dataset.l===ST.len);if(MUSIC[f.music]&&f.music!=='song')setMusic(f.music);
   if(d.split?.ppl){SP.cur=d.split.cur;SP.ppl=d.split.ppl;SP.ex=d.split.ex||[];spSave();renderSplit()}

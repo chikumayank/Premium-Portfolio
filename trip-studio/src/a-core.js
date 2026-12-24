@@ -19,7 +19,7 @@ const MOODS=[
 const MI=Object.fromEntries(MOODS.map((m,i)=>[m.k,i]));
 const DAYC=['#ff6a3d','#ffb547','#3ccf7a','#3aa7ff','#8b7cff','#ff4f8b','#2fd3c4','#f4c9d8','#c2ad94','#ffd23f'];
 
-const S={photos:[],removed:new Set(),sample:true,places:[],days:[],trip:'Japan, April 2026',ver:0,board:null,journal:{}};
+const S={photos:[],removed:new Set(),sample:true,places:[],days:[],trip:'Japan, April 2026',ver:0,board:null,journal:{},fix:{}};
 const SHARED=/\/trip$/.test(location.pathname)&&new URLSearchParams(location.search).get('s')||'';   // set when a visitor opens a share link
 const live=()=>S.photos.filter(p=>!S.removed.has(p.id));
 
@@ -95,7 +95,7 @@ const km=(a,b)=>{const R=6371,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lon-a.lon)*
 
 /* ---------- library post-processing ---------- */
 function post(){
-  const P=S.photos;
+  const P=S.photos;useFixes(P);
   P.sort((a,b)=>a.t-b.t);
   const laps=P.map(p=>p.lap).sort((a,b)=>a-b),med=laps[laps.length>>1]||1;
   P.forEach(p=>{let lo=0,hi=laps.length;while(lo<hi){const m=(lo+hi)>>1;laps[m]<p.lap?lo=m+1:hi=m}p.sharp=laps.length>1?lo/(laps.length-1):1;
@@ -116,7 +116,7 @@ function post(){
     let best=-1,bd=4;pl.forEach((c,i)=>{const d=km(c,p);if(d<bd){bd=d;best=i}});
     if(best<0){pl.push({lat:p.lat,lon:p.lon,n:0,ids:[],name:p.pname||'Stop '+(pl.length+1),auto:!p.pname,t:p.t});best=pl.length-1}
     const c=pl[best];if(c.auto&&p.pname){c.name=p.pname;c.auto=false}c.lat=(c.lat*c.n+p.lat)/(c.n+1);c.lon=(c.lon*c.n+p.lon)/(c.n+1);c.n++;c.ids.push(p.id);p.place=best});
-  S.places=pl;nameStops();
+  S.places=pl;borrow(P);nameStops();
   S.days=keys.map((k,i)=>{const ps=P.filter(p=>p.day===i);const pc={};ps.forEach(p=>{if(p.place>=0)pc[p.place]=(pc[p.place]||0)+1});
     const top=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];return{i,t:ps[0].t,n:ps.length,place:top?+top[0]:-1}});
   S.ver++;

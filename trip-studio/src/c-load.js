@@ -45,8 +45,8 @@ async function loadFiles(list,sink){const soft=sink?'getting them ready to add':
     $('scanS').textContent=`${i+1} of ${use.length} · ${soft}`;
     if(i%3===0)await new Promise(r=>setTimeout(r,0))}
   scan.off();HEIC.end();
-  if(!P.length){toast(noPlay?'This browser cannot play those videos. Try Safari, or save them as H.264 MP4.':'None of those files could be opened.');return}
-  if(sink)return sink(P,skipped);stopStory();freeClips(ST.plan);freeVids();S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};HI.clear();
+  P.forEach(dateFromName);if(!P.length){toast(noPlay?'This browser cannot play those videos. Try Safari, or save them as H.264 MP4.':'None of those files could be opened.');return}
+  if(sink)return sink(P,skipped);stopStory();freeClips(ST.plan);freeVids();S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};S.fix={};HI.clear();
   const d0=new Date(P.reduce((a,p)=>Math.min(a,p.t),Infinity));
   S.trip='My trip, '+d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});$('tripName').value=S.trip;
   post();refreshAll();crewReset();
@@ -56,7 +56,7 @@ async function loadFiles(list,sink){const soft=sink?'getting them ready to add':
 async function loadSample(){
   stopStory();const first=!S.photos.length;if(!first)scan.on('Opening the sample trip','Eight days in Japan');
   let smp;try{smp=await makeSample((f,p,n,N)=>{if(first)$('hP').textContent=`Loading ${n} of ${N} photos`;else scan.step(f,p)})}catch(e){console.error(e);scan.off();$('hP').textContent='The sample trip did not load. You can still add your own photos.';return}
-  freeClips(ST.plan);freeVids();S.photos=smp;scan.off();S.removed.clear();S.sample=true;S.board=null;S.journal={};HI.clear();S.trip='Japan, April 2026';$('tripName').value=S.trip;post();refreshAll();crewReset()}
+  freeClips(ST.plan);freeVids();S.photos=smp;scan.off();S.removed.clear();S.sample=true;S.board=null;S.journal={};S.fix={};HI.clear();S.trip='Japan, April 2026';$('tripName').value=S.trip;post();refreshAll();crewReset()}
 /* the sharpest picture we have, as an address for an <img> */
 const full=p=>p.src||(p.file?p._u||(p._u=URL.createObjectURL(p.file)):p.url);
 

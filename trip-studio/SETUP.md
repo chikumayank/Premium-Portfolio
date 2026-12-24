@@ -67,3 +67,4 @@ Under **Authentication**, then **Providers**, open **Google**. Supabase shows a 
 5. Send yourself a link in WhatsApp. It should show the trip's name and a picture.
 6. Sign in with a different account. **My trips** must be empty.
 5. Open the link on a phone, press **Add your photos**, type a name and add two photos. They should appear on the first device within about 15 seconds, or up to a minute if the page has been sitting idle.
+6. Add a photo that was forwarded on WhatsApp. The page should ask where it was taken, or place it using other photos from the same time.

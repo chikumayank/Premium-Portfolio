@@ -7,9 +7,9 @@ function unpack(s){const o=[];let i=0,x=0,y=0;const next=()=>{let b,sh=0,r=0;do{
 const shapePath=s=>{if(!s.p){s.p=new Path2D();s.o.forEach(([x,y],i)=>i?s.p.lineTo(x,y):s.p.moveTo(x,y));s.o=null}return s.p};
 const loadGeo=()=>geoP||(geoP=fetch('geo/world.json').then(r=>r.json()).then(g=>{for(const k of ['land','lake','urban','river','line'])g[k]=g[k].map(unpack);g.place=g.place.map(([n,lon,lat,pop,c])=>({n,lat,lon,pop,c:g.country[c],m:merc(lat,lon)}));return GEO=g}).catch(e=>{geoP=null;throw e}));
 /* real names for stops, from the nearest town on the map */
-async function nameStops(){const pl=S.places;if(!pl.some(p=>p.auto))return;try{await loadGeo()}catch(e){return}if(S.places!==pl)return;let n=0;const used={};
+async function nameStops(){const pl=S.places;if(!pl.some(p=>p.auto))return;try{await loadGeo()}catch(e){return}if(S.places!==pl)return;const calm=window.staysSaved?.();let n=0;const used={};
   pl.forEach(p=>{if(!p.auto||!/^Stop \d+$/.test(p.name))return;let b=null,bd=70;for(const q of GEO.place){if(Math.abs(q.lat-p.lat)>1)continue;const d=km(p,q)-Math.min(8,q.pop/800);if(d<bd){bd=d;b=q}}if(!b)return;const nm=(bd<14?'':'Near ')+b.n;used[nm]=(used[nm]||0)+1;p.name=used[nm]>1?`${nm} (${used[nm]})`:nm;n++});
-  if(n)refreshAll()}
+  if(n)refreshAll();calm?.()}
 function mapSize(){const c=$('mapC'),d=Math.min(2,devicePixelRatio);MP.W=c.clientWidth;MP.H=c.clientHeight;if(c.width!==Math.round(MP.W*d)||c.height!==Math.round(MP.H*d)){c.width=Math.round(MP.W*d);c.height=Math.round(MP.H*d)}MP.d=d}
 const toS=([x,y])=>[MP.W/2+(x-MP.c.x)*MP.c.s,MP.H/2+(y-MP.c.y)*MP.c.s];
 const later=()=>{if(!MP.raf)MP.raf=requestAnimationFrame(()=>{MP.raf=0;drawMap()})};
@@ -37,7 +37,7 @@ const camFor=(idx,zoom)=>{const m=idx.map(i=>MP.stops[i].m),xs=m.map(p=>p[0]),ys
 let fly=0;function flyTo(to,T=1400){cancelAnimationFrame(fly);if(reduce){MP.c=to;later();return}const a={...MP.c},t0=performance.now(),dist=Math.hypot((to.x-a.x)*a.s,(to.y-a.y)*a.s)/MP.W,dip=Math.min(1.2,Math.log2(1+dist)*.5);
   const step=now=>{const f=clamp((now-t0)/T,0,1),e=E.io(f),s=Math.exp(Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e-Math.sin(f*Math.PI)*dip);const k=Math.abs(to.s-a.s)<1e-6?e:(1/a.s-1/Math.exp(Math.log(a.s)+(Math.log(to.s)-Math.log(a.s))*e))/(1/a.s-1/to.s);MP.c={x:a.x+(to.x-a.x)*k,y:a.y+(to.y-a.y)*k,s};drawMap();if(f<1&&cur==='map')fly=requestAnimationFrame(step)};fly=requestAnimationFrame(step)}
 let runA=0;function playRoute(){cancelAnimationFrame(runA);closeStop();MP.c=camFor(MP.stops.map((_,i)=>i));if(reduce||MP.seq.length<2){MP.f=1;drawMap();return}$('pins').innerHTML='';const T=clamp(MP.seq.length*650,2200,9000),t0=performance.now();const step=now=>{MP.f=clamp((now-t0)/T,0,1);drawMap();if(MP.f<1&&cur==='map')runA=requestAnimationFrame(step);else{MP.f=1;drawMap()}};runA=requestAnimationFrame(step)}
-function renderMap(){const L=live(),geo=L.filter(p=>p.lat!=null).sort((a,b)=>a.t-b.t);MP.stops=S.places.map((p,i)=>{const ps=geo.filter(q=>q.place===i);return ps.length?{name:p.name,m:merc(p.lat,p.lon),n:ps.length,top:[...ps].sort((a,b)=>b.score-a.score)[0],day:Math.min(...ps.map(q=>q.day)),i}:null}).filter(Boolean);
+function renderMap(){const L=live(),geo=L.filter(p=>p.place>=0).sort((a,b)=>a.t-b.t);MP.stops=S.places.map((p,i)=>{const ps=geo.filter(q=>q.place===i);return ps.length?{name:p.name,m:merc(p.lat,p.lon),n:ps.length,top:[...ps].sort((a,b)=>b.score-a.score)[0],day:Math.min(...ps.map(q=>q.day)),i}:null}).filter(Boolean);
   const at=Object.fromEntries(MP.stops.map((s,k)=>[s.i,k]));MP.seq=[];geo.forEach(p=>{const k=at[p.place];if(MP.seq[MP.seq.length-1]!==k)MP.seq.push(k)});MP.f=1;MP.open=-1;$('drawer').classList.remove('on');$('pins').innerHTML='';
   const no=L.length-geo.length;$('mapT').textContent=S.trip.split(',')[0];$('replay').hidden=MP.seq.length<2;
   $('mapLede').textContent=MP.stops.length?`${plural(MP.stops.length,'stop')}, about ${Math.round(routeKm()).toLocaleString()} km between them.${no?` ${plural(no,'photo')} had no location.`:''}`:'None of these photos have a location. Turn on location for your camera app and the route draws itself next time.';
@@ -83,7 +83,7 @@ function ask(q){
   if(/\bevening\b/.test(s)&&!moods.includes('gold')){L=L.filter(p=>hr(p)>=17&&hr(p)<21);why.push('evening')}
   if(/\bblurr?y\b/.test(s)){L=L.filter(p=>p.blurry);why.push('blurry')}
   if(/\b(duplicates?|similar|same)\b/.test(s)){L=L.filter(p=>p.dupOf!=null);why.push('near-duplicates')}else L=L.filter(p=>p.dupOf==null)
-  if(/\b(no location|without location|no gps)\b/.test(s)){L=L.filter(p=>p.lat==null);why.push('no location')}
+  if(/\b(no location|without location|no gps)\b/.test(s)){L=L.filter(p=>p.place<0);why.push('no location')}
   let lim=0;if((m=s.match(/\b(?:top|best)\s*(\d+)\b/)))lim=+m[1];
   if(/\b(best|top|sharpest|favou?rites?|highlights?|nicest|great)\b/.test(s)){L=L.filter(p=>p.dupOf==null&&!p.blurry).sort((a,b)=>b.score-a.score);if(!lim)lim=12;why.unshift('best')}
   else L.sort((a,b)=>a.t-b.t);

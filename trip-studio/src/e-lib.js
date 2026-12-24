@@ -41,10 +41,11 @@ async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=
   const dup=p.dupOf!=null?pById(p.dupOf):null;
   $('lbInfo').innerHTML=`<h3>${esc(what(p))}</h3><p class="fine" style="margin:0 0 16px">${esc(p.name||'')}</p>
    ${p.tags?.length?`<p class="fine">${esc(p.tags.join(', '))}</p>`:''}
-   <div class="row"><span>When</span><b>${fmtDate(p.t)}, ${fmtTime(p.t)}${p.tApprox?' (file date)':''}</b></div>
+   <div class="row"><span>When</span><b>${fmtDate(p.t)}, ${fmtTime(p.t)}${p.t0!=null?' (you chose the day)':p.tDay?' (day it was sent)':p.tApprox?' (file date)':''}</b></div>
    <div class="row"><span>Day</span><b>${dayName(p.day)}</b></div>
-   <div class="row"><span>Place</span><b>${p.place>=0?esc(placeName(p)):'No location'}</b></div>
-   ${p.lat!=null&&!SHARED?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
+   <div class="row"><span>Place</span><b>${p.place>=0?esc(placeName(p)+howPlaced(p)):'No location'}</b></div>
+   ${!SHARED?`<button class="btn" data-fix="${p.id}" style="width:100%;margin:6px 0">${p.place<0?'Add the place':'Change place or day'}</button>`:''}
+   ${p.lat!=null&&!p.lent&&!SHARED?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
    ${p.vid?`<div class="row"><span>${isLive(p)?'Live Photo':'Video'}</span><b>${isLive(p)?p.vid.dur.toFixed(1)+' s of motion':secs(p.vid.dur)}</b></div>`:''}
    <div class="row"><span>Light</span><b>${MOODS[MI[p.mood]].n}</b></div>
    ${SHARED?'':`<div class="row"><span>Sharpness</span><b>${Math.round(p.sharp*100)}/100${p.blurry?' · blurry':''}</b></div>

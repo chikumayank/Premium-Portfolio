@@ -21,6 +21,8 @@ async function sync(first){if(GP.busy||GP.sending||!GP.P||GP.P!==S.photos)return
   }finally{GP.busy=false}}
 /* new photos shift days and scores; that alone is not a change the host has to save */
 function settle(change,light){const mine=!SHARED&&CD.trip,clean=mine&&stateOf()===CD.last;if(light){storyDirty(true);renderNav();REFRESH.library();REFRESH.home?.();REFRESH.group()}else regroup(change);if(!SHARED)S.photos.forEach(p=>p.gm&&CD.up.add(p.id));if(clean)CD.last=stateOf();if(mine)status()}
+/* the same goes for naming a stop that a friend's photo created */
+window.staysSaved=()=>!SHARED&&CD.trip&&S.photos.some(p=>p.gm)&&stateOf()===CD.last?()=>{CD.last=stateOf()}:null;
 function applyGroup(g){GP.g=g;const host=g.people.find(x=>x.host);GR.on=g.adds||g.people.length>1;GR.open=g.adds;if(!GR.on)return;
   GR.host=host?.id||'host';GR.me=g.me||'';GR.people=g.people;if(SHARED&&GP.key&&!g.me)forget();
   GR.hearts=new Map();g.hearts.forEach(([p,w])=>{if(!GR.hearts.has(p))GR.hearts.set(p,new Set());GR.hearts.get(p).add(w)});
@@ -43,8 +45,11 @@ document.body.insertAdjacentHTML('beforeend','<input type="file" id="gIn" multip
 GR.add=()=>{if(GP.sending){toast('Your last photos are still being added.');return}if(!GR.me){GR.askJoin(()=>pane('You are in',`<p>Pick the photos you took. They are sorted into the trip by day and place.</p><button class="btn pri" data-ac="gpick">Choose photos</button>`));return}$('gIn').click()};
 Object.assign(DO,{gpick:()=>{shut();$('gIn').click()},gagain:()=>sendAll(GP.left),gkick:async b=>{b.disabled=true;try{await gapi('/kick',{json:{member:b.dataset.m}});await sync();shut()}catch(e){oops(gwhy(e));b.disabled=false}}});
 $('gIn').onchange=e=>{const f=[...e.target.files].filter(f=>!isVid(f)),v=e.target.files.length-f.length;e.target.value='';if(v)toast('Only photos can be added to a group for now. Videos were left out.');if(f.length)loadFiles(f,(P,bad)=>{
-  const mine=S.photos.filter(p=>whoId(p)===GR.me),new_=P.filter(p=>!mine.some(q=>Math.abs(q.t-p.t)<1000&&ham(p,q)<3));if(!new_.length){toast('You already added those.');return}if(bad)toast(`${plural(bad,'photo')} could not be opened.`);sendAll(new_)})};
-const META=['w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap'];
+  const mine=S.photos.filter(p=>whoId(p)===GR.me),new_=P.filter(p=>!mine.some(q=>Math.abs(q.t-p.t)<1000&&ham(p,q)<3));if(!new_.length){toast('You already added those.');return}if(bad)toast(`${plural(bad,'photo')} could not be opened.`);placeFirst(new_,()=>sendAll(new_))})};
+/* the person who took them knows best, so ask before sending, but only about what the group's photos cannot answer */
+function placeFirst(L,go){const T=S.photos.filter(p=>!p.tApprox),A=S.photos.concat(L).filter(p=>sure(p)).sort((a,b)=>a.t-b.t).map(p=>p.place==null||p.place<0?{...p,place:'x'+p.id}:p),Q=L.filter(p=>p.lat==null&&!guess(p,A)||oddDay(p,T));if(!Q.length)return go();const odd=Q.some(p=>oddDay(p,T));
+  setTimeout(()=>askPlace(Q.slice(0,60),(X,f)=>{if(f)X.forEach(p=>{if(f.at&&p.lat==null){p.lat=f.at[0];p.lon=f.at[1]}if(f.day){const [y,m,d]=f.day.split('-').map(Number),n=new Date(p.t);n.setFullYear(y,m-1,d);p.t=n.getTime();p.tDay=true}});go()},{day:odd,skip:'Skip',why:odd?'Some of these have a date that does not match the trip. Photos sent through WhatsApp often lose their place and date.':''}),50)}
+const META=['w','h','iw','ih','t','tApprox','tDay','lat','lon','L','Sat','con','hue','avg','sw','mood','lap'];
 async function large(p){try{const im=await decode(p.file),s=Math.min(1,2048/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close?.();return await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}catch(e){return null}}
 async function sendAll(L){while(GP.busy)await new Promise(r=>setTimeout(r,100));const P=S.photos,sent=[];let err=null,noRoom=false;GP.sending={n:0,of:L.length};GP.left=[];drawSend();if(cur!=='group')go('group');
   await pool(L,matchMedia('(pointer:coarse)').matches?2:3,async p=>{if(err){GP.left.push(p);return}try{

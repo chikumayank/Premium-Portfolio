@@ -54,7 +54,7 @@ async function fileLinks(env, owner, trip, hours, only) {
 /* ----- shared trips ----- */
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const openShare = async (env, url, data) => { const s = url.searchParams.get('s') || ''; return (TOKEN.test(s) && await rpc(env, 'share_open', { p_token: s, p_data: data })) || stop(404, 'no_share'); };
-const SHOW = ['id', 'w', 'h', 'iw', 'ih', 't', 'z', 'tApprox', 'L', 'Sat', 'con', 'hue', 'avg', 'sw', 'mood', 'lap', 'hash', 'cap', 'word', 'tags', 'score', 'score0', 'blurry', 'dupOf', 'was'];
+const SHOW = ['id', 'w', 'h', 'iw', 'ih', 't', 'z', 'tApprox', 'tDay', 'L', 'Sat', 'con', 'hue', 'avg', 'sw', 'mood', 'lap', 'hash', 'cap', 'word', 'tags', 'score', 'score0', 'blurry', 'dupOf', 'was'];
 /* a copy with only what a visitor may see: no removed photos, expenses, file names or exact positions */
 function trim(o) {
   const d = o.data, gone = new Set(d.removed || []), kept = (d.photos || []).filter(p => !gone.has(p.id)), ids = new Set(kept.map(p => p.id));
@@ -65,7 +65,9 @@ function trim(o) {
     return q;
   });
   const journal = {}; [...new Set(kept.map(p => p.day))].sort((a, b) => a - b).forEach((day, i) => { if (d.journal?.[day]) journal[i] = d.journal[day]; });
-  return { v: d.v, film: d.film, board: d.board?.filter?.(i => ids.has(i)) || null, journal, photos };
+  /* places and days the owner filled in, also for photos the group added */
+  const fix = {}; for (const [id, f] of Object.entries(d.fix || {})) { if (gone.has(+id) || !f) continue; const x = {}; if (f.day) x.day = f.day; if (o.places && Array.isArray(f.at)) x.at = [Math.round(f.at[0] * 100) / 100, Math.round(f.at[1] * 100) / 100, String(f.at[2] ?? '')]; if (x.day || x.at) fix[id] = x; }
+  return { v: d.v, fix, film: d.film, board: d.board?.filter?.(i => ids.has(i)) || null, journal, photos };
 }
 /* short-lived addresses for the small copies */
 async function previews(env, owner, trip, ids) {
@@ -97,7 +99,7 @@ const MOODS = ['sea', 'green', 'gold', 'night', 'stone', 'vivid', 'soft'];
 function cleanMeta(m) {
   const bad = () => stop(400, 'bad_request'), num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b ? v : bad(), col = c => Array.isArray(c) && c.length === 3 ? c.map(x => num(x, 0, 255)) : bad();
   if (!m || typeof m !== 'object' || !MOODS.includes(m.mood) || !Array.isArray(m.hash) || m.hash.length !== 2 || !Array.isArray(m.sw) || m.sw.length !== 9) bad();
-  const q = { mood: m.mood, hash: m.hash.map(x => num(x, -2147483648, 4294967295) | 0), sw: m.sw.map(col), avg: col(m.avg), tApprox: !!m.tApprox };
+  const q = { mood: m.mood, hash: m.hash.map(x => num(x, -2147483648, 4294967295) | 0), sw: m.sw.map(col), avg: col(m.avg), tApprox: !!m.tApprox, tDay: !!m.tDay };
   for (const [k, a, b] of [['w', 1, 60000], ['h', 1, 60000], ['iw', 1, 480], ['ih', 1, 480], ['t', 0, 41e11], ['z', -900, 900], ['L', 0, 1], ['Sat', 0, 2], ['con', 0, 1], ['hue', 0, 360], ['lap', 0, 1e7]]) q[k] = num(m[k], a, b);
   if (m.lat != null && m.lon != null) { q.lat = Math.round(num(m.lat, -90, 90) * 100) / 100; q.lon = Math.round(num(m.lon, -180, 180) * 100) / 100; }
   return q;
