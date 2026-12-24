@@ -14,15 +14,17 @@ const ok=r=>{if(r.error)throw r.error;return r.data};
 async function pool(list,n,fn){let i=0,bad=null;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(i<list.length&&!bad){const x=list[i++];try{await fn(x)}catch(e){bad=e}}}));if(bad)throw bad}
 
 /* ----- a trip as plain data ----- */
-const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf'];
+const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf','day','place'];
 function pack(){const split=JSON.stringify(SP)===SPLIT0?{cur:SP.cur,ppl:['You'],ex:[]}:SP;
   return{v:1,film:{style:ST.style,music:ST.music==='song'?'calm':ST.music,len:ST.len,title:ST.title,sub:ST.sub,clipSound:ST.clipSound},board:S.board,journal:S.journal,removed:[...S.removed],dec:[...CL.dec],places:S.places.map(p=>p.name),split,
-    photos:S.photos.map(p=>{const o={hash:[...p.hash]};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
+    photos:S.photos.map(p=>{const o={hash:[...p.hash],z:new Date(p.t).getTimezoneOffset()};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
 const tripName=()=>(S.trip||'').trim().slice(0,120)||'My trip';
 const stateOf=()=>JSON.stringify([tripName(),pack()]);
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const coverId=()=>{const L=live().filter(p=>p.dupOf==null).sort((a,b)=>b.score-a.score);return(L[0]||S.photos[0])?.id??null};
 function rowOf(){const T=S.photos.map(p=>p.t);return{name:tripName(),starts:ymd(T.reduce((a,b)=>Math.min(a,b))),ends:ymd(T.reduce((a,b)=>Math.max(a,b))),photo_count:S.photos.length,cover:coverId(),data:pack()}}
+/* photo times are wall-clock times: show 9 am as 9 am, wherever the trip is opened */
+const wall=P=>P.forEach(p=>{if(p.z!=null)p.t+=(new Date(p.t).getTimezoneOffset()-p.z)*6e4});
 function applyTrip(name,d,P){stopStory();freeClips(ST.plan);freeVids();HI.clear();
   S.photos=P;S.sample=false;S.removed=new Set(d.removed||[]);S.board=d.board||null;S.journal=d.journal||{};S.trip=name;$('tripName').value=name;
   const f=d.film||{};ST.title=f.title||'';ST.sub=f.sub||'';$('sT').value=ST.title;$('sS').value=ST.sub;if(STYLES[f.style])ST.style=f.style;if([15,30,60].includes(f.len))ST.len=f.len;ST.clipSound=f.clipSound!==false;$('clipS').ariaPressed=ST.clipSound;
@@ -54,7 +56,7 @@ async function saveTrip(){
     else if(now!==CD.last){const r=ok(await CD.sb.from('trips').update(row).eq('id',CD.trip).eq('version',CD.ver).select('version').maybeSingle());if(S.photos!==P)return;if(!r){CD.clash=true;clash();return}CD.ver=r.version;CD.last=now}
     const t=CD.trip,todo=P.filter(p=>!CD.up.has(p.id));
     if(todo.length){let n=P.length-todo.length;await pool(todo,6,async p=>{if(S.photos!==P)return;ok(await CD.sb.storage.from('previews').upload(pathOf(t,p.id),toBlob(p.url),{contentType:'image/jpeg',upsert:true,cacheControl:'31536000'}));if(S.photos!==P)return;CD.up.add(p.id);label(`Saving ${Math.round(++n/P.length*100)}%`)});
-      if(S.photos!==P)return;const r=ok(await CD.sb.from('trips').update({ready:true}).eq('id',t).eq('version',CD.ver).select('version').maybeSingle());if(!r){CD.clash=true;clash();return}CD.ver=r.version;toast('Trip saved. New changes save by themselves.');setTimeout(()=>offerFull(true),900)}
+      if(S.photos!==P)return;const r=ok(await CD.sb.from('trips').update({ready:true}).eq('id',t).eq('version',CD.ver).select('version').maybeSingle());if(!r){CD.clash=true;clash();return}CD.ver=r.version;toast('Trip saved. New changes save by themselves.');setTimeout(()=>SH.want?sharePane():offerFull(true),900)}
     CD.failed=0;
   }catch(e){oops(why(e));CD.failed=Date.now()}
   finally{CD.busy=false;status()}}
@@ -70,7 +72,7 @@ const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.resul
 async function openTrip(id){await autosave();let gone=0,n=0;shut();scan.on('Opening your trip','Fetching your saved photos');
   try{const r=ok(await CD.sb.from('trips').select('id,name,data,version').eq('id',id).single()),P=r.data.photos,have=new Set();
     await pool(P,8,async p=>{const f=await CD.sb.storage.from('previews').download(pathOf(id,p.id));if(f.error){if(!navigator.onLine||!/not.?found|400|404/i.test(f.error.message+f.error.status+(f.error.originalError?.status||'')))throw f.error;p.url=grey(p);gone++}else{p.url=await b64(f.data);have.add(p.id)}scan.step(++n/P.length,n%4?null:p)});
-    await attachFull(id,P);applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();
+    await attachFull(id,P);wall(P);applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();
     toast(gone?`Opened. ${plural(gone,'photo')} never finished uploading, so ${gone===1?'it shows':'they show'} as plain colour.`:'Trip opened')}
   catch(e){toast(why(e))}finally{scan.off();status()}}
 
@@ -84,7 +86,8 @@ function code(email){pane('Check your email',`<p>We sent a code to <b>${esc(emai
 const span=r=>{const f=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});return r.starts===r.ends?f(r.starts):f(r.starts)+' to '+f(r.ends)};
 async function myTrips(){confirmOut=false;pane('My trips','<p>Loading…</p>');
   try{const L=ok(await CD.sb.from('trips').select('id,name,starts,ends,photo_count,cover,ready').order('updated_at',{ascending:false}));
-    pane('My trips',`${L.length?`<ul class="tl">${L.map(r=>`<li data-id="${r.id}"><img class="cv" alt="" data-cv="${r.cover??''}"><div><b>${esc(r.name)}</b><small>${esc(span(r))} · ${plural(r.photo_count,'photo')}${r.ready?'':' · not finished saving'}</small></div><div class="do">${r.id===CD.trip?'<button class="btn" disabled>Open now</button>':'<button class="btn" data-ac="open">Open</button>'}<button class="btn" data-ac="ask">Delete</button></div></li>`).join('')}</ul>`:'<p>No saved trips yet. Add your photos, then press Save trip.</p>'}<div id="acU"></div>${CD.trip&&FS.on?`<button class="btn" data-ac="full">Full-size files for this trip</button>`:''}<footer><small>Signed in as ${esc(CD.user.email||'your account')}</small><button class="lnk" data-ac="out">Sign out</button><button class="lnk" data-ac="askall">Delete my account</button></footer>`);
+    pane('My trips',`${L.length?`<ul class="tl">${L.map(r=>`<li data-id="${r.id}"><img class="cv" alt="" data-cv="${r.cover??''}"><div><b>${esc(r.name)}</b><small>${esc(span(r))} · ${plural(r.photo_count,'photo')}${r.ready?'':' · not finished saving'}<i data-sh="${r.id}"></i></small></div><div class="do">${r.id===CD.trip?'<button class="btn" disabled>Open now</button>':'<button class="btn" data-ac="open">Open</button>'}<button class="btn" data-ac="ask">Delete</button></div></li>`).join('')}</ul>`:'<p>No saved trips yet. Add your photos, then press Save trip.</p>'}<div id="acU"></div>${CD.trip&&FS.on?`<button class="btn" data-ac="full">Full-size files for this trip</button>`:''}<footer><small>Signed in as ${esc(CD.user.email||'your account')}</small><button class="lnk" data-ac="out">Sign out</button><button class="lnk" data-ac="askall">Delete my account</button></footer>`);
+    if(SH.on)api('shares').then(L=>L.forEach(id=>{const e=document.querySelector(`[data-sh="${id}"]`);if(e)e.textContent=' · link shared'})).catch(()=>{});
     if(FS.on)api('usage').then(u=>{if($('acU'))$('acU').innerHTML=bar(u)}).catch(()=>{});
     document.querySelectorAll('[data-cv]').forEach(async im=>{const id=im.dataset.cv;if(!id)return im.style.visibility='hidden';const f=await CD.sb.storage.from('previews').download(pathOf(im.closest('li').dataset.id,id));if(f.data){im.onload=()=>URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(f.data)}else im.style.visibility='hidden'})}
   catch(e){oops(why(e))}}

@@ -186,6 +186,12 @@ main{min-height:100vh}.view{display:none}.view.on{display:block}.wrap{padding:ca
 #upl i,.use i{display:block;height:6px;border-radius:9px;background:var(--s3);overflow:hidden;margin-top:8px}#upl u,.use u{display:block;height:100%;background:var(--a);border-radius:9px}.use small{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
 .lbinfo a.btn{display:flex;justify-content:center;min-height:46px;margin-top:10px;text-decoration:none;color:inherit}
 @media(max-width:760px){#upl{right:16px;bottom:96px}}
+.lk{display:flex;gap:8px}.lk input{margin:0!important;flex:1;min-width:0;text-overflow:ellipsis}.tg2{display:flex;gap:14px;align-items:flex-start;background:#ffffff0f;border-radius:18px;padding:14px 16px;cursor:pointer}.ac .tg2 input{width:22px;min-height:22px;height:22px;margin:1px 0 0;flex:none;accent-color:#fff}.tg2 small{display:block;font-weight:400;font-size:14px;line-height:1.4;color:var(--mute);margin-top:3px}.tg2 b{font-weight:500}
+.sl{white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:12px}.sl select{min-width:0;min-height:46px;border:0;border-radius:14px;padding:0 12px;font-size:16px;background:var(--s3);color:inherit}.tl small i{font-style:normal}
+[data-share]{display:none!important}@media(max-width:860px){#shareBtn{display:none}#more [data-share]{display:block!important}}
+.shared #addBtn,.shared #saveBtn,.shared #meBtn,.shared #shareBtn,.shared #more [data-share],.shared [data-go=clean],.shared [data-go=split],.shared #more [data-act],.shared #more [data-cred],.shared #more hr,.shared #sampleBtn,.shared .ht [data-act],.shared .foot [data-cred],.shared .nudge{display:none!important}
+.shared #ownBtn{width:auto;padding:0 16px;text-decoration:none}.shared:not(.open) #shot,.shared:not(.open) #nav,.shared:not(.open) .tr,.shared:not(.open) .ht .row,.shared:not(.open) .stage,.shared:not(.open) .foot,.shared:not(.open) .films,.shared:not(.open) #films{display:none!important}.shared:not(.open) .hero{height:100svh}.shared.ended .tr{display:flex!important}.shared.ended .menu,.shared.ended #askBtn{display:none!important}
+.shared.ended .tr{grid-column:-2/-1;justify-self:end}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -353,6 +359,7 @@ const MI=Object.fromEntries(MOODS.map((m,i)=>[m.k,i]));
 const DAYC=['#ff6a3d','#ffb547','#3ccf7a','#3aa7ff','#8b7cff','#ff4f8b','#2fd3c4','#f4c9d8','#c2ad94','#ffd23f'];
 
 const S={photos:[],removed:new Set(),sample:true,places:[],days:[],trip:'Japan, April 2026',ver:0,board:null,journal:{}};
+const SHARED=/\/trip$/.test(location.pathname)&&new URLSearchParams(location.search).get('s')||'';   // set when a visitor opens a share link
 const live=()=>S.photos.filter(p=>!S.removed.has(p.id));
 
 /* ---------- EXIF ---------- */
@@ -630,7 +637,7 @@ $('tripName').addEventListener('input',e=>{S.trip=e.target.value;storyDirty()});
 const VIEWS=[['home','Trip'],['library','Photos'],['map','Map'],['story','Film'],['ask','Search'],['clean','Clean up'],['wrapped','Recap'],['split','Expenses']];
 let cur='home';
 function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.slice(0,4).map(([k,t])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}">${t}</button>`).join('');$('cnt').textContent=n||''}
-function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';const prev=cur;cur=v;
+function go(v){if(!VIEWS.some(x=>x[0]===v)||SHARED&&(v==='clean'||v==='split'))v='home';const prev=cur;cur=v;
   const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();document.body.classList.toggle('solid',v!=='home'&&v!=='map');if(prev!==v)scrollTo(0,0);ENTER[v]?.()};
   if(prev!==v&&v!=='story')stopStory();
   if(document.startViewTransition&&!reduce&&prev!==v)document.startViewTransition(swap).ready.catch(()=>{});else swap();
@@ -767,7 +774,7 @@ function homeLoop(now){requestAnimationFrame(homeLoop);if(cur!=='home'||document
   if(HR.list.length>1&&!reduce&&HR.p<.12&&now-HR.at>7000&&!$('lb').classList.contains('on'))heroShow(HR.i+1,now);
   if(FILM.vis&&now-FILM.last>32){const first=!FILM.last;FILM.last=now;if(!reduce||first||!FILM.st){FILM.st=1;document.querySelectorAll('[data-film]').forEach((b,i)=>{const P=FILM.plans[b.dataset.film];if(!P)return;const c=b.firstElementChild;renderAt(c.getContext('2d'),360,640,reduce?P.segs[1].s+1:(now/1000+i*2.3)%(P.len-.05),P)})}}}
 requestAnimationFrame(homeLoop);
-REFRESH.home=()=>{buildHero();build3d();$('k0').textContent=S.sample?'You are looking at a sample trip, made from openly licensed photos.':'Your photos stay on this device.';buildFilms();buildRoll();onScrollHome()};
+REFRESH.home=()=>{buildHero();build3d();$('k0').textContent=S.sample?'You are looking at a sample trip, made from openly licensed photos.':SHARED?'Shared with you. Only the person who made this trip can change it.':'Your photos stay on this device.';buildFilms();buildRoll();onScrollHome()};
 ENTER.home=()=>{size3d();onScrollHome()};
 /* ---------- LIBRARY ---------- */
 const LIB={by:'day',sort:'time',sel:null};
@@ -815,12 +822,12 @@ async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=
    <div class="row"><span>When</span><b>${fmtDate(p.t)}, ${fmtTime(p.t)}${p.tApprox?' (file date)':''}</b></div>
    <div class="row"><span>Day</span><b>${dayName(p.day)}</b></div>
    <div class="row"><span>Place</span><b>${p.place>=0?esc(placeName(p)):'No location'}</b></div>
-   ${p.lat!=null?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
+   ${p.lat!=null&&!SHARED?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
    ${p.vid?`<div class="row"><span>${isLive(p)?'Live Photo':'Video'}</span><b>${isLive(p)?p.vid.dur.toFixed(1)+' s of motion':secs(p.vid.dur)}</b></div>`:''}
    <div class="row"><span>Light</span><b>${MOODS[MI[p.mood]].n}</b></div>
-   <div class="row"><span>Sharpness</span><b>${Math.round(p.sharp*100)}/100${p.blurry?' · blurry':''}</b></div>
+   ${SHARED?'':`<div class="row"><span>Sharpness</span><b>${Math.round(p.sharp*100)}/100${p.blurry?' · blurry':''}</b></div>
    <div class="row"><span>Photo score</span><b>${Math.round(clamp(p.score,0,1)*100)}/100</b></div>
-   ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}
+   ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}`}
    <div class="sw">${p.sw.slice(0,6).map(c=>`<i style="background:${rgb(c)}"></i>`).join('')}</div>
    ${window.lbExtra?.(p)||''}
    <p class="fine" style="margin-top:22px">Similar photos</p><div class="sim">${sim.map(x=>`<img src="${x.url}" data-id="${x.id}" alt="Similar photo">`).join('')}</div>`;
@@ -898,7 +905,7 @@ function drawMap(){if(cur!=='map')return;mapSize();const {W,H,d,c}=MP,x=$('mapC'
     e.classList.toggle('on',g.i.includes(MP.open));e.style.transform=`translate3d(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px,0)`;e.style.zIndex=Math.round(g.y)+1000});
   [...box.children].forEach(e=>{if(!seen.has(e.dataset.k))e.remove()});
   // town names, biggest first, never on top of a pin or each other
-  if(GEO){const B=G2.map(g=>[g.x-42,g.y-82,g.x+42,g.y+8]);let k=0;x.textAlign='left';x.textBaseline='middle';for(const q of GEO.place){if(k>42)break;const [px,py]=toS(q.m);if(px<8||px>W-20||py<70||py>H-20)continue;const big=q.pop>3000,sz=big?15:13;x.font=`${big?500:400} ${sz}px Geist,Inter,sans-serif`;const w=x.measureText(q.n).width,b=[px-6,py-11,px+w+14,py+11];if(B.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]))continue;B.push(b);k++;x.fillStyle='#8d9299';x.beginPath();x.arc(px,py,big?2.5:1.8,0,7);x.fill();x.lineWidth=3;x.strokeStyle='#101214';x.strokeText(q.n,px+8,py);x.fillStyle=big?'#d7dadf':'#a0a5ad';x.fillText(q.n,px+8,py)}}}
+  if(GEO){const mh=$('mapT').parentNode,B=G2.map(g=>[g.x-42,g.y-82,g.x+42,g.y+8]);B.push([0,0,mh.offsetLeft+mh.offsetWidth+8,mh.offsetTop+mh.offsetHeight+8]);let k=0;x.textAlign='left';x.textBaseline='middle';for(const q of GEO.place){if(k>42)break;const [px,py]=toS(q.m);if(px<8||px>W-20||py<70||py>H-20)continue;const big=q.pop>3000,sz=big?15:13;x.font=`${big?500:400} ${sz}px Geist,Inter,sans-serif`;const w=x.measureText(q.n).width,b=[px-6,py-11,px+w+14,py+11];if(B.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]))continue;B.push(b);k++;x.fillStyle='#8d9299';x.beginPath();x.arc(px,py,big?2.5:1.8,0,7);x.fill();x.lineWidth=3;x.strokeStyle='#101214';x.strokeText(q.n,px+8,py);x.fillStyle=big?'#d7dadf':'#a0a5ad';x.fillText(q.n,px+8,py)}}}
 const camFor=(idx,zoom)=>{const m=idx.map(i=>MP.stops[i].m),xs=m.map(p=>p[0]),ys=m.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),small=MP.W<700,pw=small?60:180,pt=small?210:230,pb=small?210:150;
   const s=clamp(Math.min((MP.W-pw*2)/Math.max(x1-x0,1e-6),(MP.H-pt-pb)/Math.max(y1-y0,1e-6)),8,zoom||900);return{x:(x0+x1)/2,y:(y0+y1)/2+(pb-pt)/2/s,s}};
 let fly=0;function flyTo(to,T=1400){cancelAnimationFrame(fly);if(reduce){MP.c=to;later();return}const a={...MP.c},t0=performance.now(),dist=Math.hypot((to.x-a.x)*a.s,(to.y-a.y)*a.s)/MP.W,dip=Math.min(1.2,Math.log2(1+dist)*.5);
@@ -1363,15 +1370,17 @@ const ok=r=>{if(r.error)throw r.error;return r.data};
 async function pool(list,n,fn){let i=0,bad=null;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(i<list.length&&!bad){const x=list[i++];try{await fn(x)}catch(e){bad=e}}}));if(bad)throw bad}
 
 /* ----- a trip as plain data ----- */
-const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf'];
+const KEEP=['id','name','size','w','h','iw','ih','t','tApprox','lat','lon','L','Sat','con','hue','avg','sw','mood','lap','cap','word','tags','score','score0','blurry','dupOf','day','place'];
 function pack(){const split=JSON.stringify(SP)===SPLIT0?{cur:SP.cur,ppl:['You'],ex:[]}:SP;
   return{v:1,film:{style:ST.style,music:ST.music==='song'?'calm':ST.music,len:ST.len,title:ST.title,sub:ST.sub,clipSound:ST.clipSound},board:S.board,journal:S.journal,removed:[...S.removed],dec:[...CL.dec],places:S.places.map(p=>p.name),split,
-    photos:S.photos.map(p=>{const o={hash:[...p.hash]};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
+    photos:S.photos.map(p=>{const o={hash:[...p.hash],z:new Date(p.t).getTimezoneOffset()};KEEP.forEach(k=>{if(p[k]!=null)o[k]=p[k]});const m=p.vid||p.was;if(m)o.was={live:!!m.live,dur:m.dur,at:m.at||0};const z=sizesOf(p);if(z)o.os=z;return o})}}
 const tripName=()=>(S.trip||'').trim().slice(0,120)||'My trip';
 const stateOf=()=>JSON.stringify([tripName(),pack()]);
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const coverId=()=>{const L=live().filter(p=>p.dupOf==null).sort((a,b)=>b.score-a.score);return(L[0]||S.photos[0])?.id??null};
 function rowOf(){const T=S.photos.map(p=>p.t);return{name:tripName(),starts:ymd(T.reduce((a,b)=>Math.min(a,b))),ends:ymd(T.reduce((a,b)=>Math.max(a,b))),photo_count:S.photos.length,cover:coverId(),data:pack()}}
+/* photo times are wall-clock times: show 9 am as 9 am, wherever the trip is opened */
+const wall=P=>P.forEach(p=>{if(p.z!=null)p.t+=(new Date(p.t).getTimezoneOffset()-p.z)*6e4});
 function applyTrip(name,d,P){stopStory();freeClips(ST.plan);freeVids();HI.clear();
   S.photos=P;S.sample=false;S.removed=new Set(d.removed||[]);S.board=d.board||null;S.journal=d.journal||{};S.trip=name;$('tripName').value=name;
   const f=d.film||{};ST.title=f.title||'';ST.sub=f.sub||'';$('sT').value=ST.title;$('sS').value=ST.sub;if(STYLES[f.style])ST.style=f.style;if([15,30,60].includes(f.len))ST.len=f.len;ST.clipSound=f.clipSound!==false;$('clipS').ariaPressed=ST.clipSound;
@@ -1403,7 +1412,7 @@ async function saveTrip(){
     else if(now!==CD.last){const r=ok(await CD.sb.from('trips').update(row).eq('id',CD.trip).eq('version',CD.ver).select('version').maybeSingle());if(S.photos!==P)return;if(!r){CD.clash=true;clash();return}CD.ver=r.version;CD.last=now}
     const t=CD.trip,todo=P.filter(p=>!CD.up.has(p.id));
     if(todo.length){let n=P.length-todo.length;await pool(todo,6,async p=>{if(S.photos!==P)return;ok(await CD.sb.storage.from('previews').upload(pathOf(t,p.id),toBlob(p.url),{contentType:'image/jpeg',upsert:true,cacheControl:'31536000'}));if(S.photos!==P)return;CD.up.add(p.id);label(`Saving ${Math.round(++n/P.length*100)}%`)});
-      if(S.photos!==P)return;const r=ok(await CD.sb.from('trips').update({ready:true}).eq('id',t).eq('version',CD.ver).select('version').maybeSingle());if(!r){CD.clash=true;clash();return}CD.ver=r.version;toast('Trip saved. New changes save by themselves.');setTimeout(()=>offerFull(true),900)}
+      if(S.photos!==P)return;const r=ok(await CD.sb.from('trips').update({ready:true}).eq('id',t).eq('version',CD.ver).select('version').maybeSingle());if(!r){CD.clash=true;clash();return}CD.ver=r.version;toast('Trip saved. New changes save by themselves.');setTimeout(()=>SH.want?sharePane():offerFull(true),900)}
     CD.failed=0;
   }catch(e){oops(why(e));CD.failed=Date.now()}
   finally{CD.busy=false;status()}}
@@ -1419,7 +1428,7 @@ const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.resul
 async function openTrip(id){await autosave();let gone=0,n=0;shut();scan.on('Opening your trip','Fetching your saved photos');
   try{const r=ok(await CD.sb.from('trips').select('id,name,data,version').eq('id',id).single()),P=r.data.photos,have=new Set();
     await pool(P,8,async p=>{const f=await CD.sb.storage.from('previews').download(pathOf(id,p.id));if(f.error){if(!navigator.onLine||!/not.?found|400|404/i.test(f.error.message+f.error.status+(f.error.originalError?.status||'')))throw f.error;p.url=grey(p);gone++}else{p.url=await b64(f.data);have.add(p.id)}scan.step(++n/P.length,n%4?null:p)});
-    await attachFull(id,P);applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();
+    await attachFull(id,P);wall(P);applyTrip(r.name,r.data,P);CD.trip=id;CD.ver=r.version;CD.up=have;P.forEach(p=>CD.up.add(p.id));CD.last=stateOf();
     toast(gone?`Opened. ${plural(gone,'photo')} never finished uploading, so ${gone===1?'it shows':'they show'} as plain colour.`:'Trip opened')}
   catch(e){toast(why(e))}finally{scan.off();status()}}
 
@@ -1433,7 +1442,8 @@ function code(email){pane('Check your email',`<p>We sent a code to <b>${esc(emai
 const span=r=>{const f=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});return r.starts===r.ends?f(r.starts):f(r.starts)+' to '+f(r.ends)};
 async function myTrips(){confirmOut=false;pane('My trips','<p>Loading…</p>');
   try{const L=ok(await CD.sb.from('trips').select('id,name,starts,ends,photo_count,cover,ready').order('updated_at',{ascending:false}));
-    pane('My trips',`${L.length?`<ul class="tl">${L.map(r=>`<li data-id="${r.id}"><img class="cv" alt="" data-cv="${r.cover??''}"><div><b>${esc(r.name)}</b><small>${esc(span(r))} · ${plural(r.photo_count,'photo')}${r.ready?'':' · not finished saving'}</small></div><div class="do">${r.id===CD.trip?'<button class="btn" disabled>Open now</button>':'<button class="btn" data-ac="open">Open</button>'}<button class="btn" data-ac="ask">Delete</button></div></li>`).join('')}</ul>`:'<p>No saved trips yet. Add your photos, then press Save trip.</p>'}<div id="acU"></div>${CD.trip&&FS.on?`<button class="btn" data-ac="full">Full-size files for this trip</button>`:''}<footer><small>Signed in as ${esc(CD.user.email||'your account')}</small><button class="lnk" data-ac="out">Sign out</button><button class="lnk" data-ac="askall">Delete my account</button></footer>`);
+    pane('My trips',`${L.length?`<ul class="tl">${L.map(r=>`<li data-id="${r.id}"><img class="cv" alt="" data-cv="${r.cover??''}"><div><b>${esc(r.name)}</b><small>${esc(span(r))} · ${plural(r.photo_count,'photo')}${r.ready?'':' · not finished saving'}<i data-sh="${r.id}"></i></small></div><div class="do">${r.id===CD.trip?'<button class="btn" disabled>Open now</button>':'<button class="btn" data-ac="open">Open</button>'}<button class="btn" data-ac="ask">Delete</button></div></li>`).join('')}</ul>`:'<p>No saved trips yet. Add your photos, then press Save trip.</p>'}<div id="acU"></div>${CD.trip&&FS.on?`<button class="btn" data-ac="full">Full-size files for this trip</button>`:''}<footer><small>Signed in as ${esc(CD.user.email||'your account')}</small><button class="lnk" data-ac="out">Sign out</button><button class="lnk" data-ac="askall">Delete my account</button></footer>`);
+    if(SH.on)api('shares').then(L=>L.forEach(id=>{const e=document.querySelector(`[data-sh="${id}"]`);if(e)e.textContent=' · link shared'})).catch(()=>{});
     if(FS.on)api('usage').then(u=>{if($('acU'))$('acU').innerHTML=bar(u)}).catch(()=>{});
     document.querySelectorAll('[data-cv]').forEach(async im=>{const id=im.dataset.cv;if(!id)return im.style.visibility='hidden';const f=await CD.sb.storage.from('previews').download(pathOf(im.closest('li').dataset.id,id));if(f.data){im.onload=()=>URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(f.data)}else im.style.visibility='hidden'})}
   catch(e){oops(why(e))}}
@@ -1516,12 +1526,55 @@ $('againIn').onchange=e=>{const m=new Map();[...e.target.files].forEach(f=>m.set
 Object.assign(DO,{fullall:()=>{shut();queueFull(true)},fullph:()=>{shut();queueFull(false)},full:()=>offerFull(),pick:()=>$('againIn').click()});
 
 /* ----- reading them back ----- */
-async function attachFull(trip,P){if(!FS.on)return;let L;try{L=await api('links',{json:{trip}})}catch(e){toast('Full-size files are out of reach right now. Showing small copies.');return}
-  const by=new Map(P.map(p=>[p.id,p]));L.forEach(r=>{const p=by.get(r.photo);if(!p)return;p.cloud={...p.cloud,[r.kind]:r.url};if(r.kind==='photo')p.src=r.url;else p.vid={live:!!p.was?.live,dur:p.was?.dur||0,at:p.was?.at||0,file:null,src:r.url,url:null}})}
+async function attachFull(trip,P){if(!FS.on)return;let L;try{L=await api('links',{json:{trip}})}catch(e){toast('Full-size files are out of reach right now. Showing small copies.');return}hang(L,P)}
+function hang(L,P){const by=new Map(P.map(p=>[p.id,p]));L.forEach(r=>{const p=by.get(r.photo);if(!p)return;p.cloud={...p.cloud,[r.kind]:r.url};if(r.kind==='photo')p.src=r.url;else p.vid={live:!!p.was?.live,dur:p.was?.dur||0,at:p.was?.at||0,file:null,src:r.url,url:null}})}
 window.lbExtra=p=>{const L=['photo','video'].filter(k=>typeof p.cloud?.[k]==='string');return L.map(k=>`<a class="btn" href="${esc(p.cloud[k])}&d=1" download>Download original ${k}</a>`).join('')};
 async function wipeFull(path){if(!FS.on)return;for(let i=0;i<50;i++)if(!(await api(path,{method:'DELETE'})).more)return}
-const fsBoot=()=>api('status',{auth:false}).then(r=>{FS.on=!!r.on}).catch(()=>{});
+const fsBoot=()=>api('status',{auth:false}).then(r=>{FS.on=!!r.on;SH.on=!!r.share}).catch(()=>{});
+/* ---------- SHARE LINKS (hosted site only) ---------- */
+const SH={on:false,want:false,link:null};
+$('moreBtn').parentNode.insertAdjacentHTML('beforebegin','<button class="btn ic" id="shareBtn" aria-label="Share trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg></button>');
+$('more').insertAdjacentHTML('afterbegin','<button data-share>Share trip</button>');
+const shareURL=k=>`${location.origin}/trip?s=${k}`;
+$('shareBtn').onclick=()=>shareTrip();$('more').querySelector('[data-share]').onclick=()=>shareTrip();
+function shareTrip(){
+  if(S.sample){toast('This is the sample trip. Add your own photos first, then share.');return}
+  if(!CD.sb||CD.user&&!SH.on){pane('Sharing is not switched on yet','<p>Share links will work once the site owner finishes the setup.</p>');return}
+  if(!CD.user||!CD.trip||CD.up.size<S.photos.length){pane('Save this trip first','<p>A share link opens the saved copy of your trip, so it has to be saved once.</p><button class="btn pri" data-ac="savefirst">Save trip</button>');return}
+  sharePane()}
+async function sharePane(){SH.want=false;pane('Share this trip','<p>Loading…</p>');
+  try{SH.link=(await api('share?trip='+CD.trip)).link;if(stateOf()!==CD.last)autosave();if(dlg.open)drawShare()}catch(e){oops(why(e))}}
+const until=d=>new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+function drawShare(){const L=SH.link,o=L||{places:true,full:false},opt=(id,on,t,s)=>`<label class="tg2"><input type="checkbox" id="${id}"${on?' checked':''}><span><b>${t}</b><small>${s}</small></span></label>`;
+  const orig=S.photos.some(p=>p.cloud?.photo||p.cloud?.video);
+  pane(L?'Your trip is shared':'Share this trip',`<p>Anyone with the link can look at this trip. They do not need an account and cannot change anything.</p>
+   ${L?`<div class="lk"><input id="shL" readonly aria-label="Share link" value="${esc(shareURL(L.token))}"><button class="btn pri" data-ac="shcopy">Copy</button></div>${navigator.share?'<button class="btn" data-ac="shsend">Send it…</button>':''}`:''}
+   ${opt('shP',o.places,'Show the map and place names','Pins are placed to about 1 km, never the exact spot.')}
+   ${FS.on&&(orig||o.full)?opt('shF',o.full,'Allow full-size photos and videos','Visitors can download your original files. These can contain the exact place and time they were taken.'):''}
+   <label class="sl">Link works<select id="shD">${L?`<option value="">${L.expires?'Until '+esc(until(L.expires)):'Until I turn it off'}</option>`:''}${L&&!L.expires?'':'<option value="0">Until I turn it off</option>'}<option value="7">For 7 days</option><option value="30">For 30 days</option></select></label>
+   ${L?'<button class="btn" data-ac="shoff">Turn off this link</button>':'<button class="btn pri" data-ac="shon">Create link</button>'}
+   <p class="fine">Expenses and photos you removed are never shared. Captions and journal text are. Changes you save show up in the link too.</p>`);
+  if(L)['shP','shF','shD'].forEach(id=>{const e=$(id);if(e)e.onchange=()=>setShare('Link updated')})}
+async function setShare(msg){const d=$('shD').value,json={trip:CD.trip,places:$('shP').checked,full:!!$('shF')?.checked,days:d===''?null:+d},all=[...$('ac').querySelectorAll('input,select,button')];oops('');all.forEach(e=>e.disabled=true);
+  try{SH.link=(await api('share',{json})).link;if(dlg.open)drawShare();if(msg)toast(msg)}catch(e){all.forEach(e=>e.disabled=false);if(SH.link)drawShare();oops(why(e))}}
+Object.assign(DO,{savefirst:()=>{SH.want=true;if(CD.user)shut();saveTrip()},shon:()=>setShare(),
+  shcopy:async b=>{const i=$('shL');try{await navigator.clipboard.writeText(i.value)}catch(e){i.select();document.execCommand('copy')}b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600)},
+  shsend:()=>navigator.share({title:tripName(),url:$('shL').value}).catch(()=>{}),
+  shoff:async b=>{b.disabled=true;try{await api('share?trip='+CD.trip,{method:'DELETE'});SH.link=null;drawShare();toast('Link turned off. Anyone who has it open may still see photos for up to two hours.')}catch(e){oops(why(e));b.disabled=false}}});
+
+/* ----- what a visitor sees ----- */
+if(SHARED){document.documentElement.classList.add('shared');$('tripName').readOnly=true;$('tripName').value='';$('hT').textContent='';$('hP').textContent='Opening the trip';$('shot').innerHTML='';
+  $('addBtn').insertAdjacentHTML('beforebegin','<a class="btn pri sm" id="ownBtn" href="/">Make your own</a>');
+  for(const k of ['drop','dragenter'])addEventListener(k,e=>{e.preventDefault();e.stopImmediatePropagation()},true)}
+async function openShared(){let r;
+  try{const q=await fetch('/api/shared?s='+encodeURIComponent(SHARED));if(q.status===404||q.status===400)return ended('This link has ended','Ask the person who sent it for a new one.');if(!q.ok)throw 0;r=await q.json()}catch(e){return ended('Could not open the trip','Check your internet, then reload this page.')}
+  const P=r.data.photos;if(!P.length)return ended('Nothing here yet','This trip has no photos to show.');
+  document.title=r.name;$('hT').textContent=r.name.split(',')[0];let n=0;
+  await pool(P,8,async p=>{try{const f=await fetch(p.small);if(!f.ok)throw 0;p.url=await b64(await f.blob())}catch(e){p.url=grey(p)}delete p.small;$('hP').textContent=`Opening ${++n} of ${P.length} photos`});
+  hang(r.full,P);wall(P);applyTrip(r.name,r.data,P);document.documentElement.classList.add('open');go(SH.first||'home')}
+function ended(t,s){document.documentElement.classList.add('ended');$('hT').textContent=t;$('hT').classList.add('long');$('hP').textContent=s;document.title=t}
+if(SHARED)SH.first=location.hash.slice(1);
 /* ---------- boot ---------- */
-(async()=>{renderNav();for(const f of ['500 20px Geist','600 20px Geist','800 20px Geist','500 20px Newsreader','italic 400 20px Newsreader'])document.fonts?.load(f).catch(()=>{});const h=location.hash.slice(1);if(h&&h!=='home')go(h);await Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1200))]);await loadSample();go(location.hash.slice(1)||'home');if(typeof cloudBoot==='function')cloudBoot()})();
+(async()=>{renderNav();for(const f of ['500 20px Geist','600 20px Geist','800 20px Geist','500 20px Newsreader','italic 400 20px Newsreader'])document.fonts?.load(f).catch(()=>{});const h=location.hash.slice(1);if(h&&h!=='home')go(h);await Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1200))]);if(SHARED&&typeof openShared==='function'){await openShared();return}await loadSample();go(location.hash.slice(1)||'home');if(typeof cloudBoot==='function')cloudBoot()})();
 </script>
 </body></html>

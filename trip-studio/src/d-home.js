@@ -122,5 +122,5 @@ function homeLoop(now){requestAnimationFrame(homeLoop);if(cur!=='home'||document
   if(HR.list.length>1&&!reduce&&HR.p<.12&&now-HR.at>7000&&!$('lb').classList.contains('on'))heroShow(HR.i+1,now);
   if(FILM.vis&&now-FILM.last>32){const first=!FILM.last;FILM.last=now;if(!reduce||first||!FILM.st){FILM.st=1;document.querySelectorAll('[data-film]').forEach((b,i)=>{const P=FILM.plans[b.dataset.film];if(!P)return;const c=b.firstElementChild;renderAt(c.getContext('2d'),360,640,reduce?P.segs[1].s+1:(now/1000+i*2.3)%(P.len-.05),P)})}}}
 requestAnimationFrame(homeLoop);
-REFRESH.home=()=>{buildHero();build3d();$('k0').textContent=S.sample?'You are looking at a sample trip, made from openly licensed photos.':'Your photos stay on this device.';buildFilms();buildRoll();onScrollHome()};
+REFRESH.home=()=>{buildHero();build3d();$('k0').textContent=S.sample?'You are looking at a sample trip, made from openly licensed photos.':SHARED?'Shared with you. Only the person who made this trip can change it.':'Your photos stay on this device.';buildFilms();buildRoll();onScrollHome()};
 ENTER.home=()=>{size3d();onScrollHome()};

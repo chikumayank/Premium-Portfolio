@@ -53,8 +53,8 @@ $('againIn').onchange=e=>{const m=new Map();[...e.target.files].forEach(f=>m.set
 Object.assign(DO,{fullall:()=>{shut();queueFull(true)},fullph:()=>{shut();queueFull(false)},full:()=>offerFull(),pick:()=>$('againIn').click()});
 
 /* ----- reading them back ----- */
-async function attachFull(trip,P){if(!FS.on)return;let L;try{L=await api('links',{json:{trip}})}catch(e){toast('Full-size files are out of reach right now. Showing small copies.');return}
-  const by=new Map(P.map(p=>[p.id,p]));L.forEach(r=>{const p=by.get(r.photo);if(!p)return;p.cloud={...p.cloud,[r.kind]:r.url};if(r.kind==='photo')p.src=r.url;else p.vid={live:!!p.was?.live,dur:p.was?.dur||0,at:p.was?.at||0,file:null,src:r.url,url:null}})}
+async function attachFull(trip,P){if(!FS.on)return;let L;try{L=await api('links',{json:{trip}})}catch(e){toast('Full-size files are out of reach right now. Showing small copies.');return}hang(L,P)}
+function hang(L,P){const by=new Map(P.map(p=>[p.id,p]));L.forEach(r=>{const p=by.get(r.photo);if(!p)return;p.cloud={...p.cloud,[r.kind]:r.url};if(r.kind==='photo')p.src=r.url;else p.vid={live:!!p.was?.live,dur:p.was?.dur||0,at:p.was?.at||0,file:null,src:r.url,url:null}})}
 window.lbExtra=p=>{const L=['photo','video'].filter(k=>typeof p.cloud?.[k]==='string');return L.map(k=>`<a class="btn" href="${esc(p.cloud[k])}&d=1" download>Download original ${k}</a>`).join('')};
 async function wipeFull(path){if(!FS.on)return;for(let i=0;i<50;i++)if(!(await api(path,{method:'DELETE'})).more)return}
-const fsBoot=()=>api('status',{auth:false}).then(r=>{FS.on=!!r.on}).catch(()=>{});
+const fsBoot=()=>api('status',{auth:false}).then(r=>{FS.on=!!r.on;SH.on=!!r.share}).catch(()=>{});

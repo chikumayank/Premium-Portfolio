@@ -340,6 +340,7 @@ const MI=Object.fromEntries(MOODS.map((m,i)=>[m.k,i]));
 const DAYC=['#ff6a3d','#ffb547','#3ccf7a','#3aa7ff','#8b7cff','#ff4f8b','#2fd3c4','#f4c9d8','#c2ad94','#ffd23f'];
 
 const S={photos:[],removed:new Set(),sample:true,places:[],days:[],trip:'Japan, April 2026',ver:0,board:null,journal:{}};
+const SHARED=/\/trip$/.test(location.pathname)&&new URLSearchParams(location.search).get('s')||'';   // set when a visitor opens a share link
 const live=()=>S.photos.filter(p=>!S.removed.has(p.id));
 
 /* ---------- EXIF ---------- */
@@ -617,7 +618,7 @@ $('tripName').addEventListener('input',e=>{S.trip=e.target.value;storyDirty()});
 const VIEWS=[['home','Trip'],['library','Photos'],['map','Map'],['story','Film'],['ask','Search'],['clean','Clean up'],['wrapped','Recap'],['split','Expenses']];
 let cur='home';
 function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.slice(0,4).map(([k,t])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}">${t}</button>`).join('');$('cnt').textContent=n||''}
-function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';const prev=cur;cur=v;
+function go(v){if(!VIEWS.some(x=>x[0]===v)||SHARED&&(v==='clean'||v==='split'))v='home';const prev=cur;cur=v;
   const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();document.body.classList.toggle('solid',v!=='home'&&v!=='map');if(prev!==v)scrollTo(0,0);ENTER[v]?.()};
   if(prev!==v&&v!=='story')stopStory();
   if(document.startViewTransition&&!reduce&&prev!==v)document.startViewTransition(swap).ready.catch(()=>{});else swap();
@@ -754,7 +755,7 @@ function homeLoop(now){requestAnimationFrame(homeLoop);if(cur!=='home'||document
   if(HR.list.length>1&&!reduce&&HR.p<.12&&now-HR.at>7000&&!$('lb').classList.contains('on'))heroShow(HR.i+1,now);
   if(FILM.vis&&now-FILM.last>32){const first=!FILM.last;FILM.last=now;if(!reduce||first||!FILM.st){FILM.st=1;document.querySelectorAll('[data-film]').forEach((b,i)=>{const P=FILM.plans[b.dataset.film];if(!P)return;const c=b.firstElementChild;renderAt(c.getContext('2d'),360,640,reduce?P.segs[1].s+1:(now/1000+i*2.3)%(P.len-.05),P)})}}}
 requestAnimationFrame(homeLoop);
-REFRESH.home=()=>{buildHero();build3d();$('k0').textContent=S.sample?'You are looking at a sample trip, made from openly licensed photos.':'Your photos stay on this device.';buildFilms();buildRoll();onScrollHome()};
+REFRESH.home=()=>{buildHero();build3d();$('k0').textContent=S.sample?'You are looking at a sample trip, made from openly licensed photos.':SHARED?'Shared with you. Only the person who made this trip can change it.':'Your photos stay on this device.';buildFilms();buildRoll();onScrollHome()};
 ENTER.home=()=>{size3d();onScrollHome()};
 /* ---------- LIBRARY ---------- */
 const LIB={by:'day',sort:'time',sel:null};
@@ -802,12 +803,12 @@ async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=
    <div class="row"><span>When</span><b>${fmtDate(p.t)}, ${fmtTime(p.t)}${p.tApprox?' (file date)':''}</b></div>
    <div class="row"><span>Day</span><b>${dayName(p.day)}</b></div>
    <div class="row"><span>Place</span><b>${p.place>=0?esc(placeName(p)):'No location'}</b></div>
-   ${p.lat!=null?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
+   ${p.lat!=null&&!SHARED?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
    ${p.vid?`<div class="row"><span>${isLive(p)?'Live Photo':'Video'}</span><b>${isLive(p)?p.vid.dur.toFixed(1)+' s of motion':secs(p.vid.dur)}</b></div>`:''}
    <div class="row"><span>Light</span><b>${MOODS[MI[p.mood]].n}</b></div>
-   <div class="row"><span>Sharpness</span><b>${Math.round(p.sharp*100)}/100${p.blurry?' · blurry':''}</b></div>
+   ${SHARED?'':`<div class="row"><span>Sharpness</span><b>${Math.round(p.sharp*100)}/100${p.blurry?' · blurry':''}</b></div>
    <div class="row"><span>Photo score</span><b>${Math.round(clamp(p.score,0,1)*100)}/100</b></div>
-   ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}
+   ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}`}
    <div class="sw">${p.sw.slice(0,6).map(c=>`<i style="background:${rgb(c)}"></i>`).join('')}</div>
    ${window.lbExtra?.(p)||''}
    <p class="fine" style="margin-top:22px">Similar photos</p><div class="sim">${sim.map(x=>`<img src="${x.url}" data-id="${x.id}" alt="Similar photo">`).join('')}</div>`;
@@ -885,7 +886,7 @@ function drawMap(){if(cur!=='map')return;mapSize();const {W,H,d,c}=MP,x=$('mapC'
     e.classList.toggle('on',g.i.includes(MP.open));e.style.transform=`translate3d(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px,0)`;e.style.zIndex=Math.round(g.y)+1000});
   [...box.children].forEach(e=>{if(!seen.has(e.dataset.k))e.remove()});
   // town names, biggest first, never on top of a pin or each other
-  if(GEO){const B=G2.map(g=>[g.x-42,g.y-82,g.x+42,g.y+8]);let k=0;x.textAlign='left';x.textBaseline='middle';for(const q of GEO.place){if(k>42)break;const [px,py]=toS(q.m);if(px<8||px>W-20||py<70||py>H-20)continue;const big=q.pop>3000,sz=big?15:13;x.font=`${big?500:400} ${sz}px Geist,Inter,sans-serif`;const w=x.measureText(q.n).width,b=[px-6,py-11,px+w+14,py+11];if(B.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]))continue;B.push(b);k++;x.fillStyle='#8d9299';x.beginPath();x.arc(px,py,big?2.5:1.8,0,7);x.fill();x.lineWidth=3;x.strokeStyle='#101214';x.strokeText(q.n,px+8,py);x.fillStyle=big?'#d7dadf':'#a0a5ad';x.fillText(q.n,px+8,py)}}}
+  if(GEO){const mh=$('mapT').parentNode,B=G2.map(g=>[g.x-42,g.y-82,g.x+42,g.y+8]);B.push([0,0,mh.offsetLeft+mh.offsetWidth+8,mh.offsetTop+mh.offsetHeight+8]);let k=0;x.textAlign='left';x.textBaseline='middle';for(const q of GEO.place){if(k>42)break;const [px,py]=toS(q.m);if(px<8||px>W-20||py<70||py>H-20)continue;const big=q.pop>3000,sz=big?15:13;x.font=`${big?500:400} ${sz}px Geist,Inter,sans-serif`;const w=x.measureText(q.n).width,b=[px-6,py-11,px+w+14,py+11];if(B.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]))continue;B.push(b);k++;x.fillStyle='#8d9299';x.beginPath();x.arc(px,py,big?2.5:1.8,0,7);x.fill();x.lineWidth=3;x.strokeStyle='#101214';x.strokeText(q.n,px+8,py);x.fillStyle=big?'#d7dadf':'#a0a5ad';x.fillText(q.n,px+8,py)}}}
 const camFor=(idx,zoom)=>{const m=idx.map(i=>MP.stops[i].m),xs=m.map(p=>p[0]),ys=m.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),small=MP.W<700,pw=small?60:180,pt=small?210:230,pb=small?210:150;
   const s=clamp(Math.min((MP.W-pw*2)/Math.max(x1-x0,1e-6),(MP.H-pt-pb)/Math.max(y1-y0,1e-6)),8,zoom||900);return{x:(x0+x1)/2,y:(y0+y1)/2+(pb-pt)/2/s,s}};
 let fly=0;function flyTo(to,T=1400){cancelAnimationFrame(fly);if(reduce){MP.c=to;later();return}const a={...MP.c},t0=performance.now(),dist=Math.hypot((to.x-a.x)*a.s,(to.y-a.y)*a.s)/MP.W,dip=Math.min(1.2,Math.log2(1+dist)*.5);
@@ -1335,6 +1336,6 @@ $('exl').onclick=e=>{const b=e.target.closest('[data-dx]');if(b){SP.ex.splice(+b
 renderSplit();
 
 /* ---------- boot ---------- */
-(async()=>{renderNav();for(const f of ['500 20px Geist','600 20px Geist','800 20px Geist','500 20px Newsreader','italic 400 20px Newsreader'])document.fonts?.load(f).catch(()=>{});const h=location.hash.slice(1);if(h&&h!=='home')go(h);await Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1200))]);await loadSample();go(location.hash.slice(1)||'home');if(typeof cloudBoot==='function')cloudBoot()})();
+(async()=>{renderNav();for(const f of ['500 20px Geist','600 20px Geist','800 20px Geist','500 20px Newsreader','italic 400 20px Newsreader'])document.fonts?.load(f).catch(()=>{});const h=location.hash.slice(1);if(h&&h!=='home')go(h);await Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1200))]);if(SHARED&&typeof openShared==='function'){await openShared();return}await loadSample();go(location.hash.slice(1)||'home');if(typeof cloudBoot==='function')cloudBoot()})();
 </script>
 </body></html>

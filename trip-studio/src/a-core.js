@@ -20,6 +20,7 @@ const MI=Object.fromEntries(MOODS.map((m,i)=>[m.k,i]));
 const DAYC=['#ff6a3d','#ffb547','#3ccf7a','#3aa7ff','#8b7cff','#ff4f8b','#2fd3c4','#f4c9d8','#c2ad94','#ffd23f'];
 
 const S={photos:[],removed:new Set(),sample:true,places:[],days:[],trip:'Japan, April 2026',ver:0,board:null,journal:{}};
+const SHARED=/\/trip$/.test(location.pathname)&&new URLSearchParams(location.search).get('s')||'';   // set when a visitor opens a share link
 const live=()=>S.photos.filter(p=>!S.removed.has(p.id));
 
 /* ---------- EXIF ---------- */

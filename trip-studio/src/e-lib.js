@@ -44,12 +44,12 @@ async function showLB(anim){const p=pById(LBs.ids[LBs.i]);if(!p)return;const im=
    <div class="row"><span>When</span><b>${fmtDate(p.t)}, ${fmtTime(p.t)}${p.tApprox?' (file date)':''}</b></div>
    <div class="row"><span>Day</span><b>${dayName(p.day)}</b></div>
    <div class="row"><span>Place</span><b>${p.place>=0?esc(placeName(p)):'No location'}</b></div>
-   ${p.lat!=null?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
+   ${p.lat!=null&&!SHARED?`<div class="row"><span>GPS</span><b>${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</b></div>`:''}
    ${p.vid?`<div class="row"><span>${isLive(p)?'Live Photo':'Video'}</span><b>${isLive(p)?p.vid.dur.toFixed(1)+' s of motion':secs(p.vid.dur)}</b></div>`:''}
    <div class="row"><span>Light</span><b>${MOODS[MI[p.mood]].n}</b></div>
-   <div class="row"><span>Sharpness</span><b>${Math.round(p.sharp*100)}/100${p.blurry?' · blurry':''}</b></div>
+   ${SHARED?'':`<div class="row"><span>Sharpness</span><b>${Math.round(p.sharp*100)}/100${p.blurry?' · blurry':''}</b></div>
    <div class="row"><span>Photo score</span><b>${Math.round(clamp(p.score,0,1)*100)}/100</b></div>
-   ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}
+   ${dup?`<div class="row"><span>Duplicate of</span><b>a sharper shot</b></div>`:''}`}
    <div class="sw">${p.sw.slice(0,6).map(c=>`<i style="background:${rgb(c)}"></i>`).join('')}</div>
    ${window.lbExtra?.(p)||''}
    <p class="fine" style="margin-top:22px">Similar photos</p><div class="sim">${sim.map(x=>`<img src="${x.url}" data-id="${x.id}" alt="Similar photo">`).join('')}</div>`;

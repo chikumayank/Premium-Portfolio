@@ -89,7 +89,7 @@ $('tripName').addEventListener('input',e=>{S.trip=e.target.value;storyDirty()});
 const VIEWS=[['home','Trip'],['library','Photos'],['map','Map'],['story','Film'],['ask','Search'],['clean','Clean up'],['wrapped','Recap'],['split','Expenses']];
 let cur='home';
 function renderNav(){const n=cleanQueue().length;$('nav').innerHTML=VIEWS.slice(0,4).map(([k,t])=>`<button class="nb${k===cur?' on':''}" data-go="${k}" aria-current="${k===cur?'page':'false'}">${t}</button>`).join('');$('cnt').textContent=n||''}
-function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';const prev=cur;cur=v;
+function go(v){if(!VIEWS.some(x=>x[0]===v)||SHARED&&(v==='clean'||v==='split'))v='home';const prev=cur;cur=v;
   const swap=()=>{VIEWS.forEach(([k])=>$('v-'+k).classList.toggle('on',k===v));renderNav();document.body.classList.toggle('solid',v!=='home'&&v!=='map');if(prev!==v)scrollTo(0,0);ENTER[v]?.()};
   if(prev!==v&&v!=='story')stopStory();
   if(document.startViewTransition&&!reduce&&prev!==v)document.startViewTransition(swap).ready.catch(()=>{});else swap();

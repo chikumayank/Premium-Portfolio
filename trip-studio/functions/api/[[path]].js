@@ -44,8 +44,42 @@ async function clear(env, prefix) {
   return true;
 }
 
+/* expiring links to the full-size files of one trip */
+async function fileLinks(env, owner, trip, hours) {
+  const rows = await db(env, `media?select=photo,kind,size,name&ready=is.true&owner=eq.${owner}&trip=eq.${trip}&limit=2000`);
+  const exp = (Math.floor(Date.now() / 36e5) + hours) * 36e5;
+  return Promise.all(rows.map(async r => { const k = keyOf(owner, trip, r.photo, r.kind); return { photo: r.photo, kind: r.kind, size: r.size, url: `/api/file?${new URLSearchParams({ k, e: exp, n: r.name, s: await sign(env, `read:${k}:${exp}:${r.name}`) })}` }; }));
+}
+
+/* ----- shared trips ----- */
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const openShare = async (env, url, data) => { const s = url.searchParams.get('s') || ''; return (TOKEN.test(s) && await rpc(env, 'share_open', { p_token: s, p_data: data })) || stop(404, 'no_share'); };
+const SHOW = ['id', 'w', 'h', 'iw', 'ih', 't', 'z', 'tApprox', 'L', 'Sat', 'con', 'hue', 'avg', 'sw', 'mood', 'lap', 'hash', 'cap', 'word', 'tags', 'score', 'score0', 'blurry', 'dupOf', 'was'];
+/* a copy with only what a visitor may see: no removed photos, expenses, file names or exact positions */
+function trim(o) {
+  const d = o.data, gone = new Set(d.removed || []), kept = (d.photos || []).filter(p => !gone.has(p.id)), ids = new Set(kept.map(p => p.id));
+  const photos = kept.map(p => {
+    const q = {}; for (const k of SHOW) if (p[k] != null) q[k] = p[k];
+    if (!ids.has(q.dupOf)) delete q.dupOf;
+    if (o.places && p.lat != null && p.lon != null) { q.lat = Math.round(p.lat * 100) / 100; q.lon = Math.round(p.lon * 100) / 100; const n = d.places?.[p.place]; if (n) q.pname = String(n); }
+    return q;
+  });
+  const journal = {}; [...new Set(kept.map(p => p.day))].sort((a, b) => a - b).forEach((day, i) => { if (d.journal?.[day]) journal[i] = d.journal[day]; });
+  return { v: d.v, film: d.film, board: d.board?.filter?.(i => ids.has(i)) || null, journal, photos };
+}
+/* short-lived addresses for the small copies */
+async function previews(env, owner, trip, ids) {
+  const out = {};
+  for (let i = 0; i < ids.length; i += 500) {
+    const part = ids.slice(i, i + 500), r = await fetch(env.SUPABASE_URL + '/storage/v1/object/sign/previews', { method: 'POST', headers: head(env), body: JSON.stringify({ expiresIn: 3600, paths: part.map(n => `${owner}/${trip}/${n}.jpg`) }) });
+    if (!r.ok) { console.error('sign', r.status, await r.text()); stop(502, 'database'); }
+    (await r.json()).forEach((x, k) => { if (x.signedURL) out[part[k]] = env.SUPABASE_URL + '/storage/v1' + x.signedURL; });
+  }
+  return out;
+}
+
 const ROUTES = {
-  'GET status': async () => json({ on: true }),
+  'GET status': async ({ env }) => json({ on: !!env.MEDIA, share: true }),
   'GET usage': async ({ env, req }) => json(await rpc(env, 'media_usage', { p_owner: await who(env, req) })),
 
   'POST start': async ({ env, req }) => {
@@ -83,9 +117,7 @@ const ROUTES = {
 
   'POST links': async ({ env, req }) => {
     const me = await who(env, req), { trip } = await req.json().catch(() => ({})); if (!UUID.test(trip || '')) stop(400, 'bad_request');
-    const rows = await db(env, `media?select=photo,kind,size,name&ready=is.true&owner=eq.${me}&trip=eq.${trip}&limit=2000`);
-    const exp = (Math.floor(Date.now() / 36e5) + 25) * 36e5;            // steady within the hour, so browsers can reuse downloads
-    return json(await Promise.all(rows.map(async r => { const k = keyOf(me, trip, r.photo, r.kind); return { photo: r.photo, kind: r.kind, size: r.size, url: `/api/file?${new URLSearchParams({ k, e: exp, n: r.name, s: await sign(env, `read:${k}:${exp}:${r.name}`) })}` }; })));
+    return json(await fileLinks(env, me, trip, 25));                       // steady within the hour, so browsers can reuse downloads
   },
   'GET file': async ({ env, req, url }) => {
     const q = url.searchParams, k = q.get('k') || '', e = q.get('e') || '', name = q.get('n') || 'file';
@@ -100,6 +132,35 @@ const ROUTES = {
     return new Response(o.body, { status, headers: h });
   },
 
+  'GET share': async ({ env, req, url }) => {
+    const me = await who(env, req), t = url.searchParams.get('trip') || ''; if (!UUID.test(t)) stop(400, 'bad_request');
+    return json({ link: await rpc(env, 'share_get', { p_owner: me, p_trip: t }) });
+  },
+  'GET shares': async ({ env, req }) => json(await rpc(env, 'share_list', { p_owner: await who(env, req) })),
+  'POST share': async ({ env, req }) => {
+    const me = await who(env, req), b = await req.json().catch(() => ({}));
+    if (!UUID.test(b.trip || '') || typeof b.places !== 'boolean' || typeof b.full !== 'boolean' || ![null, 0, 7, 30].includes(b.days ?? null)) stop(400, 'bad_request');
+    const link = await rpc(env, 'share_set', { p_owner: me, p_trip: b.trip, p_places: b.places, p_full: b.full, p_days: b.days ?? null });
+    if (link.error) stop(404, link.error);
+    return json({ link });
+  },
+  'DELETE share': async ({ env, req, url }) => {
+    const me = await who(env, req), t = url.searchParams.get('trip') || ''; if (!UUID.test(t)) stop(400, 'bad_request');
+    await rpc(env, 'share_off', { p_owner: me, p_trip: t }); return json({ ok: true });
+  },
+  /* open to anyone who holds the link */
+  'GET shared': async ({ env, url }) => {
+    const o = await openShare(env, url, true), data = trim(o), ids = new Set(data.photos.map(p => p.id));
+    const [small, full] = await Promise.all([previews(env, o.owner, o.trip, [...ids]), o.full && env.MEDIA ? fileLinks(env, o.owner, o.trip, 2) : []]);
+    data.photos.forEach(p => p.small = small[p.id]);
+    return json({ name: o.name, data, full: full.filter(f => ids.has(f.photo)) });
+  },
+  'GET cover': async ({ env, url }) => {
+    const o = await openShare(env, url, false); if (o.cover == null || o.removed.includes(o.cover)) stop(404, 'gone');
+    const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/previews/${o.owner}/${o.trip}/${o.cover}.jpg`, { headers: head(env) }); if (!r.ok) stop(404, 'gone');
+    return new Response(r.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=300', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
+  },
+
   'DELETE trip': async ({ env, req, url }) => {
     const me = await who(env, req), t = url.searchParams.get('id') || ''; if (!UUID.test(t)) stop(400, 'bad_request');
     if (await clear(env, `${me}/${t}/`)) return json({ more: true });
@@ -110,11 +171,13 @@ const ROUTES = {
     await db(env, `media?owner=eq.${me}`, { method: 'DELETE' }); return json({ ok: true });
   }
 };
+const OPEN = new Set(['status', 'share', 'shares', 'shared', 'cover']);   // these work without the full-size store
 export async function onRequest({ request: req, env, params }) {
   const url = new URL(req.url), path = [].concat(params.path || []).join('/');
   try {
-    if (!env.MEDIA || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ on: false, error: 'not_set_up' }, 503);
+    if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return json({ on: false, error: 'not_set_up' }, 503);
     const f = ROUTES[req.method + ' ' + path]; if (!f) return json({ error: 'not_found' }, 404);
+    if (!env.MEDIA && !OPEN.has(path)) return json({ error: 'not_set_up' }, 503);
     return await f({ env, req, url });
   } catch (e) { if (e instanceof Stop) return json(e.body, e.status); console.error(path, e && e.stack || e); return json({ error: 'server' }, 500); }
 }

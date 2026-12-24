@@ -132,3 +132,52 @@ end $$;
 revoke all on function public.media_usage(uuid), public.media_start(uuid, uuid, int, text, bigint, text, text), public.media_done(uuid, uuid, int, text, bigint) from public, anon, authenticated;
 grant execute on function public.media_usage(uuid), public.media_start(uuid, uuid, int, text, bigint, text, text), public.media_done(uuid, uuid, int, text, bigint) to service_role;
 grant select on public.trips to service_role;
+
+
+-- ===== Share links =====
+-- One link per trip. Only the website's server can read this table; it hands out a trimmed copy of the trip.
+create table if not exists public.shares (
+  trip    uuid primary key references public.trips(id) on delete cascade,
+  token   text not null unique default replace(replace(rtrim(encode(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()), 'base64'), '='), '+', '-'), '/', '_'),
+  places  boolean not null default true,    -- show the map and place names
+  full_size boolean not null default false, -- let visitors open and download the original files
+  expires timestamptz,                      -- empty = works until it is turned off
+  created_at timestamptz not null default now()
+);
+alter table public.shares enable row level security;
+revoke all on public.shares from anon, authenticated;
+grant all on public.shares to service_role;
+
+create or replace function public.share_get(p_owner uuid, p_trip uuid) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('token', s.token, 'places', s.places, 'full', s.full_size, 'expires', s.expires)
+  from public.shares s join public.trips t on t.id = s.trip
+  where s.trip = p_trip and t.owner = p_owner and (s.expires is null or s.expires > now())
+$$;
+-- p_days: 0 = no end date, null = keep the end date it has. A link that has ended is replaced by a new one.
+create or replace function public.share_set(p_owner uuid, p_trip uuid, p_places boolean, p_full boolean, p_days int) returns jsonb language plpgsql set search_path = '' as $$
+begin
+  if not exists (select 1 from public.trips where id = p_trip and owner = p_owner and ready) then return '{"error":"no_trip"}'; end if;
+  delete from public.shares where trip = p_trip and expires <= now();
+  insert into public.shares as s (trip, places, full_size, expires)
+  values (p_trip, p_places, p_full, case when p_days > 0 then now() + make_interval(days => p_days) end)
+  on conflict (trip) do update set places = excluded.places, full_size = excluded.full_size,
+    expires = case when p_days is null then s.expires else excluded.expires end;
+  return public.share_get(p_owner, p_trip);
+end $$;
+create or replace function public.share_off(p_owner uuid, p_trip uuid) returns void language sql set search_path = '' as $$
+  delete from public.shares s using public.trips t where s.trip = p_trip and t.id = s.trip and t.owner = p_owner
+$$;
+create or replace function public.share_list(p_owner uuid) returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(s.trip), '[]') from public.shares s join public.trips t on t.id = s.trip
+  where t.owner = p_owner and (s.expires is null or s.expires > now())
+$$;
+-- What the server needs to show a shared trip. p_data = false leaves out the heavy part (used for link previews in chat apps).
+create or replace function public.share_open(p_token text, p_data boolean) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('trip', t.id, 'owner', t.owner, 'name', t.name, 'starts', t.starts, 'ends', t.ends, 'cover', t.cover,
+    'count', t.photo_count - coalesce(jsonb_array_length(t.data->'removed'), 0), 'removed', coalesce(t.data->'removed', '[]'),
+    'places', s.places, 'full', s.full_size, 'data', case when p_data then t.data end)
+  from public.shares s join public.trips t on t.id = s.trip
+  where s.token = p_token and (s.expires is null or s.expires > now())
+$$;
+revoke all on function public.share_get(uuid, uuid), public.share_set(uuid, uuid, boolean, boolean, int), public.share_off(uuid, uuid), public.share_list(uuid), public.share_open(text, boolean) from public, anon, authenticated;
+grant execute on function public.share_get(uuid, uuid), public.share_set(uuid, uuid, boolean, boolean, int), public.share_off(uuid, uuid), public.share_list(uuid), public.share_open(text, boolean) to service_role;
