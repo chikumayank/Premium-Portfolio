@@ -546,6 +546,7 @@ const rng=s=>()=>(s=(s+0x6D2B79F5)|0,s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^
 let dl=null;window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 async function save(filename,blob,noteEl){
   const say=t=>noteEl?noteEl.textContent=t:toast(t);
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Saved '+filename);return true}
   if(!dl){say('Saving files works when this page is opened in claude.ai.');return false}
   try{await dl.save({filename,data:blob});say('Saved '+filename);return true}
   catch(e){say(e?.code==='declined'?'Save cancelled.':e?.code==='rate_limited'?'Another save is still open. Try again in a moment.':'Could not save the file.');return false}}
@@ -1011,7 +1012,7 @@ function onScrollHome(){if(cur!=='home')return;const st=$('stage'),r=st.getBound
   const ci=Math.round(G.goal);document.querySelectorAll('#caps>div').forEach((d,i)=>{d.classList.toggle('on',i===ci);d.inert=i!==ci});document.querySelectorAll('#dots button').forEach((d,i)=>d.classList.toggle('on',i===ci));
   $('legend').classList.toggle('on',Math.abs(G.goal-1)<.35);
   const fr=$('films').getBoundingClientRect();document.body.classList.toggle('night',(G.goal>2.45&&r.bottom>60)||(fr.top<60&&fr.bottom>60));document.body.classList.toggle('athome',true);
-  const cr=document.querySelector('.crewband').getBoundingClientRect();document.querySelector('.bar').style.background=fr.top<60&&fr.bottom>60?'#17123f':cr.top<60?'#ffd84a':''}
+  const cr=document.querySelector('.crewband').getBoundingClientRect();document.querySelector('.bar').style.background=fr.top<60&&fr.bottom>60?'#17123f':cr.height&&cr.top<60?'#ffd84a':''}
 addEventListener('scroll',onScrollHome,{passive:true});
 if(!G.ok){$('gl').replaceWith(Object.assign(document.createElement('div'),{id:'gl',className:'nogl'}))}
 
@@ -1627,6 +1628,6 @@ $('exl').onclick=e=>{const b=e.target.closest('[data-dx]');if(b){SP.ex.splice(+b
 renderSplit();
 
 /* ---------- boot ---------- */
-(async()=>{renderNav();await (document.fonts?.ready||Promise.resolve());await loadSample();go(location.hash.slice(1)||'home')})();
+(async()=>{renderNav();await (document.fonts?.ready||Promise.resolve());await loadSample();go(location.hash.slice(1)||'home');if(typeof cloudBoot==='function')cloudBoot()})();
 </script>
 </body></html>

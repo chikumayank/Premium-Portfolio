@@ -88,7 +88,7 @@ function onScrollHome(){if(cur!=='home')return;const st=$('stage'),r=st.getBound
   const ci=Math.round(G.goal);document.querySelectorAll('#caps>div').forEach((d,i)=>{d.classList.toggle('on',i===ci);d.inert=i!==ci});document.querySelectorAll('#dots button').forEach((d,i)=>d.classList.toggle('on',i===ci));
   $('legend').classList.toggle('on',Math.abs(G.goal-1)<.35);
   const fr=$('films').getBoundingClientRect();document.body.classList.toggle('night',(G.goal>2.45&&r.bottom>60)||(fr.top<60&&fr.bottom>60));document.body.classList.toggle('athome',true);
-  const cr=document.querySelector('.crewband').getBoundingClientRect();document.querySelector('.bar').style.background=fr.top<60&&fr.bottom>60?'#17123f':cr.top<60?'#ffd84a':''}
+  const cr=document.querySelector('.crewband').getBoundingClientRect();document.querySelector('.bar').style.background=fr.top<60&&fr.bottom>60?'#17123f':cr.height&&cr.top<60?'#ffd84a':''}
 addEventListener('scroll',onScrollHome,{passive:true});
 if(!G.ok){$('gl').replaceWith(Object.assign(document.createElement('div'),{id:'gl',className:'nogl'}))}
 

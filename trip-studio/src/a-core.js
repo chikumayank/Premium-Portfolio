@@ -8,6 +8,7 @@ const rng=s=>()=>(s=(s+0x6D2B79F5)|0,s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^
 let dl=null;window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 async function save(filename,blob,noteEl){
   const say=t=>noteEl?noteEl.textContent=t:toast(t);
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Saved '+filename);return true}
   if(!dl){say('Saving files works when this page is opened in claude.ai.');return false}
   try{await dl.save({filename,data:blob});say('Saved '+filename);return true}
   catch(e){say(e?.code==='declined'?'Save cancelled.':e?.code==='rate_limited'?'Another save is still open. Try again in a moment.':'Could not save the file.');return false}}

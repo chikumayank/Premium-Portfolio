@@ -57,5 +57,3 @@ $('exF').onsubmit=e=>{e.preventDefault();const w=[...$('eW').querySelectorAll('i
 $('exl').onclick=e=>{const b=e.target.closest('[data-dx]');if(b){SP.ex.splice(+b.dataset.dx,1);renderSplit()}};
 renderSplit();
 
-/* ---------- boot ---------- */
-(async()=>{renderNav();await (document.fonts?.ready||Promise.resolve());await loadSample();go(location.hash.slice(1)||'home')})();
