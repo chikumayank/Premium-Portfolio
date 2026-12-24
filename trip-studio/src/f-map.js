@@ -6,9 +6,13 @@ function unpack(s){const o=[];let i=0,x=0,y=0;const next=()=>{let b,sh=0,r=0;do{
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [a,b] of o){if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b}return{o,b:[x0,y0,x1,y1],p:null}}
 const shapePath=s=>{if(!s.p){s.p=new Path2D();s.o.forEach(([x,y],i)=>i?s.p.lineTo(x,y):s.p.moveTo(x,y));s.o=null}return s.p};
 const loadGeo=()=>geoP||(geoP=fetch('geo/world.json').then(r=>r.json()).then(g=>{for(const k of ['land','lake','urban','river','line'])g[k]=g[k].map(unpack);g.place=g.place.map(([n,lon,lat,pop,c])=>({n,lat,lon,pop,c:g.country[c],m:merc(lat,lon)}));return GEO=g}).catch(e=>{geoP=null;throw e}));
+/* a fuller list for India, fetched only when it can help: towns, villages and holiday places, with other spellings and the state */
+let IND=null,indP=null;const loadIndia=()=>indP||(indP=fetch('geo/india.json').then(r=>r.json()).then(g=>IND=g.town.map(([n,lat,lon,pop,s,a])=>({n,lat,lon,pop,c:g.state[s]||'India',alt:a?a.split('|'):[]}))).catch(e=>{indP=null;throw e}));
+const inIndia=p=>p.lat>6&&p.lat<37.5&&p.lon>68&&p.lon<97.5;
+const towns=()=>IND&&GEO?GEO.place.filter(p=>p.c!=='India').concat(IND):GEO?.place||[];
 /* real names for stops, from the nearest town on the map */
-async function nameStops(){const pl=S.places;if(!pl.some(p=>p.auto))return;try{await loadGeo()}catch(e){return}if(S.places!==pl)return;const calm=window.staysSaved?.();let n=0;const used={};
-  pl.forEach(p=>{if(!p.auto||!/^Stop \d+$/.test(p.name))return;let b=null,bd=70;for(const q of GEO.place){if(Math.abs(q.lat-p.lat)>1)continue;const d=km(p,q)-Math.min(8,q.pop/800);if(d<bd){bd=d;b=q}}if(!b)return;const nm=(bd<14?'':'Near ')+b.n;used[nm]=(used[nm]||0)+1;p.name=used[nm]>1?`${nm} (${used[nm]})`:nm;n++});
+async function nameStops(){const pl=S.places;if(!pl.some(p=>p.auto))return;try{await loadGeo()}catch(e){return}if(pl.some(p=>p.auto&&inIndia(p)))await loadIndia().catch(()=>{});if(S.places!==pl)return;const calm=window.staysSaved?.();let n=0;const used={},T=towns().filter(q=>!q.alt||q.pop>=5);
+  pl.forEach(p=>{if(!p.auto||!/^Stop \d+$/.test(p.name))return;let b=null,bd=70;for(const q of T){if(Math.abs(q.lat-p.lat)>1)continue;const d=km(p,q)-Math.min(8,q.pop/800);if(d<bd){bd=d;b=q}}if(!b)return;const nm=(bd<14?'':'Near ')+b.n;used[nm]=(used[nm]||0)+1;p.name=used[nm]>1?`${nm} (${used[nm]})`:nm;n++});
   if(n)refreshAll();calm?.()}
 function mapSize(){const c=$('mapC'),d=Math.min(2,devicePixelRatio);MP.W=c.clientWidth;MP.H=c.clientHeight;if(c.width!==Math.round(MP.W*d)||c.height!==Math.round(MP.H*d)){c.width=Math.round(MP.W*d);c.height=Math.round(MP.H*d)}MP.d=d}
 const toS=([x,y])=>[MP.W/2+(x-MP.c.x)*MP.c.s,MP.H/2+(y-MP.c.y)*MP.c.s];
