@@ -25,6 +25,10 @@ const live=()=>S.photos.filter(p=>!S.removed.has(p.id));
 async function exif(file){
   try{
     const b=await file.slice(0,262144).arrayBuffer(),v=new DataView(b);
+    if(v.byteLength>12&&v.getUint32(4)===0x66747970){ // HEIC: the camera data sits anywhere in the file, starting with a TIFF header
+      const w=new DataView(await file.arrayBuffer());
+      for(let i=12;i<w.byteLength-16;i++){const a=w.getUint8(i);if(a!==0x4D&&a!==0x49)continue;const h=w.getUint32(i);if((h===0x4D4D002A&&w.getUint32(i+4)===8)||(h===0x49492A00&&w.getUint32(i+4,true)===8))return tiff(w,i)}
+      return{}}
     if(v.byteLength<4||v.getUint16(0)!==0xFFD8)return{};
     let o=2;
     while(o<v.byteLength-10){const m=v.getUint16(o);if((m&0xFF00)!==0xFF00)break;
@@ -39,7 +43,7 @@ function tiff(v,s){
   const str=en=>{const p=en.c>4?u32(en.o):en.o;let x='';for(let i=0;i<en.c-1&&s+p+i<v.byteLength;i++)x+=String.fromCharCode(v.getUint8(s+p+i));return x};
   const r={},i0=ifd(u32(4));
   let d=i0[0x132];if(i0[0x8769]){const ex=ifd(u32(i0[0x8769].o));d=ex[0x9003]||ex[0x9004]||d}
-  if(d){const m=str(d).match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);if(m)r.t=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime()}
+  if(d){const m=str(d).match(/(\d{4})[:-](\d\d)[:-](\d\d)[ T](\d\d):(\d\d):(\d\d)/);if(m)r.t=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime()}
   if(i0[0x8825]){const g=ifd(u32(i0[0x8825].o));
     if(g[2]&&g[4]){const dms=en=>rat(en,0)+rat(en,1)/60+rat(en,2)/3600;let la=dms(g[2]),lo=dms(g[4]);
       if(g[1]&&String.fromCharCode(v.getUint8(s+g[1].o))==='S')la=-la;if(g[3]&&String.fromCharCode(v.getUint8(s+g[3].o))==='W')lo=-lo;

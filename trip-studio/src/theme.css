@@ -58,3 +58,4 @@
 .chip[aria-pressed=true]{color:#fff}.chip[aria-pressed=true] b{color:#c5cedb}
 .cloud{opacity:var(--co,.75);transition:opacity .3s}
 @media(max-width:760px){.legend{top:47svh}.legend span{padding:4px 10px;font-size:13px}.mapui{right:auto;left:14px}}
+#toast{color:#fff}

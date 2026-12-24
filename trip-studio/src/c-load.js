@@ -7,32 +7,48 @@ const scan={on(t,s){$('scan').classList.add('on');$('scanT').textContent=t;$('sc
  off(){$('scan').classList.remove('on')}};
 
 /* ---------- real files ---------- */
-const OK=/\.(jpe?g|png|webp|gif|avif|bmp)$/i;
+const OK=/\.(jpe?g|png|webp|gif|avif|bmp|hei[cf]|hif)$/i;
+/* iPhone HEIC: Safari opens it by itself; elsewhere a decoder in heic/ does, loaded only when needed */
+const isHeic=async f=>{try{const b=new Uint8Array(await f.slice(0,64).arrayBuffer()),s=String.fromCharCode(...b);return s.slice(4,8)==='ftyp'&&/hei[cxms]|hev[cxms]|mif1|msf1/.test(s.slice(8))}catch(e){return false}};
+const HEIC={own:null,ws:[],q:[],n:0,max:Math.max(1,Math.min(matchMedia('(pointer:coarse)').matches?2:4,(navigator.hardwareConcurrency||4)-1)),
+  open(file){return new Promise((ok,no)=>{this.q.push({id:++this.n,file,ok,no});this.pump()})},
+  pump(){while(this.q.length){let w=this.ws.find(w=>!w.job);if(!w){if(this.ws.length>=this.max)return;try{w=this.spawn()}catch(e){this.q.shift().no(e);continue}}
+    const j=w.job=this.q.shift();w.tm=setTimeout(()=>this.drop(w,'slow'),90000);w.k.postMessage({id:j.id,file:j.file,max:2048})}},
+  spawn(){const w={k:new Worker('heic/worker.js')};w.k.onmessage=({data:d})=>{const j=w.job;if(!j||d.id!==j.id)return;clearTimeout(w.tm);w.job=null;d.err?j.no(new Error(d.err)):j.ok(d);this.pump()};w.k.onerror=e=>{e.preventDefault?.();this.drop(w,'crash')};this.ws.push(w);return w},
+  drop(w,why){clearTimeout(w.tm);w.k.terminate();this.ws=this.ws.filter(x=>x!==w);w.job?.no(new Error(why));w.job=null;this.pump()},
+  end(){this.ws.forEach(w=>{if(!w.job)w.k.terminate()});this.ws=this.ws.filter(w=>w.job)}};
+async function decodeHeic(f){
+  if(HEIC.own!==false&&window.createImageBitmap){try{const b=await createImageBitmap(f);HEIC.own=true;return b}catch(e){HEIC.own=HEIC.own||false}}
+  const d=await HEIC.open(f);let blob=d.blob;
+  if(!blob){const c=document.createElement('canvas'),s=Math.min(1,2048/Math.max(d.w,d.h)),o=document.createElement('canvas');c.width=d.dw;c.height=d.dh;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.px),d.dw,d.dh),0,0);o.width=Math.round(d.w*s);o.height=Math.round(d.h*s);o.getContext('2d').drawImage(c,0,0,o.width,o.height);blob=await new Promise(r=>o.toBlob(r,'image/jpeg',.92))}
+  const b=await createImageBitmap(blob);b.orig={w:d.w,h:d.h,blob};return b}
 async function decode(file){
+  if(await isHeic(file))return decodeHeic(file);
   if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}
   return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};i.src=u})}
 async function loadFiles(list){
   const files=[...list].filter(f=>f.type.startsWith('image/')||OK.test(f.name));
-  const heic=[...list].filter(f=>/\.hei[cf]$/i.test(f.name)).length;
-  if(!files.length){toast(heic?'HEIC photos are not supported by this browser yet. Export them as JPEG first.':'No photos found in that selection.');return}
+  if(!files.length){toast('No photos found in that selection.');return}
   const MAX=800;const use=files.slice(0,MAX);
   stopStory();scan.on('Reading your photos',`0 of ${use.length} · on your device, nothing is uploaded`);
-  const P=[];let skipped=0;const c=document.createElement('canvas'),x=c.getContext('2d');
+  const P=[];let skipped=0;const jobs=[],ahead=files.some(f=>/hei[cf]|hif$/i.test(f.name+f.type))?HEIC.max:1;
+  const job=i=>{if(i<use.length&&!jobs[i]){jobs[i]=Promise.all([exif(use[i]),decode(use[i])]);jobs[i].catch(()=>{})}return jobs[i]};
+  const c=document.createElement('canvas'),x=c.getContext('2d');
   for(let i=0;i<use.length;i++){const f=use[i];
-    try{const [meta,img]=await Promise.all([exif(f),decode(f)]);const iw=img.width,ih=img.height,s=Math.min(1,480/Math.max(iw,ih));
+    try{const [meta,img]=await(()=>{for(let k=0;k<=ahead;k++)job(i+k);return job(i)})();jobs[i]=1;const iw=img.width,ih=img.height,s=Math.min(1,480/Math.max(iw,ih));
       c.width=Math.round(iw*s);c.height=Math.round(ih*s);x.drawImage(img,0,0,c.width,c.height);img.close?.();
-      const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:f,size:f.size,w:iw,h:ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
+      const a=analyse(c,c.width,c.height);const p={id:i,name:f.name,file:img.orig?.blob||f,size:f.size,w:img.orig?.w||iw,h:img.orig?.h||ih,iw:c.width,ih:c.height,t:meta.t||f.lastModified||Date.now(),tApprox:!meta.t,lat:meta.lat,lon:meta.lon,...a,url:c.toDataURL('image/jpeg',.8)};
       P.push(p);scan.step((i+1)/use.length,p)}
-    catch(e){skipped++}
+    catch(e){skipped++;jobs[i]=1}
     $('scanS').textContent=`${i+1} of ${use.length} · on your device, nothing is uploaded`;
     if(i%3===0)await new Promise(r=>setTimeout(r,0))}
-  scan.off();
+  scan.off();HEIC.end();
   if(!P.length){toast('None of those photos could be opened.');return}
   S.photos=P;S.removed.clear();S.sample=false;S.board=null;S.journal={};HI.clear();
   const d0=new Date(P.reduce((a,p)=>Math.min(a,p.t),Infinity));
   S.trip='My trip, '+d0.toLocaleDateString(undefined,{month:'long',year:'numeric'});$('tripName').value=S.trip;
   post();refreshAll();crewReset();
-  toast(`${P.length} photos sorted${skipped?`, ${skipped} skipped`:''}${files.length>MAX?`. The first ${MAX} were used`:''}${heic?`. ${heic} HEIC files skipped`:''}.`);
+  toast(`${P.length} photos sorted${skipped?`, ${skipped} could not be opened`:''}${files.length>MAX?`. The first ${MAX} were used`:''}.`);
   go('home');scrollTo(0,0)}
 async function loadSample(){
   stopStory();scan.on('Developing the sample trip','Six days in Portugal, painted for you');
