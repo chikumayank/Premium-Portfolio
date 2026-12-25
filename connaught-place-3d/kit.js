@@ -75,6 +75,8 @@ export class Batch {
 export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
 export function tex(c, rep = true) { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
 // Interiors glow a little with their own colour so rooms read as lit even at night.
+// Meshes travel as base64 inside JSON: plain .bin files are not served to everyone who may open the page.
+export const unpack = async url => { const s = atob(await fetch(url).then(r => r.json())), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
 export const lit = (m, k) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'lit' + k; return m; };
 // World-space dirt: broad patches everywhere, rain streaks and splash marks on walls. Breaks up repeats.
 const worn = (m, wall, amt, bump = 0) => { m.onBeforeCompile = s => {

@@ -1,4 +1,4 @@
-import { T, D, V } from './kit.js';
+import { T, D, V, unpack } from './kit.js';
 // People: MakeHuman (CC0) bodies with baked poses. Each figure has two detail levels; poses live in a small
 // matrix texture, so hundreds can walk in a handful of draw calls. Frames: 0-23 walk, 24-31 idle, 32 chair, 33 on grass, 34 counter, 35 phone.
 export const POSE = { walk: 0, idle: 24, chair: 32, grass: 33, counter: 34, phone: 35 };
@@ -12,7 +12,7 @@ const SKIN = `
 const patch = (m, tex, depth) => { m.onBeforeCompile = s => { s.uniforms.uPose = { value: tex }; s.vertexShader = SKIN + s.vertexShader.replace('#include <beginnormal_vertex>', 'mat4 body = bodyPose(); vec3 objectNormal = mat3(body) * normal;').replace('#include <begin_vertex>', `${depth ? 'mat4 body = bodyPose();' : ''} vec3 transformed = (body * vec4(position * 2.5, 1.)).xyz;`); }; m.customProgramCacheKey = () => 'people' + !!depth; return m; };
 
 export async function loadPeople() {
-  const base = new URL('people/', import.meta.url), [meta, bin] = await Promise.all([fetch(new URL('people.json', base)).then(r => r.json()), fetch(new URL('people.bin', base)).then(r => r.arrayBuffer())]);
+  const base = new URL('people/', import.meta.url), [meta, bin] = await Promise.all([fetch(new URL('people.json', base)).then(r => r.json()), unpack(new URL('people.bin.json', base))]);
   await Promise.all(meta.people.map(async (p, i) => {
     const map = await new T.TextureLoader().loadAsync(new URL(i + '.webp', base).href); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
     const n = meta.bones * 3, src = new Uint16Array(bin, p.pose, n * 4 * meta.frames), pose = new T.DataTexture(src, n, meta.frames, T.RGBAFormat, T.HalfFloatType); pose.needsUpdate = true;

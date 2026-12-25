@@ -1,4 +1,4 @@
-import { T, V, mats, lit, sliced } from './kit.js';
+import { T, V, unpack, mats, lit, sliced } from './kit.js';
 // Photo-scanned furniture, trees and surfaces (Poly Haven, CC0), prepared by tools/props.mjs, leaves.py and textures.py.
 export const props = {}, photo = {}, cards = [];
 const base = new URL('assets/', import.meta.url), loader = new T.TextureLoader();
@@ -6,7 +6,7 @@ async function pic(name, { srgb = true, rep = 1, flip = true, wrap = true } = {}
   const t = await loader.loadAsync(new URL(name + '.webp', base).href); t.flipY = flip; if (srgb) t.colorSpace = T.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t;
 }
 export async function loadProps() {
-  const [meta, bin, at] = await Promise.all([fetch(new URL('props.json', base)).then(r => r.json()), fetch(new URL('props.bin', base)).then(r => r.arrayBuffer()), fetch(new URL('cards.json', base)).then(r => r.json())]);
+  const [meta, bin, at] = await Promise.all([fetch(new URL('props.json', base)).then(r => r.json()), unpack(new URL('props.bin.json', base)), fetch(new URL('cards.json', base)).then(r => r.json())]);
   cards.push(...at); const maps = {}, get = n => maps[n] ||= pic(n, { flip: false });
   await Promise.all(Object.entries(meta).map(async ([name, p]) => {
     const parts = await Promise.all(p.parts.filter(q => q.i).map(async q => {

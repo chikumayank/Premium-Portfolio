@@ -21,4 +21,4 @@ meta.forEach((m, n) => {
   const pf = fs.readFileSync(`${W}/${n}.pose`), pa = new Float32Array(pf.buffer.slice(pf.byteOffset, pf.byteOffset + pf.length)), h = new Uint16Array(pa.length); pa.forEach((x, i) => h[i] = half(x));
   out.push({ sex: m.sex, height: m.height, pose: push(h), lods }); fs.copyFileSync(`${W}/${n}.webp`, `${O}/${n}.webp`); console.log(n, lods.map(l => l.v + 'v ' + l.i / 3 + 't').join(' | '), (fs.statSync(`${O}/${n}.webp`).size / 1024 | 0) + 'KB');
 });
-fs.writeFileSync(`${O}/people.bin`, Buffer.concat(chunks)); fs.writeFileSync(`${O}/people.json`, JSON.stringify({ bones: meta[0].bones, frames: meta[0].frames, people: out })); console.log('bin KB', off / 1024 | 0);
+fs.writeFileSync(`${O}/people.bin.json`, JSON.stringify(Buffer.concat(chunks).toString('base64'))); fs.writeFileSync(`${O}/people.json`, JSON.stringify({ bones: meta[0].bones, frames: meta[0].frames, people: out })); console.log('bin KB', off / 1024 | 0);

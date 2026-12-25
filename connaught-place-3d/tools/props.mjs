@@ -1,4 +1,4 @@
-// node props.mjs <models dir> <out dir> <meshoptimizer index.js>: Poly Haven glTF (CC0) -> small merged meshes in props.bin / props.json
+// node props.mjs <models dir> <out dir> <meshoptimizer index.js>: Poly Haven glTF (CC0) -> small merged meshes in props.bin.json / props.json
 import fs from 'fs'; import { pathToFileURL } from 'url'; import { execFileSync } from 'child_process';
 const [M, O, MO] = process.argv.slice(2), { MeshoptSimplifier: S } = await import(pathToFileURL(MO)); await S.ready;
 // name: [model, {material index: triangles}, options]
@@ -30,7 +30,7 @@ for (const [name, [model, bud, opt = {}]] of Object.entries(LIST)) {
   }
   out[name] = { size: hi.map((h, k) => +(h - lo[k]).toFixed(3)), min: lo.map(x => +x.toFixed(3)), parts }; console.log(name, JSON.stringify(out[name].size), JSON.stringify(out[name].min), parts.map(p => p.i / 3 + 't').join(' '));
 }
-fs.writeFileSync(`${O}/props.bin`, Buffer.concat(chunks)); fs.writeFileSync(`${O}/props.json`, JSON.stringify(out)); fs.writeFileSync('/dev/stdout', 'bin KB ' + (off / 1024 | 0) + '\n');
+fs.writeFileSync(`${O}/props.bin.json`, JSON.stringify(Buffer.concat(chunks).toString('base64'))); fs.writeFileSync(`${O}/props.json`, JSON.stringify(out)); fs.writeFileSync('/dev/stdout', 'bin KB ' + (off / 1024 | 0) + '\n');
 execFileSync('python3', ['-c', `
 import sys,json
 from PIL import Image
