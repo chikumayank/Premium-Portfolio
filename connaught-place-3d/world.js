@@ -1,0 +1,226 @@
+import { T, D, V, pol, diff, rnd, pick, Batch, mats, instanced, place, plate, board, tex, canvas } from './kit.js';
+import { R, roads, blocks, shops, gates, carts } from './data.js';
+
+export const FLOOR = .3, INW = 10;
+export const units = [];
+const gap = { in: 3.3, out: 2.7 };
+const nearRoad = (b, half, inner) => roads.some(q => (!inner || q.inner) && Math.abs(diff(b, q.b)) < half);
+
+for (const [id, ring, a0, a1, n] of blocks) {
+  const g = gap[ring], step = (a1 - a0 - 2 * g) / n, wall = ring === 'in' ? R.inWall : R.outWall, mine = shops.filter(s => s.block === id);
+  // spread named shops through the block, keep closed fronts and stairways between them
+  const slots = mine.map((_, i) => Math.floor((i + .5) * n / mine.length));
+  for (let i = 0; i < n; i++) {
+    const b = a0 + g + step * (i + .5), o = pol(wall, b), ry = ring === 'in' ? -b * D : Math.PI - b * D;
+    units.push({ id: units.length, block: id, ring, b, step, o, ry, w: 2 * wall * Math.tan(step * D / 2), shop: mine[slots.indexOf(i)] || null, end: i === 0 ? -1 : i === n - 1 ? 1 : 0 });
+  }
+}
+export const warp = ring => z => ring === 'in' ? (R.inWall - z) / R.inWall : (R.outWall + z) / R.outWall;
+export const toLocal = (u, x, z) => { const dx = x - u.o.x, dz = z - u.o.z, c = Math.cos(u.ry), s = Math.sin(u.ry); return [dx * c - dz * s, dx * s + dz * c]; };
+export const toWorld = (u, x, z, y = 0) => V(u.o.x + x * Math.cos(u.ry) + z * Math.sin(u.ry), y, u.o.z - x * Math.sin(u.ry) + z * Math.cos(u.ry));
+export function unitAt(x, z) {
+  const r = Math.hypot(x, z), ring = r > 138 && r < 161 ? 'in' : r > 173 && r < 195.5 ? 'out' : 0; if (!ring) return null;
+  const b = Math.atan2(x, -z) / D;
+  return units.find(u => u.ring === ring && Math.abs(diff(b, u.b)) <= u.step / 2 + .001) || null;
+}
+
+// One bay of the colonnade, ten metres wide. Every bay in the circle is an instance of this.
+function bay(ring) {
+  const p = new Batch(.22), w = new Batch(), f = new Batch(.5), l = new Batch(), W = '#fffdf6', S = '#e6dfd0', E = 1.001;
+  f.box(0, 0, 2.6, 10, FLOOR, 5.4, '#d8cbb5'); f.box(0, FLOOR, 5.1, 10, .02, .35, '#a89880');
+  const column = (x, y, h, r) => {
+    p.box(x, y, 4.65, r * 2.7, .22, r * 2.7, W); p.cyl(x, y + .22, 4.65, r * 1.25, r * 1.12, .16, W, 14);
+    p.cyl(x, y + .38, 4.65, r, r * .84, h - .8, W, 14); p.cyl(x, y + h - .42, 4.65, r * .95, r * 1.25, .2, W, 14); p.box(x, y + h - .22, 4.65, r * 2.6, .22, r * 2.6, W);
+  };
+  for (const x of [-4.55, -1.67, 1.67, 4.55]) { column(x, FLOOR, 4.7, .34); column(x, 6.5, 3.4, .22); }
+  p.box(0, 5, 2.5, 10 * E, .35, 5, '#f4efe4'); l.cyl(0, 4.72, 2.4, .1, .26, .24, '#fff', 12);                       // veranda ceiling
+  p.box(0, 5, 4.65, 10 * E, 1.25, .75, W); p.box(0, 6.1, 4.8, 10 * E, .16, 1.15, W); p.box(0, 6.25, 2.5, 10 * E, .25, 5.3, S);
+  for (let i = 0; i < 20; i++) p.box(-4.75 + i * .5, 6.62, 4.85, .13, .62, .13, W); // balustrade
+  p.box(0, 7.22, 4.85, 10 * E, .12, .26, W); p.box(0, 6.5, 4.85, 10 * E, .12, .26, W);
+  p.box(0, 9.9, 2.4, 10 * E, .9, 5.2, W); p.box(0, 10.65, 2.5, 10 * E, .18, 6, W); p.box(0, 10.8, 4.6, 10 * E, .85, .3, W); p.box(0, 11.62, 4.6, 10 * E, .1, .48, W);
+  for (const x of [-4.9, 0]) p.box(x, 10.8, 4.6, .6, 1.05, .5, W);
+  p.box(0, 10.7, -6.8, 10 * E, .2, 17, '#cfc7b6');             // roof
+  p.box(0, 6.5, 1.7, 10 * E, 3.4, .4, '#efe8d9');
+  for (const x of [-3.2, 0, 3.2]) {
+    p.box(x, 6.9, 1.95, 1.75, .12, .3, W); p.box(x, 9.35, 1.95, 1.85, .2, .34, W); w.box(x, 7, 1.88, 1.5, 2.3, .12);
+    p.box(x, 7, 1.97, .07, 2.3, .06, W); p.box(x, 8.4, 1.97, 1.5, .07, .06, W); for (const k of [-1, 1]) p.box(x + k * .98, 7, 2, .42, 2.3, .07, '#5d7468');
+  }
+  p.box(0, 0, -14.85, 10 * E, 10.9, .3, '#d9cfba');            // rear wall to Middle Circle
+  for (const x of [-3, 0, 3]) { w.box(x, 7, -15.02, 1.2, 1.6, .06); p.box(x, 6.85, -15.05, 1.4, .1, .2, W); }
+  p.box(1.8, 0, -15.03, 1.3, 2.5, .08, '#6d5f4c'); p.cyl(-4.4, 0, -15.12, .06, .06, 10.6, '#8b8375', 6); p.box(-1.7, 3.6, -15.3, 1, .7, .5, '#dedbd2'); p.box(3.6, 5.1, -15.3, 1, .7, .5, '#dedbd2');
+  for (const x of [-5, 5]) p.box(x * .985, 0, -7.4, .3, 6.4, 14.8, '#e8dfcd');
+  p.box(0, 5.02, -7.4, 10, .3, 14.8, '#efe9dc');
+  const z = warp(ring); return { plaster: p.geo(z), window: w.geo(z), paving: f.geo(z), lamp: l.geo(z) };
+}
+function shopParts() {
+  const fr = new Batch(), gl = new Batch(), sh = new Batch(.5), cl = new Batch();
+  fr.box(-4.6, FLOOR, -.2, .8, 4.7, .4); fr.box(4.6, FLOOR, -.2, .8, 4.7, .4); fr.box(0, 3.5, -.2, 8.4, 1.5, .4);
+  for (const s of [-1, 1]) { fr.box(s * 2.75, FLOOR, -.2, 2.9, .4, .4); fr.box(s * 1.28, FLOOR, -.2, .12, 3.2, .16); fr.box(s * 2.75, 3.32, -.2, 2.9, .18, .2); gl.box(s * 2.75, .7, -.2, 2.9, 2.65, .04); gl.box(s * 1.24, FLOOR, -.95, .05, 2.6, 1.15); fr.box(s * 1.2, 1.2, -1.35, .07, .7, .07); }
+  sh.box(0, FLOOR - .02, -7.4, 9.4, .04, 14.4, '#fff'); sh.box(0, 4.82, -7.4, 9.4, .1, 14.4, '#fff'); sh.box(0, FLOOR, -14.55, 9.4, 4.6, .1, '#f0ece6');
+  for (const s of [-1, 1]) { sh.box(s * 4.68, FLOOR, -7.4, .1, 4.6, 14.4, '#e6e1d8'); sh.box(s * 4.6, FLOOR, -7.4, .1, .25, 14.4, '#8a7a66'); }
+  // shuttered front with an office stair door
+  for (let i = 0; i < 16; i++) cl.box(-1.2, FLOOR + i * .22, -.16, 6, .19, .1, i % 2 ? '#9aa39f' : '#868f8b');
+  cl.box(3.1, FLOOR, -.18, 1.7, 2.9, .12, '#5b4030'); cl.box(3.1, 3.2, -.15, 1.7, .5, .12, '#d9d2c0'); cl.box(0, 3.85, -.2, 10, 1.2, .4, '#ddd3bf'); cl.box(-4.6, FLOOR, -.2, .8, 3.7, .4, '#ddd3bf'); cl.box(4.5, FLOOR, -.2, 1, 3.7, .4, '#ddd3bf'); cl.box(2, FLOOR, -.2, .45, 3.7, .4, '#ddd3bf');
+  return { fr: fr.geo(), gl: gl.geo(), sh: sh.geo(), cl: cl.geo() };
+}
+const tint = { cafe: '#c9a37c', bakery: '#f3e2c4', shake: '#eef0ea', resto: '#b9885c', south: '#f0dcae', sweets: '#fbeed6', fast: '#f4e3cf', bar: '#6b4a38', cloth: '#f7f5f0', sport: '#e6e9ec', shoes: '#efe5d6', khadi: '#ecd9b6', watch: '#cdd3d8', jewel: '#ecd8dc', books: '#d8b98a', art: '#ffffff', cinema: '#5a1c24' };
+
+function signs(list) { // one atlas, one draw call
+  const cw = 512, ch = 96, cols = 4, rows = Math.ceil(list.length / cols), c = canvas(cw * cols, ch * rows, g => list.forEach((u, i) => g.drawImage(board(u.shop.name, u.shop.bg, u.shop.ink, u.shop.font, cw, ch), (i % cols) * cw, Math.floor(i / cols) * ch)));
+  const P = [], N = [], U = [], I = [];
+  const quad = (u, i, x, y, z, w, h, turn) => {
+    const u0 = (i % cols) / cols, u1 = u0 + 1 / cols, v1 = 1 - Math.floor(i / cols) / rows, v0 = v1 - 1 / rows, q = P.length / 3;
+    for (const [a, b, s, t] of [[-1, 0, u0, v0], [1, 0, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) {
+      const p = turn ? toWorld(u, x, z - turn * a * w / 2, y + b * h) : toWorld(u, x + a * w / 2, z, y + b * h), n = turn ? toWorld(u, turn, 0).sub(u.o) : toWorld(u, 0, 1).sub(u.o);
+      P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push(s, t);
+    } I.push(q, q + 1, q + 2, q, q + 2, q + 3);
+  };
+  list.forEach((u, i) => { quad(u, i, 0, 5.12, 5.06, 5.6, .95); quad(u, i, 0, 3.72, .03, 5.4, 1); quad(u, i, -3.2, 3.5, 2.6, 2.3, .45, 1); quad(u, i, -3.24, 3.5, 2.6, 2.3, .45, -1); });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const t = tex(c, false); return new T.Mesh(g, new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#fff', emissiveIntensity: .15, roughness: .5 }));
+}
+
+export const solids = []; // round obstacles: x, z, radius
+export const spots = [];  // things that answer to E: {x,z,r,label,...}
+const solid = (p, r) => solids.push([p.x, p.z, r]);
+
+export function buildCity(scene) {
+  const city = new T.Group(); scene.add(city); const out = { city };
+  for (const ring of ['in', 'out']) {
+    const g = bay(ring), W = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
+    for (const b of blocks.filter(q => q[1] === ring)) { const L = units.filter(u => u.block === b[0]).map(W); for (const k in g) city.add(instanced(g[k], mats[k], L, k !== 'window' && k !== 'lamp')); }
+  }
+  const s = shopParts(), open = units.filter(u => u.shop), shut = units.filter(u => !u.shop), at = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
+  city.add(instanced(s.fr, mats.front, open.map(u => ({ m: at(u), c: u.shop.bg }))), instanced(s.sh, mats.shell, open.map(u => ({ m: at(u), c: tint[u.shop.kind] })), false), instanced(s.cl, mats.plain, shut.map(at)));
+  const gl = instanced(s.gl, mats.glass, open.map(at), false); gl.renderOrder = 3; city.add(gl);
+  city.add(out.signs = signs(open));
+
+  // ground
+  const road = new Batch(.12), pave = new Batch(.4), grass = new Batch(.12), paint = new Batch();
+  road.ring(0, R.world + 60, 0, 360, 0, '#77767a');
+  grass.ring(R.edge, R.world + 60, 0, 360, .02, '#8e9a66');
+  for (const q of roads) { // radial roads run out through the green edge
+    const L = R.world - R.edge + 60, m = pol(R.edge + L / 2, q.b); road.at(m.x, 0, m.z, -q.b * D).box(0, 0, 0, 17, .05, L, '#77767a');
+    for (const x of [-10, 10]) pave.at(m.x, 0, m.z, -q.b * D).box(x, 0, 0, 3.4, .16, L, '#cdbfa8');
+    for (let r = R.outRoad + 6; r < R.world; r += 9) { const c = pol(r, q.b); paint.at(c.x, 0, c.z, -q.b * D).box(0, .05, 0, .16, .012, 4, '#f2efe4'); }
+  }
+  road.at(0, 0, 0); pave.at(0, 0, 0); paint.at(0, 0, 0);
+  pave.ring(R.lawn, R.parkEdge, 0, 360, .15, '#d2c5af', .15);
+  for (const b of blocks) {
+    const [r0, r1, r2, r3] = b[1] === 'in' ? [R.inRoad + 3, R.inCol + .2, R.inBack - .3, R.inBack + 1.6] : [R.outCol - .2, R.outKerb, R.outBack - 1.6, R.outBack + .3], g = gap[b[1]];
+    pave.ring(r0, r1, b[2] + g, b[3] - g, .15, '#c9b9a0', .15); pave.ring(r2, r3, b[2] + g, b[3] - g, .15, '#b5a993', .15);
+  }
+  for (let i = 0; i < roads.length; i++) { const a = roads[i].b, n = [...roads].map(q => q.b).sort((x, y) => x - y), k = n.indexOf(a), z = k === n.length - 1 ? n[0] + 360 : n[k + 1]; pave.ring(R.outRoad, R.outRoad + 6, a + 2.8, z - 2.8, .15, '#c9b9a0', .15); }
+  pave.ring(136, 197, 184, 227.5, .15, '#cbbda5', .15); grass.ring(146, 192, 187, 200, .24, '#6f9448', .1); grass.ring(146, 192, 212, 224, .24, '#6f9448', .1);
+  for (const [r, n] of [[117.5, 72], [213, 120]]) for (let i = 0; i < n; i++) paint.ring(r - .08, r + .08, i * 360 / n, i * 360 / n + 180 / n, .015, '#f2efe4');
+  for (const q of roads) for (const r of [R.parkEdge + 1.5, R.outRoad - 3.5]) for (let i = -5; i <= 5; i++) { const c = pol(r + 1.4, q.b + (i * 1.15 / r) / D); paint.at(c.x, 0, c.z, -q.b * D).box(0, .012, 0, .55, .012, 3.4, '#f4f1e8'); }
+  paint.at(0, 0, 0);
+
+  // Central Park
+  grass.ring(0, R.lawn, 0, 360, .1, '#7fa052');
+  for (const [a, b] of [[24, 28], [52, 57], [90, 97]]) pave.ring(a, b, 0, 360, .16, '#cc9f7c', .1);
+  for (const q of roads.filter(q => q.inner)) { const m = pol(62, q.b); pave.at(m.x, 0, m.z, -q.b * D).box(0, 0, 0, 5, .165, 72, '#d8b394'); } pave.at(0, 0, 0);
+  pave.ring(0, 24, 0, 360, .17, '#d9b79a', .1);
+  const p = new Batch(.3), water = new Batch(), lamp = new Batch(), leaf = new Batch(), wood = new Batch(), metal = new Batch();
+  for (let i = 0; i < 5; i++) p.ring(60 + i * 3.2, 63.3 + i * 3.2, 334, 386, .35 + i * .38, ['#d6c3a5', '#c9a88a'][i % 2], .5); // open-air seating
+  out.amph = b => Math.abs(diff(b, 0)) < 26;
+  p.ring(28, 48, 338, 382, .5, '#b98a6a', .5); // stage
+  p.ring(9, 10, 0, 360, .75, '#efe6d4', .6); water.ring(0, 9.1, 0, 360, .55); p.cyl(0, .1, 0, 1.6, 1.1, 1.1, '#efe6d4'); p.cyl(0, 1.2, 0, .5, 2.4, .5, '#efe6d4', 20); p.cyl(0, 1.7, 0, .3, .2, 1, '#efe6d4'); solids.push([0, 0, 10.4]);
+  for (const b of [51, 103, 257, 309]) { const c = pol(74, b); p.at(c.x, 0, c.z); p.ring(5, 5.6, 0, 360, .5, '#efe6d4', .5); water.at(c.x, 0, c.z).ring(0, 5.05, 0, 360, .36); solid(c, 6); } p.at(0, 0, 0); water.at(0, 0, 0);
+  const F = pol(38, 180); metal.cyl(F.x, 0, F.z, .5, .22, 63, '#d9dde0', 14); metal.ball(F.x, 63.3, F.z, .5, '#d9b14a'); p.cyl(F.x, 0, F.z, 4.5, 4.2, .5, '#a8412b', 28); p.cyl(F.x, .5, F.z, 2.6, 2.4, .6, '#e9dcc2', 28); solid(F, 4.8); out.pole = F;
+
+  // trees, hedges, benches, lamps
+  const tree = (c, h = 1, kind = 0) => {
+    if (kind) { wood.cyl(c.x, 0, c.z, .22, .16, 7 * h, '#8a7a66', 8); for (let i = 0; i < 9; i++) leaf.at(c.x, 7 * h, c.z, i * .7).box(1.3, -.25, 0, 2.8, .07, .5, '#4c7a3a', 0, 0, -.45); leaf.at(0, 0, 0); }
+    else { wood.cyl(c.x, 0, c.z, .32 * h, .2 * h, 3.6 * h, '#5e4a38', 7); for (let i = 0; i < 6; i++) leaf.blob(c.x + rnd(-1.9, 1.9) * h, (4.4 + rnd(2.3)) * h, c.z + rnd(-1.9, 1.9) * h, rnd(1.3, 2.2) * h, pick(['#3f6a2f', '#4b7a35', '#5b8a3d', '#37602c']), .8); }
+    solid(c, .4);
+  };
+  for (let i = 0; i < 40; i++) { const b = i * 9 + 3; if (!nearRoad(b, 3.5, 1)) tree(pol(rnd(84, 88), b), rnd(.8, 1.15)); }
+  for (let i = 0; i < 20; i++) { const b = i * 18 + 9; if (!nearRoad(b, 6, 1) && !out.amph(b)) tree(pol(46, b), 1, 1); }
+  for (let b = 0; b < 360; b += 4.5) if (!nearRoad(b, 3.4)) tree(pol(229.5, b), rnd(.9, 1.3));
+  for (let b = 188; b < 225; b += 5) if (Math.abs(diff(b, 206)) > 6) for (const r of [152, 168, 186]) tree(pol(r, b), rnd(.8, 1.1));
+  for (let i = 0; i < 230; i++) { const b = rnd(360); if (!nearRoad(b, 6)) tree(pol(rnd(330, 435), b), rnd(1, 1.7)); }
+  for (const q of roads) for (let r = 246; r < 430; r += 16) for (const s of [-1, 1]) { const c = pol(r, q.b), k = 14 * s; tree(V(c.x + k * Math.cos(q.b * D), 0, c.z + k * Math.sin(q.b * D)), rnd(.9, 1.3)); }
+  for (let b = 0; b < 360; b += 2) if (!nearRoad(b, 3, 1)) { leaf.ring(95.6, 96.6, b, b + 2, .9, b % 4 ? '#4f7d38' : '#46722f', .8); }
+  for (let b = 6; b < 360; b += 12) for (const r of [55.8, 91.5]) if (!nearRoad(b, 4, 1) && !(out.amph(b) && r < 80)) {
+    const c = pol(r, b); wood.at(c.x, .16, c.z, -b * D); for (const z of [-.18, 0, .18]) wood.box(0, .45, z, 1.9, .06, .14, '#8a5a35'); wood.box(0, .65, .26, 1.9, .3, .05, '#8a5a35'); for (const x of [-.8, .8]) wood.box(x, 0, 0, .08, .46, .5, '#2d2d2d'); solid(c, .7);
+  } wood.at(0, 0, 0);
+  const post = c => { metal.cyl(c.x, 0, c.z, .13, .07, 5.2, '#2c3a36', 8); metal.cyl(c.x, .1, c.z, .24, .18, .6, '#2c3a36', 8); metal.box(c.x, 5, c.z, 1.7, .07, .07, '#2c3a36'); for (const k of [-.8, .8]) lamp.ball(c.x + k, 5.3, c.z, .24); solid(c, .25); };
+  out.lamps = [];
+  for (const [r, n] of [[103, 30], [135.2, 36], [199, 44], [54.5, 14]]) for (let i = 0; i < n; i++) { const b = i * 360 / n + 2, c = pol(r, b); if (!nearRoad(b, r < 110 ? 2.5 : 4) && !(r === 135.2 && b > 183 && b < 228) && !(out.amph(b) && r < 60)) { post(c); out.lamps.push(V(c.x, 5, c.z)); } }
+
+  for (const u of units) out.lamps.push(toWorld(u, 0, 2.6, 4.3));
+
+  // road name boards, bollards, bins
+  const plates = [];
+  for (const q of roads) for (const r of [R.outRoad + 3, ...(q.inner ? [133] : [])]) {
+    const c = pol(r, q.b + (r > 200 ? 3.6 : 4.3)); metal.box(c.x, 0, c.z, .1, 2.6, .1, '#39433f'); const m = plate(board(q.hi, '#17613f', '#ffffff', 'Mukta', 512, 160, q.n), 2.4, .75, .25);
+    m.position.set(c.x, 2.5, c.z); m.rotation.y = -q.b * D; m.material.side = T.DoubleSide; const back = m.clone(); m.material.side = T.FrontSide; back.rotation.y += Math.PI; back.position.add(V(Math.sin(back.rotation.y) * .04, 0, Math.cos(back.rotation.y) * .04)); plates.push(m, back);
+  }
+  for (const [id, ring, a, b] of blocks) for (const e of [a + gap[ring] + 1.2, b - gap[ring] - 1.2]) { const rr = ring === 'in' ? 139.88 : 194.72, m = plate(board(`${id} ब्लॉक`, '#1f3f77', '#ffffff', 'Mukta', 256, 96), 1.6, .6, .3); m.position.copy(pol(rr - (ring === 'in' ? .1 : -.1), e, 7.7)); m.rotation.y = ring === 'in' ? -e * D : Math.PI - e * D; plates.push(m); }
+  city.add(...plates);
+  for (let b = 0; b < 360; b += 1.6) if (nearRoad(b, 4, 1) && !nearRoad(b, .6, 1)) { const c = pol(103.6, b); p.cyl(c.x, .1, c.z, .13, .13, .75, '#c9bba2', 8); solid(c, .2); }
+  for (let b = 10; b < 360; b += 24) for (const r of [135.6, 198.4]) if (!nearRoad(b, 4)) { const c = pol(r, b); p.cyl(c.x, .15, c.z, .28, .32, .9, '#2f6b4c', 10); p.cyl(c.x + .7, .15, c.z, .28, .32, .9, '#2b5a93', 10); solid(c, .5); }
+
+  // metro gates
+  for (const [n, b, to] of gates) {
+    const c = pol(100.5, b), ry = Math.PI - b * D; p.at(c.x, .15, c.z, ry); p.box(-1.9, 0, 0, .3, 1.1, 5, '#b9a58a'); p.box(1.9, 0, 0, .3, 1.1, 5, '#b9a58a'); p.box(0, 0, -2.4, 4, 2.8, .3, '#b9a58a'); for (let i = 0; i < 9; i++) p.box(0, 0, 2 - i * .48, 3.5, .03, .4, i % 2 ? '#2a2a2a' : '#4b4b4b');
+    p.box(0, .01, -1.6, 3.5, .8, 1.4, '#101010');
+    metal.at(c.x, .15, c.z, ry); for (const x of [-1.9, 1.9]) for (const z of [-2.3, 2.3]) metal.box(x, 1.1, z, .1, 1.9, .1, '#c7ced2'); metal.box(0, 3, 0, 4.6, .14, 5.6, '#c7ced2');
+    const m = plate(board(`मेट्रो  राजीव चौक  ·  गेट ${n}`, '#12356b', '#ffffff', 'Mukta', 512, 96, to), 4.4, .82, .6); m.position.set(c.x + Math.sin(ry) * 2.86, 2.65, c.z + Math.cos(ry) * 2.86); m.rotation.y = ry; city.add(m);
+    const f = pol(103.7, b); spots.push({ x: f.x, z: f.z, r: 3, type: 'metro', label: `मेट्रो गेट ${n} से नीचे जाएँ`, n }); for (const k of [-1.5, 0, 1.5]) solids.push([c.x + Math.cos(ry) * k, c.z - Math.sin(ry) * k, 1.4]);
+  } p.at(0, 0, 0); metal.at(0, 0, 0);
+
+  // Palika Bazaar entrance pavilion
+  { const c = pol(150, 206), ry = -206 * D; p.at(c.x, .15, c.z, ry); p.box(0, 0, -3, 14, 4.4, .5, '#e4d9c2'); for (const x of [-7, 7]) p.box(x, 0, 0, .5, 4.4, 6, '#e4d9c2'); p.box(0, 4.4, 0, 16, .5, 8, '#c9523a'); for (let i = 0; i < 10; i++) p.box(0, .01, 2.5 - i * .5, 13, .03, .42, i % 2 ? '#2e2a26' : '#57504a'); p.box(0, 0, -2.4, 13.4, 2.6, .7, '#141210'); p.at(0, 0, 0);
+    const m = plate(board('पालिका बाज़ार', '#8a1c22', '#ffe9b0', 'Mukta', 1024, 160, 'Palika Bazaar'), 11, 1.4, .6); m.position.copy(pol(145.9, 206, 4.1)); m.rotation.y = ry; city.add(m);
+    const f = pol(144, 206); spots.push({ x: f.x, z: f.z, r: 6, type: 'palika', label: 'पालिका बाज़ार में नीचे जाएँ' }); for (let k = -7; k <= 7; k += 1.4) solids.push([c.x + Math.cos(ry) * k, c.z - Math.sin(ry) * k, 2.6]); }
+
+  // carts
+  for (const [name, r, b, col, items] of carts) {
+    const c = pol(r, b), ry = r < 110 ? Math.PI - b * D : r < 150 ? -b * D : Math.PI - b * D; p.at(c.x, .15, c.z, ry); p.box(0, .7, 0, 1.9, .3, 1, col); p.box(0, 1, 0, 2, .05, 1.1, '#d9d4c8'); for (const x of [-.95, .95]) p.box(x, 1, 0, .06, 1.4, .06, '#6b5a45'); p.box(0, 2.35, 0, 2.5, .08, 1.7, col); for (let i = 0; i < 9; i++) p.ball(rnd(-.8, .8), 1.13, rnd(-.35, .35), .1, pick(['#e4a63a', '#d1552f', '#7fa03f', '#f0e3c0']));
+    p.box(0, .1, 0, 1.6, .6, .8, '#5b4a3a'); metal.at(c.x, .15, c.z, ry); for (const x of [-1, 1]) metal.cyl(x, 0, .2, .36, .36, .06, '#222', 14);
+    const m = plate(board(name, '#fff3d6', '#7a1d12', 'Mukta', 256, 72), 1.9, .5, .3); m.position.copy(V(c.x + Math.sin(ry) * .56, 1.08, c.z + Math.cos(ry) * .56)); m.rotation.y = ry; m.rotation.order = 'YXZ'; city.add(m); solid(c, 1); out.vendors ||= []; out.vendors.push(V(c.x - Math.sin(ry) * .95, .15, c.z - Math.cos(ry) * .95));
+    spots.push({ x: c.x, z: c.z, r: 2.6, type: 'cart', name, items, label: `${name}: ठेले से कुछ लें` });
+  } p.at(0, 0, 0); metal.at(0, 0, 0);
+
+  landmarks(p, water, leaf, city, metal);
+  city.add(road.mesh(mats.asphalt), pave.mesh(mats.paving), grass.mesh(mats.grass), paint.mesh(mats.plain, false), p.mesh(mats.plaster), out.water = water.mesh(mats.water, false), lamp.mesh(mats.lamp, false), leaf.mesh(mats.leaf), wood.mesh(mats.plain), metal.mesh(mats.metal));
+  return out;
+}
+
+function landmarks(p, water, leaf, city, metal) {
+  const w = new Batch(), gold = new Batch(), frame = (r, b, x = 0) => { const c = pol(r, b), ry = -b * D, q = V(c.x + Math.cos(ry) * x, 0, c.z - Math.sin(ry) * x); for (const k of [p, w, gold, metal, leaf]) k.at(q.x, 0, q.z, ry); return q; };
+  const label = (hi, en, y, z, wd = 9) => { const q = frame.c, ry = frame.ry, m = plate(board(hi, '#fbf5e6', '#5a1a12', 'Mukta', 768, 150, en), wd, wd * .195, .35); m.position.set(q.x + Math.sin(ry) * z, y, q.z + Math.cos(ry) * z); m.rotation.y = ry; city.add(m); };
+  const at = (r, b, x) => { frame.c = frame(r, b, x); frame.ry = -b * D; solids.push([frame.c.x, frame.c.z, 0]); return frame.c; };
+  const block = (r = 0) => { solids[solids.length - 1][2] = r; };
+  const office = (r, b, wd, h, dp, col) => { at(r, b); block(Math.max(wd, dp) * .55); p.box(0, 0, 0, wd, h, dp, col); for (let y = 4; y < h - 2; y += 3.6) { w.box(0, y, 0, wd * .94, 1.9, dp + .12); w.box(0, y, 0, wd + .12, 1.9, dp * .92); } for (let x = -wd / 2 + 2; x < wd / 2; x += 3.4) p.box(x, 0, dp / 2 + .15, .35, h, .3, col); p.box(0, h, 0, wd + .8, .9, dp + .8, col); p.box(wd * .2, h, 0, 4, 3, 4, '#c5bcab'); };
+  for (const [r, b, wd, h, dp, c] of [[262, 10, 26, 48, 18, '#d8cbb4'], [258, 40, 30, 34, 18, '#c9b8a0'], [262, 55, 24, 62, 20, '#bfb5a6'], [262, 69, 22, 44, 18, '#d9c6aa'], [264, 100, 28, 70, 20, '#c7a98a'], [262, 114, 24, 52, 20, '#d5cdbf'], [262, 142, 26, 58, 18, '#cdbda6'], [260, 156, 24, 38, 18, '#d8c9b0'], [262, 268, 26, 40, 18, '#d3c4aa'], [262, 300, 30, 36, 18, '#c8bda9'], [264, 317, 24, 56, 20, '#bcae98'], [262, 350, 26, 32, 18, '#d6cab5'], [310, 48, 30, 82, 22, '#b9a78e'], [312, 108, 26, 90, 22, '#c6b8a4'], [310, 150, 28, 74, 22, '#c2a88b']]) office(r, b, wd, h, dp, c);
+  // Jeevan Bharati: two stone-and-glass wings under one great frame
+  at(272, 205); block(0); for (const s of [-1, 1]) { p.box(s * 30, 0, 0, 36, 38, 22, '#a3543c'); for (let y = 3; y < 36; y += 3.6) w.box(s * 30, y, 0, 33, 2.4, 22.3); w.box(s * 13.4, 1, 0, 4, 40, 18); for (let k = -24; k <= 24; k += 9) { const q = V(frame.c.x + Math.cos(frame.ry) * (s * 30 + k * .6), 0, frame.c.z - Math.sin(frame.ry) * (s * 30 + k * .6)); solids.push([q.x, q.z, 11.5]); } }
+  for (const z of [-9, 9]) { metal.box(0, 46, z, 100, .9, .9, '#b9bfc4'); metal.box(0, 50, z, 100, .9, .9, '#b9bfc4'); for (let x = -48; x < 50; x += 8) { metal.box(x, 46, z, .5, 4.6, .5, '#b9bfc4'); metal.box(x + 4, 46, z, .35, 5.6, .35, '#b9bfc4', 0, 0, .95); } } for (let x = -48; x < 50; x += 8) metal.box(x, 50, 0, .5, .5, 18, '#b9bfc4'); for (const x of [-46, 46, -16, 16]) metal.box(x, 38, 0, 1.4, 12, 1.4, '#b9bfc4'); label('जीवन भारती', 'Jeevan Bharati, LIC', 6, 11.8, 14);
+  // Statesman House
+  at(264, 88); block(15); p.cyl(0, 0, 0, 14, 14, 62, '#c98f6b', 32); for (let y = 4; y < 60; y += 3.6) w.cyl(0, y, 0, 14.15, 14.15, 2, '#fff', 32); p.cyl(0, 62, 0, 14.8, 14.8, 1.4, '#c98f6b', 32); p.box(0, 0, 12, 26, 7, 14, '#c98f6b'); label('Statesman House', 'Barakhamba Road', 5.4, 19.2, 12);
+  // Parikrama
+  at(322, 134); block(9); p.cyl(0, 0, 0, 6, 5.4, 74, '#d8d2c6', 24); p.cyl(0, 74, 0, 8, 13, 3, '#c9c1b2', 32); w.cyl(0, 77, 0, 13, 13, 3.2, '#fff', 32); p.cyl(0, 80.2, 0, 13.6, 12, 1.6, '#c9c1b2', 32); metal.cyl(0, 81, 0, .4, .1, 14, '#c9cfd2', 8); label('Parikrama', 'Revolving restaurant', 5, 6.6, 8);
+  // Hanuman Mandir
+  at(270, 249); block(11); p.box(0, 0, 0, 20, 1, 18, '#e9d9c2'); p.box(0, 1, 0, 16, 6, 13, '#f0a35e'); for (const x of [-6, -2, 2, 6]) p.cyl(x, 1, 7.4, .4, .35, 5, '#fff2dc'); p.box(0, 6, 6.6, 17, 1, 4, '#c94f2a'); for (const [x, s] of [[0, 1.5], [-5.5, 1], [5.5, 1]]) { p.cyl(x, 7, 0, 2.6 * s, 1.9 * s, 4 * s, '#f3b06f', 12); p.cyl(x, 7 + 4 * s, 0, 1.9 * s, .5 * s, 4 * s, '#e8823c', 12); gold.ball(x, 7 + 8.3 * s, 0, .5 * s, '#e3b23c'); gold.cyl(x, 7 + 8.6 * s, 0, .12, .02, 1.6, '#e3b23c', 6); } leaf.box(7.5, 9, 3, 2.2, 1.2, .06, '#e8641e'); label('हनुमान मंदिर', 'Hanuman Mandir', 7.1, 8.8, 8);
+  // Bangla Sahib
+  at(392, 252.5); block(20); p.box(0, 0, 0, 40, 1.6, 32, '#f2efe8'); p.box(0, 1.6, 0, 28, 13, 22, '#fbf9f4'); for (let x = -12; x <= 12; x += 4) { w.box(x, 3, 11, 2.2, 4, .3); w.box(x, 9, 11, 2.2, 3, .3); } gold.ball(0, 18.5, 0, 7, '#e8b53a', .85); gold.cyl(0, 23, 0, .7, .05, 5, '#e8b53a', 8); for (const x of [-12, 12]) for (const z of [-9, 9]) { p.cyl(x, 14.6, z, 1.7, 1.7, 2.4, '#fbf9f4', 10); gold.ball(x, 17.4, z, 1.9, '#e8b53a'); } metal.cyl(19, 0, 14, .3, .2, 34, '#e8902c', 8); label('गुरुद्वारा बंगला साहिब', 'Gurudwara Bangla Sahib', 8, 11.4, 14);
+  // Jantar Mantar
+  const red = '#b5532f'; at(338, 236); block(0); const S = (x, z, r) => solids.push([frame.c.x + Math.cos(frame.ry) * x + Math.sin(frame.ry) * z, frame.c.z - Math.sin(frame.ry) * x + Math.cos(frame.ry) * z, r]);
+  for (let i = 0; i < 26; i++) p.box(0, 0, -12 + i, 3.4, .5 + i * .78, 1, red); for (const s of [-1, 1]) { for (let k = 0; k <= 10; k++) { const a = k / 10 * 1.35; p.box(s * (2 + 11 * Math.sin(a)), 0, 1, 1.5, .8 + 11 * (1 - Math.cos(a)), 2.4, red); } } p.cyl(0, 20.5, 13, 1.2, 1.2, 1.6, red, 10); S(0, 0, 4); S(0, 9, 5); S(9, 1, 4.5); S(-9, 1, 4.5);
+  for (const x of [-26, -44]) { for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; p.box(x + 7.5 * Math.cos(a), 0, 4 + 7.5 * Math.sin(a), 1.1, 7, 1.1, red, -a); } p.cyl(x, 0, 4, .5, .5, 7, red, 12); S(x, 4, 8.4); } for (const s of [-1, 1]) for (let k = 0; k < 9; k++) { const a = k / 8 * Math.PI; p.box(28 + s * 6 + 5 * Math.cos(a), 1 + 5.4 * Math.sin(a) - .4, 4, 1.7, 1.5, 1.6, red); } S(28, 4, 10); label('जंतर मंतर', 'Jantar Mantar', 3.4, 20, 8);
+  // Janpath market
+  for (let r = 246; r < 306; r += 4.4) for (const s of [-1, 1]) { const c = pol(r, 180), x = c.x + s * 13.8; for (const k of [p, leaf]) k.at(x, .16, c.z, -s * Math.PI / 2); const col = pick(['#c8452f', '#2f6f8f', '#d89a2b', '#5b8a4a', '#8a3a6a']); p.box(0, 2.6, .4, 4.2, .1, 3.2, col, 0, .12); for (const q of [-2, 2]) p.box(q, 0, 1.6, .07, 2.5, .07, '#7b6a55'); p.box(0, 0, -1.1, 4.2, 2.6, .1, '#e8dcc6'); p.box(0, 0, .2, 3.4, .75, 1, '#8b6a48'); for (let i = 0; i < 9; i++) p.box(-1.8 + i * .45, 1.1, -.9, .34, 1.1, .12, pick(['#d1495b', '#edae49', '#00798c', '#f3e9d2', '#7b2d57', '#30638e', '#66a182'])); for (let i = 0; i < 8; i++) p.box(-1.4 + i * .4, .75, .2 + rnd(-.3, .3), .26, .12, .3, pick(['#d9a441', '#c0392b', '#1f7a8c', '#f2e2c4'])); solids.push([x, c.z, 1.9]); spots.push({ x: x - s * 2.2, z: c.z, r: 2.1, type: 'cart', name: 'जनपथ मार्केट', items: ['ऑक्सीडाइज़्ड झुमके', 'कॉटन कुर्ती', 'Tote bag', 'कढ़ाई वाली जूती'], label: 'जनपथ मार्केट: मोल-भाव करें' }); }
+  for (const k of [p, metal, leaf]) k.at(0, 0, 0);
+  city.add(w.mesh(mats.window, false), gold.mesh(mats.gold));
+}
+
+// Indian flag, drawn from its published construction and waved in the vertex shader
+export function flag(pole) {
+  const c = canvas(900, 600, g => { ['#ff8f1f', '#ffffff', '#0b7a2b'].forEach((k, i) => { g.fillStyle = k; g.fillRect(0, i * 200, 900, 200); }); g.strokeStyle = g.fillStyle = '#06038d'; g.lineWidth = 9; g.beginPath(); g.arc(450, 300, 84, 0, 7); g.stroke(); g.beginPath(); g.arc(450, 300, 16, 0, 7); g.fill(); g.lineWidth = 3.5; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; g.beginPath(); g.moveTo(450, 300); g.lineTo(450 + 82 * Math.cos(a), 300 + 82 * Math.sin(a)); g.stroke(); g.beginPath(); g.arc(450 + 78 * Math.cos(a + .13), 300 + 78 * Math.sin(a + .13), 3.6, 0, 7); g.fill(); } });
+  const g = new T.PlaneGeometry(27, 18, 48, 16); g.translate(13.7, 0, 0); const time = { value: 0 }, m = new T.MeshStandardMaterial({ map: tex(c, false), side: T.DoubleSide, roughness: .8 });
+  m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position; float k=position.x/27.; float a=position.x*.42-uT*3.1; transformed.z+=sin(a+position.y*.12)*1.5*k; transformed.y+=sin(a*.6)*.7*k-k*k*1.6;`).replace('#include <beginnormal_vertex>', `vec3 objectNormal=normalize(vec3(-cos(position.x*.42-uT*3.1+position.y*.12)*.6*(position.x/27.),0.,1.));`); };
+  const f = new T.Mesh(g, m); f.position.set(pole.x, 52.5, pole.z); f.castShadow = true; f.frustumCulled = false; return { mesh: f, time };
+}

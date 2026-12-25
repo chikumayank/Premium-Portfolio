@@ -1,0 +1,160 @@
+import { T, D, V, pol, bearing, diff } from './kit.js';
+import { mats } from './kit.js';
+import { R, roads, blocks, shops, kinds, food, fonts, gates, landmarks, carts } from './data.js';
+import { buildCity, units, unitAt, toLocal, toWorld, solids, spots, flag, FLOOR } from './world.js';
+import { furnish, dish, dropRoom, film, palika, metro } from './interiors.js';
+import { traffic, crowd, pigeons } from './life.js';
+
+const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const step = t => new Promise(r => { $('load').textContent = t; setTimeout(r, 30); });
+
+async function boot() {
+  await step('Fonts आ रहे हैं');
+  await Promise.race([Promise.all([...fonts.map(f => document.fonts.load(`700 40px "${f}"`)), document.fonts.load('700 40px Mukta', 'राजीव Aa')]), new Promise(r => setTimeout(r, 5000))]).catch(() => {});
+  let gl; try { gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch { $('load').textContent = 'इस browser में 3D (WebGL) बंद है। दूसरे browser में खोलें।'; return; }
+  let pr = Math.min(devicePixelRatio, touch ? 1.4 : 1.75); gl.setPixelRatio(pr); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(68, 1, .08, 1500); cam.rotation.order = 'YXZ'; scene.fog = new T.Fog('#d8d2c4', 120, 620);
+  const size = () => { gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 78 : 68; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+
+  await step('Colonnade खड़ा हो रहा है'); const city = buildCity(scene);
+  await step('सड़क पर लोग और autos आ रहे हैं'); const cars = traffic(city.city), people = crowd(city.city, city.vendors), birds = pigeons(city.city), fl = flag(city.pole); city.city.add(fl.mesh);
+  for (const p of cars.parked) solids.push([p.x, p.z, 1.15]);
+  const levels = { palika: palika(), metro: metro() }; for (const k in levels) scene.add(levels[k].g);
+
+  // sky, sun, time of day
+  const skyU = { top: { value: new T.Color() }, hor: { value: new T.Color() }, sun: { value: V(0, 1, 0) }, sc: { value: new T.Color() }, night: { value: 0 }, t: { value: 0 } };
+  const sky = new T.Mesh(new T.SphereGeometry(1200, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU, vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec3 d; uniform vec3 top,hor,sun,sc; uniform float night,t;
+    float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+    void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(hor,top,pow(y,.55)); float s=max(dot(v,normalize(sun)),0.); c+=sc*(pow(s,900.)*4.+pow(s,24.)*.28+pow(s,5.)*.1);
+    if(v.y>.02){ vec2 p=v.xz/(v.y+.12)*1.6+t*.004; float k=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.14+n(p*9.)*.08; c=mix(c,mix(hor*1.12,vec3(1.),.35)*(1.-night*.8),smoothstep(.52,.85,k)*.6*smoothstep(.02,.25,v.y)); vec2 q=floor(v.xz/(v.y+.3)*210.); c+=night*step(.9972,h(q))*h(q+3.)*.8; }
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }` })); scene.add(sky);
+  const sun = new T.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -70; sc.right = sc.top = 70; sc.near = 1; sc.far = 400; sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; scene.add(sun, sun.target);
+  const hemi = new T.HemisphereLight('#dfeaf2', '#b3a58c', 1); scene.add(hemi); const pool = [...Array(touch ? 4 : 7)].map(() => { const l = new T.PointLight('#ffd79a', 0, 30, 1.5); scene.add(l); return l; }), roomLight = new T.PointLight('#ffe7c2', 0, 18, 1.3); scene.add(roomLight);
+  const pm = new T.PMREMGenerator(gl), envScene = new T.Scene(), envSky = sky.clone(); envScene.add(envSky); let envT;
+  const K = [[0, '#070d1f', '#1c2238', 0, '#9db4e0', 1.15, 1], [5, '#121a38', '#4a3d55', 0, '#9db4e0', 1.15, 1], [6.5, '#4d77ab', '#f0b98c', 1.5, '#ffb27a', .9, .35], [9, '#3f7fc4', '#dcdcd2', 3, '#ffeacb', 1.25, 0], [13, '#3478c4', '#d6dcda', 3.5, '#fff5e4', 1.35, 0], [16.5, '#3f79b8', '#ecd2a8', 3.1, '#ffd9a0', 1.15, 0], [18.2, '#3a4f8c', '#f29a5c', 1.6, '#ff9a55', .8, .45], [19.3, '#141d44', '#6d4560', .12, '#d98a8a', 1.05, .95], [20.5, '#080e22', '#232743', 0, '#9db4e0', 1.15, 1], [24, '#070d1f', '#1c2238', 0, '#9db4e0', 1.15, 1]];
+  let night = 0, sunDir = V(0, 1, 0);
+  function setTime(h) {
+    let i = 0; while (K[i + 1][0] < h) i++; const a = K[i], b = K[i + 1], k = (h - a[0]) / (b[0] - a[0]), mix = (x, y) => x + (y - x) * k, col = j => new T.Color(a[j]).lerp(new T.Color(b[j]), k);
+    skyU.top.value.copy(col(1)); skyU.hor.value.copy(col(2)); night = skyU.night.value = mix(a[6], b[6]); const dayA = (h - 6) / 12.6 * Math.PI; sunDir = V(Math.cos(dayA) * .9, Math.max(.06, Math.sin(dayA)), .42).normalize(); skyU.sun.value.copy(sunDir); skyU.sc.value.copy(col(4)).multiplyScalar(h > 5.7 && h < 19 ? 1 : 0);
+    const mo = night > .9; sun.intensity = mo ? .35 : mix(a[3], b[3]); sun.color.copy(mo ? new T.Color('#8fa6dc') : col(4)); if (mo) sunDir = V(-.4, .8, .45).normalize(); hemi.intensity = mix(a[5], b[5]); hemi.color.copy(col(1)).lerp(new T.Color('#ffffff'), .62); scene.fog.color.copy(col(2));
+    gl.toneMappingExposure = .95 + night * .3; mats.lamp.emissiveIntensity = .1 + night * 5; mats.window.emissiveIntensity = night * .55; city.signs.material.emissiveIntensity = .12 + night * .75; $('clock').textContent = `${((Math.floor(h) + 11) % 12) + 1}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')} ${h < 12 || h >= 24 ? 'AM' : 'PM'}`;
+    envSky.material = sky.material; const old = envT; envT = pm.fromScene(envScene, 0, .1, 1300); scene.environment = envT.texture; scene.environmentIntensity = .55; old?.dispose();
+  }
+  $('time').addEventListener('input', e => setTime(+e.target.value)); setTime(+$('time').value);
+
+  // player
+  const P = { x: 0, z: 0, y: .15, yaw: 0, pitch: 0, bob: 0 }, keys = {}, joy = { x: 0, y: 0 }; let mode = 'title', level = null, room = null, drone = 0, bag = [], focus = null, back = null;
+  const wrap = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, look = (x, z) => { P.yaw = Math.atan2(P.x - x, P.z - z); P.pitch = 0; };
+  const go = (p, tx, tz) => { P.x = p.x; P.z = p.z; look(tx, tz); P.y = ground(P.x, P.z); };
+  const front = u => { go(toWorld(u, 0, 8.6), u.o.x, u.o.z); P.pitch = .06; };
+  function ground(x, z) {
+    if (level) return 0; const r = Math.hypot(x, z), b = bearing(x, z);
+    if (r < 24) return .17; if (r > 28 && r < 48 && Math.abs(diff(b, 0)) < 22) return .5; if (r > 60 && r < 76.3 && Math.abs(diff(b, 0)) < 26) return .35 + Math.floor((r - 60) / 3.2) * .38; if (r < R.parkEdge) return .15;
+    const u = unitAt(x, z); if (u) { const [, lz] = toLocal(u, x, z); if (lz < 5.3) return FLOOR; }
+    const cut = roads.some(q => (r > 165 || q.inner) && Math.abs(Math.sin(diff(b, q.b) * D) * r) < 8.4 && Math.abs(diff(b, q.b)) < 20);
+    if (cut) return 0; if (r > 134 && r < 141 || r > 193 && r < 200 || r > 226 && r < 232 || r > 136 && r < 197 && b > 184 && b < 227.5) return .15; return 0;
+  }
+  function hits(x, z) {
+    if (level) return !level.free(x, z) || level.col.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + .25) ** 2);
+    const r = Math.hypot(x, z); if (r > R.world - 12) return true;
+    if (r > 95.3 && r < 96.9 && !roads.some(q => q.inner && Math.abs(diff(bearing(x, z), q.b)) < 3)) return true;
+    const u = unitAt(x, z);
+    if (u) {
+      const [lx, lz] = toLocal(u, x, z), h = u.w / 2, k = u.w / 10;
+      if (lz < .3) { if (!u.shop) return true; if (lz > -.75) return Math.abs(lx) > .95 * k; if (lz < -14.1 || Math.abs(lx) > h - .7) return true; return !!u.col && u.col.some(([a, b, q]) => (lx - a) ** 2 + (lz - b) ** 2 < (q + .18) ** 2); }
+      for (const c of [-4.55, -1.67, 1.67, 4.55]) if ((lx - c * k) ** 2 + (lz - 4.65) ** 2 < .4) return true;
+    }
+    for (const [a, b, q] of solids) { const s = q + .28, dx = x - a, dz = z - b; if (q && dx * dx + dz * dz < s * s) return true; }
+    return false;
+  }
+  const move = (dx, dz) => { const n = Math.ceil(Math.hypot(dx, dz) / .12) || 1; for (let i = 0; i < n; i++) { const stuck = hits(P.x, P.z); if (stuck || !hits(P.x + dx / n, P.z)) P.x += dx / n; if (stuck || !hits(P.x, P.z + dz / n)) P.z += dz / n; } };
+
+  // interface
+  const seen = new Set(); try { JSON.parse(localStorage.getItem('cp-seen') || '[]').forEach(n => seen.add(n)); } catch { }
+  const shopUnits = units.filter(u => u.shop), total = shopUnits.length;
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  let toastT; const toast = (a, b = '') => { $('toast').replaceChildren(el('b', '', a), el('span', '', b)); $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 4200); };
+  const visit = n => { if (!seen.has(n)) { seen.add(n); try { localStorage.setItem('cp-seen', JSON.stringify([...seen])); } catch { } } count(); }, count = () => { $('count').textContent = `${shopUnits.filter(u => seen.has(u.shop.name)).length} / ${total} दुकानें देखीं`; }; count();
+  const sheet = id => { for (const k of ['places', 'menu', 'help']) $(k).hidden = k !== id; if (id) { document.exitPointerLock?.(); for (const k in keys) keys[k] = 0; } };
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { sheet(); $('view').focus(); }));
+  function list() {
+    const q = $('q').value.trim().toLowerCase(), f = $('kind').value, box = $('rows'), rows = [], row = (name, sub, act) => { const b = el('button', 'row'); b.append(el('b', '', name), el('span', '', sub)); b.addEventListener('click', () => { leave(); drone = 0; act(); sheet(); $('view').focus(); }); return b; }, ok = t => !q || t.toLowerCase().includes(q);
+    if (f === 'all' || f === 'place') landmarks.filter(l => ok(l[0] + l[3])).forEach(([n, r, b, note]) => rows.push(row(n, note, () => { const l = { 'Jeevan Bharati (LIC)': [272, 205], 'Statesman House': [264, 88], 'Hanuman Mandir': [270, 249], 'Jantar Mantar': [338, 236], 'Gurudwara Bangla Sahib': [392, 252.5], 'Parikrama tower': [322, 134], 'Janpath Market': [262, 180], 'Palika Bazaar': [152, 206] }[n] || [0, 0], t = pol(...l), p = pol(n.startsWith('Central') ? 56 : r, b); if (n === 'Palika Bazaar') Object.assign(p, pol(141, 206)); if (n.startsWith('Gurudwara')) Object.assign(p, pol(362, 256)); if (n.startsWith('Hanuman')) Object.assign(p, pol(254, 254)); go(p, t.x, t.z); P.pitch = .16; toast(n, note); })));
+    if (f !== 'place') shopUnits.filter(u => (f === 'all' || (f === 'food') === food.includes(u.shop.kind)) && ok([u.shop.name, u.shop.addr, u.shop.note, kinds[u.shop.kind].hi, 'block ' + u.block].join(' '))).forEach(u => rows.push(row(u.shop.name, `${u.shop.addr} · ${kinds[u.shop.kind].hi}${u.shop.conf < 2 ? ' · जगह अनुमानित' : ''}${seen.has(u.shop.name) ? ' · देखी' : ''}`, () => { front(u); toast(u.shop.name, u.shop.note); })));
+    box.replaceChildren(...(rows.length ? rows : [el('p', '', 'इस नाम की जगह यहाँ नहीं है। छोटा नाम लिखकर देखें।')]));
+  }
+  $('q').addEventListener('input', list); $('kind').addEventListener('change', list); const places = () => { list(); sheet('places'); if (!touch) $('q').focus(); };
+  $('bPlaces').addEventListener('click', places); $('bHelp').addEventListener('click', () => sheet('help')); $('goPlaces').addEventListener('click', () => { start(); places(); });
+  function menu(title, sub, items, take) {
+    $('mTitle').textContent = title; $('mSub').textContent = sub; const draw = () => { $('bag').textContent = bag.length ? 'आपके थैले में: ' + Object.entries(bag.reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {})).map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join(', ') : 'थैला अभी खाली है।'; };
+    $('items').replaceChildren(...items.map(t => { const b = el('button', 'row'); b.append(el('b', '', t)); b.addEventListener('click', () => { bag.push(t); draw(); take?.(t); b.classList.add('got'); chime(); }); return b; })); draw(); sheet('menu');
+  }
+  const fade = f => { $('fade').classList.add('on'); setTimeout(() => { f(); setTimeout(() => $('fade').classList.remove('on'), 120); }, calm ? 0 : 330); };
+  function enter(k) { back = { x: P.x, z: P.z, yaw: P.yaw }; level = levels[k]; city.city.visible = false; level.g.visible = true; P.x = level.start.x; P.z = level.start.z; P.y = 0; P.yaw = k === 'palika' ? 1.35 : 0; P.pitch = 0; toast(level.title, level.sub); }
+  function leave() { if (!level) return; level.g.visible = false; city.city.visible = true; level = null; Object.assign(P, back); P.yaw += Math.PI; P.y = ground(P.x, P.z); }
+  function use() {
+    if (!focus) return; const f = focus;
+    if (f.type === 'metro' || f.type === 'palika') fade(() => enter(f.type)); else if (f.type === 'up') fade(leave); else if (f.type === 'cart') menu(f.name, 'जो पसंद हो चुनें', f.items);
+    else if (f.type === 'shop') { const s = f.u.shop; let n = f.u.n || 0; menu(s.name, `${s.addr} · ${s.note}`, kinds[s.kind].items, t => { if (food.includes(s.kind) && f.u.room && n < 5) dish(f.u, t, n++); f.u.n = n; }); }
+  }
+  $('use').addEventListener('click', use);
+  const bird = () => { if (level) return; drone = drone ? 0 : 1; document.exitPointerLock?.(); toast(drone ? 'ऊपर से CP' : 'वापस पैदल', drone ? 'V या यही बटन दबाकर नीचे उतरें' : ''); }; $('bBird').addEventListener('click', bird);
+
+  // sound: soft city hum, horns now and then, no recordings
+  let ac, mg; const sound = on => { if (on && !ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); mg = ac.createGain(); mg.connect(ac.destination); const n = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), d = n.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .985 + (Math.random() * 2 - 1) * .03; d[i] = l; } const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = n; s.loop = true; f.type = 'lowpass'; f.frequency.value = 480; s.connect(f).connect(mg); s.start(); setInterval(() => { if (ac.state === 'running' && !level && !document.hidden && Math.random() < .5) tone([390, 430, 350][Math.floor(Math.random() * 3)], .16, .018, 'square'); }, 4200); } catch { return; } } if (mg) mg.gain.value = on ? .5 : 0; if (on) ac?.resume(); $('bSound').textContent = on ? 'आवाज़ बंद करें' : 'आवाज़ चालू करें'; $('bSound').dataset.on = on ? 1 : ''; };
+  const tone = (f, t, v, ty = 'sine') => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t); o.connect(g).connect(mg); o.start(); o.stop(ac.currentTime + t); }, chime = () => { tone(660, .3, .16); setTimeout(() => tone(990, .4, .12), 90); };
+  $('bSound').addEventListener('click', () => sound(!$('bSound').dataset.on));
+
+  const start = () => { if (mode === 'walk') return; mode = 'walk'; document.body.classList.add('walk'); sound(true); front(shopUnits.find(u => u.shop.name === "Wenger's")); $('view').focus(); toast('A Block, Inner Circle', touch ? 'बायाँ अँगूठा: चलें। दायाँ: देखें।' : 'W A S D से चलें, mouse घुमाकर देखें। दरवाज़े खुले हैं।'); };
+  $('go').addEventListener('click', () => { start(); lock(); }); $('go').disabled = $('goPlaces').disabled = false; $('go').textContent = 'घूमना शुरू करें'; $('load').textContent = `${total} दुकानें, 8 metro gates और Palika Bazaar तैयार हैं`;
+
+  // input
+  const lock = () => { if (touch) return; try { const p = $('view').requestPointerLock(); p?.catch?.(() => { }); } catch { } }, turn = (dx, dy, k) => { P.yaw = wrap(P.yaw - dx * k); P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - dy * k)); };
+  addEventListener('keydown', e => { if (mode !== 'walk') return; if (e.code === 'Escape') return sheet(); if (/INPUT|SELECT/.test(e.target.tagName) && e.target.id !== 'time') return; const open = !$('places').hidden || !$('menu').hidden || !$('help').hidden; if (open) { if (e.code === 'KeyE' && !$('menu').hidden) sheet(); return; } if (e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code) && e.target.id !== 'time') e.preventDefault(); if (e.repeat) return; keys[e.code] = 1; if (e.code === 'KeyE') use(); if (e.code === 'KeyV') bird(); if (e.code === 'KeyM') { e.preventDefault(); places(); } }); addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+  const v = $('view'), drag = {}; v.addEventListener('contextmenu', e => e.preventDefault());
+  v.addEventListener('pointerdown', e => { if (mode !== 'walk') return; sheet(); v.setPointerCapture(e.pointerId); drag[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, joy: e.pointerType === 'touch' && e.clientX < innerWidth * .42 && e.clientY > innerHeight * .4 }; if (drag[e.pointerId].joy) { $('stick').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; } else if (e.pointerType === 'mouse' && !document.pointerLockElement) lock(); });
+  addEventListener('pointermove', e => { if (document.pointerLockElement === v) return turn(e.movementX, e.movementY, .0021); const d = drag[e.pointerId]; if (!d) return; if (d.joy) { const x = e.clientX - d.sx, y = e.clientY - d.sy, l = Math.max(1, Math.hypot(x, y) / 52); joy.x = x / l / 52; joy.y = y / l / 52; $('stick').firstElementChild.style.transform = `translate(${joy.x * 38}px,${joy.y * 38}px)`; } else { turn(e.clientX - d.x, e.clientY - d.y, e.pointerType === 'touch' ? .0052 : .004); d.x = e.clientX; d.y = e.clientY; } });
+  const up = e => { if (drag[e.pointerId]?.joy) { joy.x = joy.y = 0; $('stick').style.opacity = 0; $('stick').firstElementChild.style.transform = ''; } delete drag[e.pointerId]; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+  // map, north up
+  const mc = $('map'), mg2 = mc.getContext('2d'), ms = 360, base = document.createElement('canvas'); mc.width = mc.height = base.width = base.height = ms; { const g = base.getContext('2d'), k = ms / 2 / 245; g.translate(ms / 2, ms / 2); const ring = (r0, r1, a, b, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r1 * k, (a - 90) * D, (b - 90) * D); g.arc(0, 0, r0 * k, (b - 90) * D, (a - 90) * D, true); g.fill(); }; ring(0, 245, 0, 359.99, '#8d8a86'); g.strokeStyle = '#8d8a86'; ring(0, 97, 0, 359.99, '#7f9c58'); ring(0, 24, 0, 359.99, '#d9b79a'); ring(140, 197, 186, 226, '#a9ba83'); for (const [id, r, a, b] of blocks) { ring(r === 'in' ? 140 : 174, r === 'in' ? 160 : 194, a + 3, b - 3, '#fbf7ee'); const c = pol(r === 'in' ? 150 : 184, (a + b) / 2); g.fillStyle = '#1b2b4b'; g.font = '700 17px Mukta, sans-serif'; g.textAlign = 'center'; g.fillText(id, c.x * k, c.z * k + 6); } for (const u of shopUnits) { g.fillStyle = food.includes(u.shop.kind) ? '#c2412d' : '#2f5ea8'; const c = pol(u.ring === 'in' ? 142 : 192, u.b); g.beginPath(); g.arc(c.x * k, c.z * k, 2, 0, 7); g.fill(); } }
+  const drawMap = () => { const k = ms / 2 / 245; mg2.clearRect(0, 0, ms, ms); mg2.drawImage(base, 0, 0); let x = level ? back.x : P.x, z = level ? back.z : P.z; const r = Math.hypot(x, z); if (r > 238) { x *= 238 / r; z *= 238 / r; } mg2.save(); mg2.translate(ms / 2 + x * k, ms / 2 + z * k); mg2.rotate(-P.yaw); mg2.fillStyle = '#e0115f'; mg2.strokeStyle = '#fff'; mg2.lineWidth = 3; mg2.beginPath(); mg2.moveTo(0, -15); mg2.lineTo(10, 11); mg2.lineTo(0, 6); mg2.lineTo(-10, 11); mg2.closePath(); mg2.stroke(); mg2.fill(); mg2.restore(); };
+  const whereAmI = () => { if (level) return level.title; if (room) return room.shop.name; const r = Math.hypot(P.x, P.z), b = bearing(P.x, P.z), q = roads.find(q => Math.abs(Math.sin(diff(b, q.b) * D) * r) < 9 && Math.abs(diff(b, q.b)) < 20 && r > 104); if (r < 97) return 'Central Park'; if (q && (r > 226 || q.inner)) return q.hi; const bl = blocks.find(k => k[1] === (r < 167 ? 'in' : 'out') && (b >= k[2] && b <= k[3] || b + 360 >= k[2] && b + 360 <= k[3])); return (r < 160 ? 'Inner Circle' : r < 174 ? 'Middle Circle' : r < 236 ? 'Outer Circle' : 'CP के बाहर') + (bl && r > 126 && r < 206 ? `, ${bl[0]} ब्लॉक` : ''); };
+
+  // keep the nearest shops furnished, let go of far ones
+  let queueT = 0; function rooms() { if (level) return; const d = shopUnits.map(u => [u, Math.hypot(u.o.x - P.x, u.o.z - P.z)]).sort((a, b) => a[1] - b[1]); const next = d.find(([u, m], i) => !u.room && m < 48 && i < (touch ? 5 : 9)); if (next) city.city.add(furnish(next[0])); for (const [u, m] of d) if (u.room && m > 75) { dropRoom(u); u.n = 0; } }
+  let last = performance.now(), slow = 0, tick = 0, T0 = 0; const camP = V(0, 0, 0), eye = V();
+  function frame(now) {
+    const real = Math.min(.25, (now - last) / 1000), dt = Math.min(.05, real); last = now; T0 += dt; const t = T0; tick++;
+    if (mode === 'walk' && !drone) {
+      const f = (keys.KeyW || keys.ArrowUp || 0) - (keys.KeyS || keys.ArrowDown || 0) - joy.y, s = (keys.KeyD || 0) - (keys.KeyA || 0) + joy.x; P.yaw = wrap(P.yaw + ((keys.ArrowLeft || 0) - (keys.ArrowRight || 0)) * dt * 1.9);
+      const l = Math.hypot(f, s), run = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > .97, sp = (room || level ? run ? 4.6 : 2.7 : run ? 9.5 : 3.6) * Math.min(1, l) * dt; if (l > .05) { const c = Math.cos(P.yaw), n = Math.sin(P.yaw); move((s * c - f * n) / l * sp, (-s * n - f * c) / l * sp); P.bob += sp * 1.9; }
+      P.y += (ground(P.x, P.z) - P.y) * Math.min(1, dt * 12);
+    }
+    const Y = level ? level.Y : 0;
+    if (mode === 'title' || drone) { const a = mode === 'title' ? 200 + (calm ? 0 : t * 1.6) : 0; if (mode === 'title') { eye.copy(pol(208, a, 74)); camP.copy(eye); cam.position.copy(camP); cam.lookAt(V(0, innerWidth < 760 ? -8 : 10, 0)); } else { const f = V(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), k = ((keys.KeyW || 0) - (keys.KeyS || 0) - joy.y) * dt * 60, s = ((keys.KeyD || 0) - (keys.KeyA || 0) + joy.x) * dt * 60; const nx = P.x + f.x * k - f.z * s, nz = P.z + f.z * k + f.x * s; if (Math.hypot(nx, nz) < 400) { P.x = nx; P.z = nz; } eye.set(P.x - f.x * 60, 95, P.z - f.z * 60); camP.lerp(eye, Math.min(1, dt * 3)); cam.position.copy(camP); cam.lookAt(P.x + f.x * 30, 0, P.z + f.z * 30); } wasUp = 1; }
+    else { if (wasUp && hits(P.x, P.z)) { for (let r = 1; r < 40 && hits(P.x, P.z); r++) for (let a = 0; a < 12; a++) { const x = P.x + r * .8 * Math.sin(a), z = P.z + r * .8 * Math.cos(a); if (!hits(x, z)) { P.x = x; P.z = z; break; } } } wasUp = 0; cam.position.set(P.x, Y + P.y + 1.66 + (calm ? 0 : Math.sin(P.bob) * .028), P.z); cam.rotation.set(P.pitch, P.yaw, 0); camP.copy(cam.position); }
+    const C = cam.position; sky.position.copy(C); skyU.t.value = t; fl.time.value = calm ? 0 : t; sky.visible = !level;
+    const far = mode === 'title' || drone; if (sc.right !== (far ? 250 : 70)) { sc.right = sc.top = far ? 250 : 70; sc.left = sc.bottom = -sc.right; sc.updateProjectionMatrix(); sun.shadow.normalBias = far ? .25 : .06; } scene.fog.near = far ? 260 : 120; scene.fog.far = far ? 900 : 620;
+    { const g = far ? 2 : 1, x = far && mode === 'title' ? 0 : Math.round(P.x / g) * g, z = far && mode === 'title' ? 0 : Math.round(P.z / g) * g; sun.target.position.set(x, 0, z); sun.position.set(x + sunDir.x * 200, sunDir.y * 200, z + sunDir.z * 200); }
+    if (!level) { cars.tick(dt, P.x, P.z); people.tick(dt, t, P.x, P.z); birds.tick(dt, t, P.x, P.z); if (tick % 5 === 0) rooms(); } else level.tick?.(t);
+    if (tick % 6 === 0) {
+      const u = level ? null : unitAt(P.x, P.z); let inn = null; if (u?.shop && !drone) { const [, lz] = toLocal(u, P.x, P.z); if (lz < -.8) inn = u; } if (inn !== room) { room = inn; if (room && mode === 'walk') { visit(room.shop.name); toast(room.shop.name, `${room.shop.addr} · ${room.shop.note}${room.shop.conf < 2 ? ' · जगह अनुमानित' : ''}`); } }
+      focus = null; if (mode === 'walk' && !drone) { if (room?.room) { const [lx, lz] = toLocal(room, P.x, P.z); if (Math.hypot(lx - room.serveX, lz - room.serve) < 3.4) focus = { type: 'shop', u: room, label: food.includes(room.shop.kind) ? 'Counter पर order करें' : 'सामान देखें' }; } else { let best = 9; for (const q of level ? level.spots : spots) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < q.r && d < best) { best = d; focus = q; } } } }
+      $('use').hidden = !focus || !$('menu').hidden; if (focus) $('useT').textContent = focus.label; $('where').textContent = whereAmI(); drawMap();
+      const L = night > .2 && !level ? city.lamps.map(p => [p, p.distanceToSquared(C)]).sort((a, b) => a[1] - b[1]) : []; pool.forEach((l, i) => { l.intensity = L[i] ? night * 30 : 0; if (L[i]) l.position.copy(L[i][0]); }); const lr = room || level; roomLight.intensity = lr ? 14 : 0; if (lr) roomLight.position.set(P.x, Y + 3.2, P.z);
+      sun.visible = !level;
+    }
+    const scr = shopUnits.find(u => u.room?.userData.screen); if (scr && tick % 3 === 0) film(scr.room.userData.screen, t);
+    if (tick > 60) { slow = slow * .97 + real * .03; if (slow > .034 && tick % 90 === 0 && pr > .75) { pr = Math.max(.75, pr * .82); gl.setPixelRatio(pr); size(); } }
+    gl.render(scene, cam); requestAnimationFrame(frame);
+  }
+  let wasUp = 1;
+  requestAnimationFrame(frame);
+  window.cp = { P, units: shopUnits, front, start, hits, spots, enter, leave, setTime, move, gl, setYaw: (y, p = 0) => { P.yaw = y; P.pitch = p; }, go, toWorld, state: () => ({ mode, room: room?.shop.name, focus: focus?.label, where: whereAmI(), pr, slow }) };
+}
+boot().catch(e => { console.error(e); document.getElementById('load').textContent = 'कुछ गड़बड़ हुई: ' + e.message; });
