@@ -3,7 +3,7 @@ import fs from 'fs'; import { pathToFileURL } from 'url';
 const [W, O, MO] = process.argv.slice(2), { MeshoptSimplifier: S } = await import(pathToFileURL(MO)); await S.ready;
 const meta = JSON.parse(fs.readFileSync(`${W}/meta.json`)), chunks = [], out = []; let off = 0;
 const push = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - b.length % 4) % 4, at = off; chunks.push(b, Buffer.alloc(pad)); off += b.length + pad; return at; };
-const BUDGET = [[6300, 1900, 3300, 2500, 300, 300, 300, 400, 1100, 900], [220, 130, 420, 330, 60, 0, 0, 0, 0, 130]];
+const BUDGET = [[6300, 1900, 3300, 2500, 300, 300, 300, 400, 1100, 1900, 1100, 320], [220, 130, 420, 330, 60, 0, 0, 0, 0, 190, 120, 0]];
 meta.forEach((m, n) => {
   const f = fs.readFileSync(`${W}/${n}.raw`), ab = f.buffer.slice(f.byteOffset, f.byteOffset + f.length), v = m.verts; let o = 0; const F = (T, l) => { const a = new T(ab, o, l); o += l * 4; return a; };
   const pos = F(Float32Array, v * 3), nor = F(Float32Array, v * 3), uv = F(Float32Array, v * 2), ji = F(Uint32Array, v * 4), jw = F(Float32Array, v * 4), idx = F(Uint32Array, m.index), mood = F(Float32Array, v * 9);
@@ -19,6 +19,6 @@ meta.forEach((m, n) => {
     const mo = L ? [] : [0, 1, 2].map(k => { const a = new Int8Array(N * 4); for (const [q, i] of map) for (let c = 0; c < 3; c++) a[i * 4 + c] = Math.max(-127, Math.min(127, Math.round(mood[q * 9 + k * 3 + c] / .04 * 127))); return push(a); });
     return { v: N, i: ix.length, pos: push(p), nor: push(nn), uv: push(u), bone: push(b), wt: push(w), mood: mo, idx: push(ix) };
   });
-  out.push({ sex: m.sex, height: m.height, joints: m.joints, feet: m.feet, lods }); fs.copyFileSync(`${W}/${n}.webp`, `${O}/${n}.webp`); console.log(n, lods.map(l => l.v + 'v ' + l.i / 3 + 't').join(' | '), (fs.statSync(`${O}/${n}.webp`).size / 1024 | 0) + 'KB');
+  out.push({ sex: m.sex, wear: m.wear, height: m.height, joints: m.joints, feet: m.feet, lods }); fs.copyFileSync(`${W}/${n}.webp`, `${O}/${n}.webp`); console.log(n, lods.map(l => l.v + 'v ' + l.i / 3 + 't').join(' | '), (fs.statSync(`${O}/${n}.webp`).size / 1024 | 0) + 'KB');
 });
 fs.writeFileSync(`${O}/people.bin.json`, JSON.stringify(Buffer.concat(chunks).toString('base64'))); fs.writeFileSync(`${O}/people.json`, JSON.stringify({ people: out })); console.log('bin KB', off / 1024 | 0);

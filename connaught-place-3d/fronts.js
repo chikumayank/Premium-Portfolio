@@ -124,7 +124,7 @@ export function buildFronts(city, open, shut, at, tint) {
 // ---- light on the ground and walls after dark: one row of colours round each ring of shops, and one for each ring of street lamps
 export const LAMPS = [[109.8, 30], [153, 40], [305, 60], [54.5, 14]];
 export function throwLight(open, hasLamp) {
-  const W = 2048, H = 8, d = new Uint8Array(W * H * 4), row = { in: 0, out: 1, far: 2 }, cool = ['tech', 'sport', 'cloth', 'beauty', 'shoes', 'watch'];
+  const W = 2048, H = 16, d = new Uint8Array(W * H * 4), row = { in: 0, out: 1, far: 2 }, cool = ['tech', 'sport', 'cloth', 'beauty', 'shoes', 'watch'];
   const paint = (r, b, half, c, soft) => { const w = half / 360 * W; for (let i = -Math.ceil(w * 1.35); i <= w * 1.35; i++) { const x = (Math.round(b / 360 * W + i) % W + W) % W, k = soft ? Math.min(1, Math.max(0, (1.35 - Math.abs(i) / w) / .7)) : Math.abs(i) <= w ? 1 : 0, o = (r * W + x) * 4; for (const [j, v] of [c.r, c.g, c.b].entries()) d[o + j] = Math.max(d[o + j], Math.min(255, v * k * 255)); } };
   for (const u of units) { const c = new T.Color(u.shop ? cool.includes(u.shop.kind) ? '#dbe4f5' : u.shop.kind === 'bar' ? '#ff9a6a' : '#ffca86' : '#ffb765'); if (u.shop) { const s = new T.Color(u.shop.bg), h = s.getHSL({}); if (h.s > .3) c.lerp(new T.Color().setHSL(h.h, .8, .6), .3); c.multiplyScalar(.85 + (hash(u.shop.name) % 4) * .05); } else c.multiplyScalar(.3); paint(row[u.ring], u.b, u.step / 2, c, 1); }
   LAMPS.forEach(([r, n], k) => { for (let i = 0; i < n; i++) { const b = i * 360 / n + 2; if (hasLamp(r, b)) paint(3 + k, b, 180 / n, new T.Color(1, 1, 1), 0); } });

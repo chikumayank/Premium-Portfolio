@@ -1,5 +1,6 @@
 import { T, D, V, pol, diff, rnd, pick, Batch, mats, sliced as instanced, place, plate, board, tex, canvas } from './kit.js';
 import { cards, props, settle } from './props.js';
+import { buildMiddle } from './middle.js';
 import { buildFronts, throwLight, LAMPS } from './fronts.js';
 import { R, roads, blocks, shops, gates, carts } from './data.js';
 
@@ -161,14 +162,7 @@ export function buildCity(scene) {
 
   // closed ends of every block, with windows and a painted panel
   for (const [id] of blocks) { const L = units.filter(u => u.block === id); for (const [u, dir] of [[L[0], -1], [L.at(-1), 1]]) endWalls.push([u, dir * (u.ring === 'out' ? -1 : 1), u.b + dir * u.step / 2]); }
-  // rear ranges that face the Middle Circle: plain walls, shutters, air conditioners
   const win = new Batch();
-  for (const [, ring, a, b] of blocks) if (ring !== 'far') {
-    const g = gap[ring], r0 = ring === 'in' ? R.inBack : R.outRear, r1 = ring === 'in' ? R.inRear : R.outBack, face = ring === 'in' ? R.inRear : R.outRear, st = 4 / face / D;
-    p.at(0, 0, 0).ring(r0, r1, a + g, b - g, 9.6, '#ddd2bd', 9.6);
-    for (const e of [a + g, b - g]) { const c = pol((r0 + r1) / 2, e); p.at(c.x, 0, c.z, -e * D).box(0, 0, 0, .3, 9.6, r1 - r0, '#ddd2bd'); }
-    for (let e = a + g + st; e < b - g - st / 2; e += st) { const c = pol(face, e), ry = ring === 'in' ? Math.PI - e * D : -e * D; win.at(c.x, 0, c.z, ry).box(0, 6.2, 0, 1.4, 1.7, .16); p.at(c.x, 0, c.z, ry); p.box(0, 6, .1, 1.7, .12, .3, '#f3ecdf'); const col = pick(['#8a938f', '#6d5f4c', '#7b3b2a', '#3f5a6b', '#9a8f7c']); p.box(0, .1, .06, 2.7, 2.8, .1, col); if (rnd() < .55) p.box(0, 3.1, .12, 3, .7, .12, pick(['#c8452f', '#2f6f8f', '#e0b23c', '#f3ecdf', '#3f7d58'])); if (rnd() < .5) p.prop('ac', 1.3, 5, .35, 0, 1.15); }
-  }
   for (const [u, s, eb] of endWalls) { const x = s * .05, c = pol(WALL[u.ring], eb), ry = u.ring === 'out' ? Math.PI - eb * D : -eb * D; for (const q of [p, win]) q.at(c.x, 0, c.z, ry); const w = '#f1ebde'; p.box(x, 0, -7.4, .34, 10.9, 15, w); p.box(x, 5, 2.5, .34, 6.9, 4.9, w); p.box(x, 11.67, 2.6, .9, .24, 5.6, '#fffdf6');
     { const a = new T.Shape(); a.moveTo(.1, 0); a.lineTo(.1, 5); a.lineTo(4.95, 5); a.lineTo(4.95, 0); a.lineTo(3.95, 0); a.lineTo(3.95, 2.7); a.absarc(2.35, 2.7, 1.6, 0, Math.PI, false); a.lineTo(.75, 0); a.closePath(); const g = new T.ExtrudeGeometry(a, { depth: .5, bevelEnabled: false, curveSegments: 16 }); g.rotateY(-Math.PI / 2); g.translate(x + .25, 0, 0); p.add(g, new T.Matrix4(), '#f8f4ea');
       for (let i = 0; i < 8; i++) for (const [z, d] of [[.44, .6], [4.45, .98]]) p.box(x, .32 + i * .43, z, .6, .39, d, '#fffdf8'); for (let i = 0; i < 11; i++) { const q = (i + .5) / 11 * Math.PI; p.add(new T.BoxGeometry(.6, .5, .4), p.mat(x, 2.7 + Math.sin(q) * 1.84, 2.35 + Math.cos(q) * 1.84, 1, 1, 1, Math.PI / 2 - q), '#fffdf8'); }
@@ -199,6 +193,7 @@ export function buildCity(scene) {
   }
   p.at(0, 0, 0); metal.at(0, 0, 0); city.add(out_leaf.mesh(mats.leaves0));
   city.add(standees(stands));
+  out.middle = buildMiddle(city, gap, out);
 
   // green railing beside the inner road, and the striped kerb
   for (let b = 0; b < 360; b += .75) if (fenced(b + .375)) { const c = pol(FENCE, b + .375); metal.at(c.x, .15, c.z, -(b + .375) * D); for (const y of [.12, .92]) metal.box(0, y, 0, 2, .04, .03, '#1f5a40'); for (let k = 0; k < 11; k++) metal.box(-.91 + k * .182, .02, 0, .022, 1.02, .022, '#246647'); metal.box(-1, 0, 0, .07, 1.12, .07, '#1b4d37'); } metal.at(0, 0, 0);

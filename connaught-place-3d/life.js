@@ -1,8 +1,10 @@
 import { T, D, V, pol, diff, rnd, pick, Batch, mats, instanced } from './kit.js';
+import { LANE, inMiddle } from './middle.js';
 import { R, roads } from './data.js';
 import { person } from './interiors.js';
 import { folk, clips } from './people.js';
 import { Fleet, hull } from './vehicles.js';
+const LANE_CARTS = [14, 48, 88, 135, 160, 262, 288, 318, 22, 97, 268, 331];
 const COLS = { auto: ['#fff'], taxi: ['#f4f4f2'], car: ['#f4f4f2', '#f4f4f2', '#c3c8cc', '#8d949a', '#7b1a22', '#1d2226', '#27476f', '#d9d2c2', '#5c3a25'], bus: ['#2f8a4a', '#2f8a4a', '#b3342a', '#2a6fae'], moto: ['#a81d26', '#1d2226', '#1f4f7a', '#55595c'], scooter: ['#c9ced2', '#f1efe8', '#7a1f2b', '#2d6a78', '#d8a531'] };
 const model = k => k === 'car' ? pick(['sedan', 'hatch', 'hatch', 'suv']) : k === 'moto' ? pick(['moto', 'scooter']) : k, paint = (k, m) => pick(COLS[m] || COLS[k] || COLS.car);
 /** put the people who belong on a vehicle onto it; they follow its matrix */
@@ -14,12 +16,14 @@ export const carry = e => { if (e.on) for (const [p, m] of e.on) p.m.multiplyMat
 
 export function traffic(city, touch) {
   const fleet = new Fleet(city, touch), list = [], half = k => k === 'bus' ? 6.1 : k === 'auto' ? 1.6 : k === 'moto' || k === 'scooter' ? 1.2 : 2.3;
-  const want = [['auto', 'in', 8], ['car', 'in', 9], ['taxi', 'in', 3], ['moto', 'in', 6], ['auto', 'out', 19], ['car', 'out', 28], ['taxi', 'out', 6], ['bus', 'out', 8], ['moto', 'out', 14]];
-  const lanes = { in: [115, 120, 130], out: [311, 317, 327, 334] };
-  for (const [k, ring, n] of want) for (let i = 0; i < n; i++) { const m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4()); mount(fleet, e, 1); list.push({ e, ring, lane: k === 'bus' ? 0 : Math.floor(rnd(lanes[ring].length)), v0: k === 'bus' ? 7 : rnd(6.5, 10.5), v: 7, h: half(m), sway: rnd(6) }); }
+  const want = [['auto', 'in', 8], ['car', 'in', 9], ['taxi', 'in', 3], ['moto', 'in', 6], ['auto', 'out', 19], ['car', 'out', 28], ['taxi', 'out', 6], ['bus', 'out', 8], ['moto', 'out', 14], ['moto', 'mid', 7], ['auto', 'mid', 3], ['car', 'mid', 4]];
+  const lanes = { in: [115, 120, 130], out: [311, 317, 327, 334], mid: [235] };
+  for (const [k, ring, n] of want) for (let i = 0; i < n; i++) { const m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4()); mount(fleet, e, 1); list.push({ e, ring, lane: k === 'bus' ? 0 : Math.floor(rnd(lanes[ring].length)), v0: k === 'bus' ? 7 : ring === 'mid' ? rnd(3.4, 5.6) : rnd(6.5, 10.5), v: ring === 'mid' ? 4 : 7, h: half(m), sway: rnd(6) }); }
   for (const ring in lanes) lanes[ring].forEach((r, l) => { const L = list.filter(c => c.ring === ring && c.lane === l); L.forEach((c, i) => { c.r = r; c.a = (i + rnd(.1, .7)) * 360 / L.length; }); });
   const near = roads.filter(q => q.inner), parked = [];
   for (let b = 0; b < 360; b += 1.25) if (!near.some(q => Math.abs(diff(b, q.b)) < 4.5) && rnd() < .8) { const c = pol(145.6, b), k = rnd() < .72 ? 'car' : rnd() < .5 ? 'auto' : rnd() < .4 ? 'taxi' : 'moto', m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4().makeRotationY(-b * D + .5 + (rnd() < .3 ? Math.PI : 0)).setPosition(c)); parked.push(e); }
+  // Middle Circle: scooters in rows, cars along the kerb, wherever no hawker or crossing is
+  for (const [r, s] of [[226.3, 0], [243.8, 1]]) for (let b = s * .6; b < 360;) { const two = rnd() < .5, n = two ? 3 + Math.floor(rnd(4)) : 1, slant = !two && rnd() < .8, w = two ? n * .22 + .3 : slant ? .82 : 1.45; if (rnd() < .82 && inMiddle(b + w / 2, 5) && !LANE.some(q => Math.abs(q[1] - r) < 4 && Math.abs(diff(b + w / 2, q[2])) < 1 + w / 2) && !LANE_CARTS.some(q => Math.abs(diff(b + w / 2, q)) < 1 + w / 2)) for (let i = 0; i < n; i++) { const e = b + (two ? .25 + i * .22 : w / 2), k = two ? 'moto' : rnd() < .8 ? 'car' : 'auto', m = model(k); parked.push(fleet.add(m, paint(k, m), new T.Matrix4().makeRotationY(-e * D + (two ? (s ? 0 : Math.PI) + rnd(-.12, .12) : slant ? (s ? .62 : Math.PI + .62) + rnd(-.05, .05) : Math.PI / 2 + (rnd() < .5 ? Math.PI : 0) + rnd(-.03, .03))).setPosition(pol(two ? r + (s ? .3 : -.3) : slant ? r + (s ? -.5 : .5) : r, e)))); } b += w + (rnd() < .3 ? rnd(.6, 2) : .15); }
   return { fleet, list, parked, tick(dt, px, pz, me = 0) {
     const pr = Math.hypot(px, pz), pb = Math.atan2(px, -pz) / D; let horn = 0;
     for (const c of list) {
@@ -41,9 +45,10 @@ export const CHAT = [
 export const lineFor = e => pick(['sit', 'eat', 'chat', 'grass'].includes(e.kind) ? SEAT : ['serve', 'cook', 'till', 'fold', 'wipe'].includes(e.kind) ? WORK : LINES);
 
 export function crowd(city, vendors) {
-  const N = 250, P = [], sc = new T.Matrix4(), lift = r => r < 97 ? .16 : r > 162.7 && r < 169 || r > 292 && r < 298.3 ? .31 : .16;
+  const N = 250, P = [], sc = new T.Matrix4(), lift = r => r < 97 ? .16 : r > 162.7 && r < 169 || r > 292 && r < 298.3 ? .31 : r > 223.7 && r < 246.3 ? .02 : .16;
   const walker = (r, a, dir, kind = 'walk', who = Math.floor(rnd(15))) => { const e = folk.add(new T.Matrix4(), kind, who, 'city'), c = clips[e.c], p = { r, r0: r, a, dir, e, s: rnd(.95, 1.04), f: rnd(.9, 1.08), rest: 0, face: 0 }; e.led = 1; e.walker = p; if (kind === 'walk' && rnd() < .42) { e.holds = e.i > 8 && e.i < 14 && rnd() < .6 ? 'purse' : 'bag'; e.tone = pick(['#efe4cb', '#c8452f', '#f4f2ec', '#2f6f8f', '#c4161c', '#e0a030', '#1d1d1d', '#3f7d58']); } p.v = e.stride / c.sec; P.push(p); return p; };
   for (let i = 0; i < N; i++) { const z = rnd(), r = z < .5 ? (rnd() < .5 ? rnd(160.6, 162) : rnd(165.1, 166.9)) : z < .8 ? (rnd() < .5 ? rnd(294.3, 296) : rnd(299.4, 301.5)) : z < .89 ? rnd(105, 106) : rnd(60, 82), a = rnd(360), dir = rnd() < .5 ? 1 : -1; walker(r, a, dir); if (rnd() < .28) { const q = walker(r + (r > 160 && r < 167 ? .75 : .8), a + .1 * 160 / r, dir), o = P.at(-2); q.v = o.v; q.f = o.f; } } // some walk in twos
+  for (let i = 0; i < 64; i++) walker(pick([rnd(222.7, 223.4), rnd(230.2, 231.6), rnd(238.4, 239.9), rnd(246.6, 247.3)]), rnd(360), rnd() < .5 ? 1 : -1);
   for (let i = 0; i < 5; i++) walker(rnd(84, 90), rnd(360), 1, 'run', pick([1, 3, 6, 9, 10]));
   // small groups standing and talking, people on the phone, people waiting
   const stand = (r, a, ry, kind) => { const c = pol(r, a, lift(r)); return folk.add(new T.Matrix4().makeRotationY(ry).setPosition(c), kind, Math.floor(rnd(15)), 'city'); };

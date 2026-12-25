@@ -186,8 +186,15 @@ export const carts = [ // street life added for the scene, not specific vendors
   ['शिकंजी', 155, 104, '#c9b037', ['शिकंजी']], ['पुरानी किताबें', 303, 145, '#6b4a2f', ['पुराना novel', 'Magazine']],
   ['छोले कुलचे', 303, 45, '#a8412b', ['छोले कुलचे']], ['आइसक्रीम', 107.5, 330, '#c75b7a', ['Orange bar', 'Choco cone']]
 ];
+/** the buildings between two streets hide what is behind them: tells for a camera which far things need no drawing */
+export function screened(C) {
+  const r = Math.hypot(C.x, C.z), b = (Math.atan2(C.x, -C.z) * 180 / Math.PI + 360) % 360, lane = r > 200 && r < 270;
+  if (C.y > 9 || r > 380 || b > 180 && b < 246 || roads.some(q => q.inner && Math.abs((b - q.b + 540) % 360 - 180) < 7)) return () => false;
+  return (x, z, d) => { if (d < 45) return false; const q = Math.hypot(x, z); return lane ? d > 215 || q < 170 || q > 290 : q > 214 && q < 256; };
+}
 export const landmarks = [ // name, viewpoint radius and bearing, note, target radius and bearing
   ['Central Park और तिरंगा', 57, 184, 'लगभग 63 मीटर (207 फ़ुट) ऊँचा flagpole, फव्वारे और खुला मंच', 0, 0],
+  ['Middle Circle', 229, 98.6, 'पीछे वाली गली: ढाबे, photocopy, मरम्मत, shutter और तार', 223, 101],
   ['Palika Bazaar', 190, 205, 'ज़मीन के नीचे का बाज़ार। गेट पर E दबाकर अंदर जाएँ', 203, 205],
   ['Regal Building', 343, 228, '1932 का building, Sansad Marg और Baba Kharak Singh Marg के बीच', 356, 228],
   ['Jeevan Bharati (LIC)', 343, 197, 'Charles Correa का डिज़ाइन, 1986; लाल पत्थर और काँच, ऊपर विशाल frame', 395, 197],

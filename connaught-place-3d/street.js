@@ -1,4 +1,5 @@
 import { T, V, D, rnd, pick, pol, diff, Batch, mats, instanced, sliced, canvas, tex } from './kit.js';
+import { LANE } from './middle.js';
 import { R, roads } from './data.js';
 import { units, toWorld, solids, spots, FLOOR, PIERS } from './world.js';
 import { folk } from './people.js';
@@ -58,6 +59,7 @@ export function street(city, scene) {
   };
   let since = 2; for (const u of units) { if (u.ring === 'far') continue; since++; if (u.end || since < (u.ring === 'in' ? 2 : 3) || rnd() < .25) continue; since = 0; const k = inner[turn = (turn + pick([1, 2, 4, 5])) % inner.length]; stall(k, W(u, (u.pot ? -u.pot : pick([-1, 1])) * 3.12 * u.w / 10, 4.1, Math.PI)); }
   for (const [k, r, b] of [['gubbare', 107.4, 176], ['gubbare', 107.4, 9], ['chai', 154.6, 240], ['chai', 154.6, 66], ['bhel', 107.4, 128], ['phool', 154.6, 181], ['sharbat', 107.4, 268], ['kitab', 154.8, 122]]) stall(k, new T.Matrix4().makeRotationY(-b * D + (r > 150 ? 0 : Math.PI)).setPosition(pol(r, b, .15)));
+  for (const [k, r, b] of LANE) stall(k, new T.Matrix4().makeRotationY(-b * D + (r > 235 ? 0 : Math.PI)).setPosition(pol(r, b, .01)));
   for (const k in lists) if (lists[k].length) city.add(sliced(proto[k], cloth, lists[k]));
 
   // boards on the first floor, all in one texture

@@ -15,6 +15,11 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 - `fronts.js` dresses the shops: six kinds of front, name boards over the columns, wires, blinds and notices. By night it writes the light of every shop and street lamp into a small texture that the shaders in `kit.js` read, so pavement, columns and ceilings glow without extra lamps.
 - The granite pavement, its cream bands and the ribbed guiding strip are drawn in the `paving` shader in `kit.js`.
 
+## Middle Circle
+
+- `middle.js` builds the ring behind the shops: open small trades, shutters, back doors, stairways, wires, lamps and carts, in 24 sections that are drawn only when they can be seen. There is no photograph behind it; all its shops, tenants and prices are invented.
+- `life.js` parks cars and scooters there and sends a few vehicles and walkers through.
+
 ## Guided tour and rendering
 
 - `tour.js` lists the tour shots (camera from/to, what it looks at, Hindi caption). "सैर शुरू करें" plays them in a loop; the viewer can skip, go back or take over on foot.
@@ -27,7 +32,7 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 
 ## People, trees and surfaces
 
-- `people.js`, `people/`: fifteen figures made with MakeHuman data (CC0, from the npm package `ara3d-data`; only its data files are used). `tools/people.py` shapes and dresses them, `tools/people.mjs` packs two detail levels and three face shapes (eyes shut, speaking, smiling) that `people.js` mixes while someone talks or is greeted.
+- `people.js`, `people/`: fifteen figures made with MakeHuman data (CC0, from the npm package `ara3d-data`; only its data files are used). `tools/people.py` shapes and dresses them (kurtas, dupattas, sarees, spectacles), `tools/people.mjs` packs two detail levels and three face shapes (eyes shut, speaking, smiling) that `people.js` mixes while someone talks or is greeted.
 - `people/motion.json`: walking, running, standing and talking come from the CMU Motion Capture Database (mocap.cs.cmu.edu, free to use; created with funding from NSF EIA-0196217). `tools/motion.py` prepares it and adds our own working, eating and sitting gestures on top.
 - `props.js`, `assets/`: furniture, food, trees, plaster, paving, road, grass and sky photographs from [Poly Haven](https://polyhaven.com) (CC0). Made with `tools/props.mjs`, `tools/leaves.py` + `tools/leaves.html` (photographs twig clusters of the scanned trees) and `tools/textures.py`.
 - The source files are not in the repository; each tool says at the top what folders it needs. `meshoptimizer` (MIT) is needed only to rebuild.

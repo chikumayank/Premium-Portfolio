@@ -1,3 +1,4 @@
+import { screened } from './data.js';
 import { T, V, D, Batch, canvas, tex, rnd } from './kit.js';
 // Cars, buses, autos and two-wheelers. Bodies are smooth shells built from a side profile; glass, shut lines, lamps, handles and
 // plates are painted at millimetre scale on a flat plan of each body. No maker's badge is copied.
@@ -148,8 +149,8 @@ export class Fleet {
   }
   add(k, col, m) { const e = { k, col: new T.Color(col), m, spin: 0, steer: 0, d: 0 }; this.items.push(e); return e; }
   tick(cam, far = 420) {
-    const C = cam.position, F = cam.getWorldDirection(V()), see = [], M = new T.Matrix4(), W = new T.Matrix4(), n = {}; for (const k in this.sets) n[k] = [0, 0, 0];
-    for (const e of this.items) { if (e.hide) continue; const a = e.m.elements, x = a[12] - C.x, y = a[13] - C.y, z = a[14] - C.z; e.d = Math.hypot(x, y, z); if (e.d > far || e.d > 26 && x * F.x + y * F.y + z * F.z < e.d * .15) continue; see.push(e); }
+    const C = cam.position, F = cam.getWorldDirection(V()), see = [], cut = screened(C), M = new T.Matrix4(), W = new T.Matrix4(), n = {}; for (const k in this.sets) n[k] = [0, 0, 0];
+    for (const e of this.items) { if (e.hide) continue; const a = e.m.elements, x = a[12] - C.x, y = a[13] - C.y, z = a[14] - C.z; e.d = Math.hypot(x, y, z); if (e.d > far || cut(a[12], a[14], e.d) || e.d > 26 && x * F.x + y * F.y + z * F.z < e.d * .15) continue; see.push(e); }
     see.sort((a, b) => a.d - b.d); let close = 0;
     for (const e of see) { const s = this.sets[e.k], c = n[e.k], hi = e.d < 60 && close < this.near, L = hi ? s.hi : s.lo, i = hi ? c[0]++ : c[1]++; if (hi) close++; if (i >= (hi ? this.near : 150)) continue; for (const o of L) { o.setMatrixAt(i, e.m); if (o.userData.tint) o.setColorAt(i, e.col); }
       if (hi) for (const [x, y, z, st] of this.G[e.k].wheels) { M.makeRotationX(e.spin / y); if (x < 0) M.multiply(W.makeRotationY(Math.PI)); if (st) M.premultiply(W.makeRotationY(e.steer)); M.setPosition(x, y, z); s.wheel.setMatrixAt(c[2]++, M.premultiply(e.m)); } }

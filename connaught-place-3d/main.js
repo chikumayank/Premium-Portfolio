@@ -1,4 +1,5 @@
 import { T, D, V, pol, bearing, diff } from './kit.js';
+import { inMiddle } from './middle.js';
 import { mats, night as dusk } from './kit.js';
 import { R, roads, blocks, shops, kinds, food, fonts, gates, landmarks, carts, menuOf } from './data.js';
 import { street, trades, heldThing } from './street.js';
@@ -58,7 +59,7 @@ async function boot() {
     let i = 0; while (K[i + 1][0] < h) i++; const a = K[i], b = K[i + 1], k = (h - a[0]) / (b[0] - a[0]), mix = (x, y) => x + (y - x) * k, col = j => new T.Color(a[j]).lerp(new T.Color(b[j]), k);
     skyU.top.value.copy(col(1)); skyU.hor.value.copy(col(2)); night = skyU.night.value = mix(a[6], b[6]); const dayA = (h - 6) / 12.6 * Math.PI; sunDir = V(Math.cos(dayA) * .9, Math.max(.06, Math.sin(dayA)), .42).normalize(); skyU.sun.value.copy(sunDir); skyU.az.value = Math.atan2(sunDir.x, -sunDir.z) / 6.28318; { const e = Math.abs(h - 12.3) - 4.3; skyU.low.value = Math.max(0, Math.min(1, e / 1.5)); } skyU.sc.value.copy(col(4)).multiplyScalar(h > 5.7 && h < 19 ? 1 : 0);
     const mo = night > .9; sun.intensity = mo ? .22 : mix(a[3], b[3]); sun.color.copy(mo ? new T.Color('#8fa6dc') : col(4)); if (mo) sunDir = V(-.4, .8, .45).normalize(); hemiAt = hemi.intensity = mix(a[5], b[5]); hemi.color.copy(col(1)).lerp(new T.Color('#ffffff'), .62); scene.fog.color.copy(col(2));
-    gl.toneMappingExposure = .95 + night * .3; if (fx) fx.bloom.strength = .12 + night * .16; dark.value = night; mats.lamp.emissiveIntensity = .1 + night * 5; mats.window.emissiveIntensity = night * .8; mats.sash.emissiveIntensity = night * .85; dusk.value = night; city.fronts.evening(night); if (glassy) glassy.opacity = .2 - night * .1; $('clock').textContent = `${((Math.floor(h) + 11) % 12) + 1}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')} ${h < 12 || h >= 24 ? 'AM' : 'PM'}`;
+    gl.toneMappingExposure = .95 + night * .3; if (fx) fx.bloom.strength = .12 + night * .16; dark.value = night; mats.lamp.emissiveIntensity = .1 + night * 5; mats.window.emissiveIntensity = night * .8; mats.sash.emissiveIntensity = night * .85; dusk.value = night; city.fronts.evening(night), city.middle.evening(night); if (glassy) glassy.opacity = .2 - night * .1; $('clock').textContent = `${((Math.floor(h) + 11) % 12) + 1}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')} ${h < 12 || h >= 24 ? 'AM' : 'PM'}`;
     envSky.material = sky.material; const old = envT; envT = pm.fromScene(envScene, 0, .1, 1300); scene.environment = envT.texture; scene.environmentIntensity = .55; old?.dispose();
   }
   $('time').addEventListener('input', e => { glide = 0; setTime(+e.target.value); moon(); }); let glide = 0; const moon = () => { const h = +$('time').value; $('bEve').textContent = h > 18.4 || h < 6 ? 'दिन करें' : 'शाम करें'; };
@@ -74,7 +75,7 @@ async function boot() {
     if (level) return 0; const r = Math.hypot(x, z), b = bearing(x, z);
     if (r < 24) return .17; if (r > 28 && r < 48 && Math.abs(diff(b, 348)) < 21) return .5; if (r > 60 && r < 76.3 && Math.abs(diff(b, 348)) < 26) return .35 + Math.floor((r - 60) / 3.2) * .38; if (r < R.parkEdge) return .15;
     const u = unitAt(x, z); if (u) { const [, lz] = toLocal(u, x, z); if (lz < 5.3) return FLOOR; }
-    if (onRoad(r, b, 8.4)) return 0; if (r > R.inRoad + 3 && r < R.inCol + 1 || r > R.outCol - .5 && r < R.outKerb || r > R.outRoad && r < 351.5 || r > R.inRoad + 3 && r < R.outKerb && b > 187.1 && b < 239.4) return .15; return 0;
+    if (onRoad(r, b, 8.4)) return 0; if (inMiddle(b, 1.9) && (r > 221 && r < 223.6 || r > 246.4 && r < 249) || r > R.inRoad + 3 && r < R.inCol + 1 || r > R.outCol - .5 && r < R.outKerb || r > R.outRoad && r < 351.5 || r > R.inRoad + 3 && r < R.outKerb && b > 187.1 && b < 239.4) return .15; return 0;
   }
   const onRoad = (r, b, w) => roads.find(q => (r < R.outKerb + 2 ? q.inner : r > R.outRoad - 6 && q.out) && Math.abs(diff(b, q.b)) < 20 && Math.abs(Math.sin(diff(b, q.b) * D) * r) < w);
   function hits(x, z, cam) { // cam: only what a camera cannot pass
@@ -249,7 +250,7 @@ async function boot() {
   const whereAmI = () => { if (level) return level.title; if (room) return room.shop.name; const r = Math.hypot(P.x, P.z), b = bearing(P.x, P.z), q = onRoad(r, b, 9); if (r < R.lawn) return 'Central Park'; if (q && r > R.parkEdge) return q.hi; const ring = r < 235 ? 'in' : r < 320 ? 'out' : 'far', bl = blocks.find(k => k[1] === ring && (b >= k[2] && b <= k[3] || b + 360 >= k[2] && b + 360 <= k[3])), nm = bl && (bl[0] === 'Regal' ? 'Regal Building' : bl[0] + ' ब्लॉक'); return (r < 200 ? 'Inner Circle' : r < 262 ? 'Middle Circle' : r < 372 ? 'Outer Circle' : 'CP के बाहर') + (nm && r > 150 && r < 372 && !(r > 310 && r < 340) ? ', ' + nm : ''); };
 
   // keep the nearest shops furnished, let go of far ones
-  let queueT = 0; function rooms() { if (level) return; const d = shopUnits.map(u => [u, Math.hypot(u.o.x - P.x, u.o.z - P.z)]).sort((a, b) => a[1] - b[1]); const next = d.find(([u, m], i) => !u.room && m < 48 && i < (touch ? 5 : 9)); if (next) city.city.add(furnish(next[0])); for (const [u, m] of d) if (u.room && m > 75) { dropRoom(u); u.n = 0; } }
+  let queueT = 0; function rooms() { if (level) return; const pr = Math.hypot(P.x, P.z), lane = pr > 205 && pr < 262, d = shopUnits.map(u => [u, Math.hypot(u.o.x - P.x, u.o.z - P.z)]).sort((a, b) => a[1] - b[1]); const next = d.find(([u, m], i) => !lane && !u.room && m < 48 && i < (touch ? 5 : 9)); if (next) city.city.add(furnish(next[0])); for (const [u, m] of d) if (u.room && m > (lane ? 30 : 75)) { dropRoom(u); u.n = 0; } }
   let last = performance.now(), slow = 0, tick = 0, T0 = 0; const camP = V(0, 0, 0), eye = V();
   function frame(now) {
     const raw = Math.min(1, (now - last) / 1000), real = Math.min(.25, raw), dt = Math.min(.05, real); last = now; T0 += dt; const t = T0; tick++;
@@ -289,7 +290,7 @@ async function boot() {
       const L = level ? level.lights.map(p => [p, p.distanceToSquared(C)]).sort((a, b) => a[1] - b[1]) : night > .2 ? city.lamps.map(p => [p, p.distanceToSquared(C)]).sort((a, b) => a[1] - b[1]) : []; pool.forEach((l, i) => { l.intensity = L[i] ? level ? 7 : night * 9 : 0; if (L[i]) l.position.copy(L[i][0]); }); const lr = (mode === 'tour' ? shots[shot]?.inside : room) || level; roomLight.intensity = level ? 5 : lr ? 11 : 0; hemi.intensity = level ? .75 : hemiAt; scene.environmentIntensity = level ? .3 : .55; if (lr) roomLight.position.set(P.x, Y + 3.2, P.z);
       sun.visible = !level;
     }
-    if (tick % 12 === 0) city.fronts.tick(); const scr = shopUnits.find(u => u.room?.userData.screen); if (scr && tick % 3 === 0) film(scr.room.userData.screen, t);
+    city.middle.tick(cam.position); if (tick % 12 === 0) city.fronts.tick(); const scr = shopUnits.find(u => u.room?.userData.screen); if (scr && tick % 3 === 0) film(scr.room.userData.screen, t);
     if (tick > 60) { slow = slow * .97 + real * .03; if (slow > .04 && tick % 90 === 0 && fx) { fx.dispose(); fx = null; slow = 0; } else if (slow > .034 && tick % 90 === 0 && pr > .75) { folk.near = Math.min(folk.near, 10); cars.fleet.near = Math.min(cars.fleet.near, 5); pr = Math.max(.75, pr * .82); gl.setPixelRatio(pr); size(); } }
     // shadows of a still city do not need redrawing every frame
     const every = far ? 24 : touch ? 3 : 1; gl.shadowMap.autoUpdate = false; if (tick % every === 0 || tick < 4 || far !== wasFar || shot !== wasShot) gl.shadowMap.needsUpdate = true; wasFar = far; wasShot = shot;
