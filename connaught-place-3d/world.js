@@ -50,7 +50,7 @@ function bay(ring) {
     p.box(x, 7, 1.97, .07, 2.3, .06, W); p.box(x, 8.4, 1.97, 1.5, .07, .06, W); for (const k of [-1, 1]) p.box(x + k * .98, 7, 2, .42, 2.3, .07, '#5d7468');
   }
   p.box(0, 0, -14.85, 10 * E, 10.9, .3, '#d9cfba');            // rear wall to Middle Circle
-  for (const x of [-5, 5]) p.box(x * .985, 0, -7.4, .3, 6.4, 14.8, '#e8dfcd');
+  for (const x of [-5, 5]) p.box(x * .998, 0, -7.4, .05, 6.4, 14.8, '#e8dfcd');
   p.box(0, 5.02, -7.4, 10, .3, 14.8, '#efe9dc');
   const z = warp(ring); return { plaster: p.geo(z), window: w.geo(z), paving: f.geo(z), lamp: l.geo(z) };
 }
@@ -86,13 +86,13 @@ function signs(list) { // one atlas, one draw call
 export const solids = []; // round obstacles: x, z, radius
 export const spots = [];  // things that answer to E: {x,z,r,label,...}
 export const potted = (b, x, y, z, s = 1.3) => { b.prop('pot', x, y, z, rnd(6), s); for (let i = 0; i < 3; i++) b.prop('shrub', x + rnd(-.08, .08) * s, y + .24 * s, z + rnd(-.08, .08) * s, rnd(6), s * rnd(1.5, 2.1)); };
-const solid = (p, r) => solids.push([p.x, p.z, r]);
+const endWalls = []; const solid = (p, r) => solids.push([p.x, p.z, r]);
 
 export function buildCity(scene) {
   const city = new T.Group(); scene.add(city); const out = { city };
   for (const ring of ['in', 'out', 'far']) {
     const g = bay(ring), W = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
-    for (const b of blocks.filter(q => q[1] === ring)) { const L = units.filter(u => u.block === b[0]).map(u => ({ m: W(u), c: new T.Color().setHSL(rnd(.09, .13), rnd(.05, .3), rnd(.8, .97)) })); for (const k in g) city.add(instanced(g[k], mats[k], k === 'plaster' ? L : L.map(q => q.m), k !== 'window' && k !== 'lamp')); }
+    for (const b of blocks.filter(q => q[1] === ring)) { const L = units.filter(u => u.block === b[0]).map(u => ({ m: W(u), c: new T.Color().setHSL(rnd(.09, .13), rnd(0, .14), rnd(.88, 1)) })); for (const k in g) city.add(instanced(g[k], mats[k], k === 'plaster' ? L : L.map(q => q.m), k !== 'window' && k !== 'lamp')); }
   }
   const s = shopParts(), open = units.filter(u => u.shop), shut = units.filter(u => !u.shop), at = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
   city.add(instanced(s.fr, mats.front, open.map(u => ({ m: at(u), c: u.shop.bg }))), instanced(s.sh, mats.wall, open.map(u => ({ m: at(u), c: tint[u.shop.kind] })), false), instanced(s.cl, mats.plain, shut.map(at)), instanced(s.rs, mats.shutter, shut.map(u => ({ m: at(u), c: pick(['#ffffff', '#cfd8d4', '#b7c6cf', '#d8cdb8', '#c9d4c0']) }))));
@@ -154,6 +154,8 @@ export function buildCity(scene) {
 
   for (const u of units) out.lamps.push(toWorld(u, 0, 2.6, 4.3));
 
+  // closed ends of every block, with windows and a painted panel
+  for (const [id] of blocks) { const L = units.filter(u => u.block === id); for (const [u, dir] of [[L[0], -1], [L.at(-1), 1]]) endWalls.push([u, dir * (u.ring === 'out' ? -1 : 1), u.b + dir * u.step / 2]); }
   // rear ranges that face the Middle Circle: plain walls, shutters, air conditioners
   const win = new Batch();
   for (const [, ring, a, b] of blocks) if (ring !== 'far') {
@@ -162,6 +164,8 @@ export function buildCity(scene) {
     for (const e of [a + g, b - g]) { const c = pol((r0 + r1) / 2, e); p.at(c.x, 0, c.z, -e * D).box(0, 0, 0, .3, 9.6, r1 - r0, '#ddd2bd'); }
     for (let e = a + g + st; e < b - g - st / 2; e += st) { const c = pol(face, e), ry = ring === 'in' ? Math.PI - e * D : -e * D; win.at(c.x, 0, c.z, ry).box(0, 6.2, 0, 1.4, 1.7, .16); p.at(c.x, 0, c.z, ry); p.box(0, 6, .1, 1.7, .12, .3, '#f3ecdf'); const col = pick(['#8a938f', '#6d5f4c', '#7b3b2a', '#3f5a6b', '#9a8f7c']); p.box(0, .1, .06, 2.7, 2.8, .1, col); if (rnd() < .55) p.box(0, 3.1, .12, 3, .7, .12, pick(['#c8452f', '#2f6f8f', '#e0b23c', '#f3ecdf', '#3f7d58'])); if (rnd() < .5) p.prop('ac', 1.3, 5, .35, 0, 1.15); }
   }
+  for (const [u, s, eb] of endWalls) { const x = s * .05, c = pol(WALL[u.ring], eb), ry = u.ring === 'out' ? Math.PI - eb * D : -eb * D; for (const q of [p, win]) q.at(c.x, 0, c.z, ry); const w = '#f1ebde'; p.box(x, 0, -6.6, .34, 10.9, 16.6, w); p.box(x, 10.62, -5.2, .5, .35, 20, '#fffdf6'); p.box(x + s * .12, 0, -6.6, .2, .7, 16.6, '#cbbfa8'); p.box(x + s * .1, 6.1, -5.2, .3, .3, 20, '#fffdf6'); p.box(x, 9.9, 3.4, .34, .9, 3.2, w);
+    for (const z of [-2, -5.2, -8.4, -11.6]) for (const y of [2, 7.1]) { win.box(x + s * .14, y, z, .16, 1.9, 1.25); p.box(x + s * .2, y - .12, z, .3, .12, 1.6, '#fffdf6'); p.box(x + s * .2, y + 1.9, z, .34, .18, 1.7, '#fffdf6'); p.box(x + s * .23, y, z, .05, 1.9, .06, '#fffdf6'); } }
   p.at(0, 0, 0); city.add(win.mesh(mats.window, false));
 
   // three scanned trees and a palm, repeated with their own size, turn and shade; distant ones carry fewer, larger leaf cards
@@ -181,7 +185,7 @@ export function buildCity(scene) {
     if (rnd() < .6) { const c = on(rnd(-3.5, 3.5), 2.25); p.at(c.x, 0, c.z, u.ry); p.prop('ac', 0, 7.6, 0, 0, 1.15); metal.at(c.x, 0, c.z, u.ry).box(.42, 6.6, .05, .03, 1.1, .03, '#444'); }
     if (rnd() < .4) { const c = on(rnd(-3, 3), rnd(-11, -4)); p.at(c.x, 0, c.z, u.ry); p.cyl(0, 10.9, 0, .75, .72, 1.5, '#1f2224', 16); p.cyl(0, 12.4, 0, .7, .3, .25, '#1f2224', 16); }
     if (rnd() < .3) { const c = on(rnd(-3, 3), rnd(-12, -3)); p.at(c.x, 0, c.z, u.ry + rnd(1)); p.box(0, 10.9, 0, rnd(1.6, 3), rnd(1.6, 2.4), 2.2, pick(['#cfc3ae', '#b9ae9b', '#d9cfbd'])); }
-    if (rnd() < .35) { const c = on(pick([-3.1, 3.1]), 4.55); p.at(c.x, .3, c.z); potted(p, 0, 0, 0, 1.5); for (let k = 0; k < 5; k++) out_leaf.card(V(c.x + rnd(-.3, .3), 1 + rnd(.8), c.z + rnd(-.3, .3)), .6, new T.Euler(rnd(6), rnd(6), rnd(6)), '#fff', V(c.x, .6, c.z)); }
+    if (rnd() < .35) { u.pot = pick([-1, 1]); const c = on(u.pot * 3.1, 4.55); p.at(c.x, .3, c.z); potted(p, 0, 0, 0, 1.5); for (let k = 0; k < 5; k++) out_leaf.card(V(c.x + rnd(-.3, .3), 1 + rnd(.8), c.z + rnd(-.3, .3)), .6, new T.Euler(rnd(6), rnd(6), rnd(6)), '#fff', V(c.x, .6, c.z)); }
     if (u.shop && rnd() < .3) { const c = on(2.9, .75); p.at(c.x, .3, c.z, u.ry + rnd(-.2, .2)); p.box(0, 0, 0, .7, 1.15, .06, '#2b2622', 0, -.16); p.box(0, .16, .05, .58, .85, .03, u.shop.bg, 0, -.16); p.box(0, .62, .09, .4, .1, .03, u.shop.ink, 0, -.16); p.box(0, .42, .11, .3, .05, .03, u.shop.ink, 0, -.16); solid(c, .3); }
   }
   p.at(0, 0, 0); metal.at(0, 0, 0); city.add(out_leaf.mesh(mats.leaves0));

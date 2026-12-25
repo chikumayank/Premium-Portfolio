@@ -198,3 +198,24 @@ export const landmarks = [ // name, viewpoint radius and bearing, note, target r
   ['Gurudwara Bangla Sahib', 505, 242.5, 'सुनहरा गुंबद; असल में यहाँ से और आगे है', 548, 247],
   ['Parikrama tower', 400, 153.5, 'KG Marg का घूमने वाला restaurant, 24वीं मंज़िल', 440, 148]
 ];
+export const known = { // dishes these places are generally known for; still a sample, not their printed menu
+  "Wenger's": ['Chicken patty', 'शामी कबाब रोल', 'Chocolate pastry', 'Lemon tart', 'Mushroom patty', 'Plum cake'],
+  'Keventers': ['Butterscotch shake', 'Chocolate shake', 'Vanilla shake', 'Strawberry shake', 'केसर पिस्ता'],
+  'United Coffee House': ['Cona coffee', 'Fish and chips', 'Butter chicken', 'Paneer tikka', 'दाल मखनी', 'Chocolate pastry'],
+  'Khan Chacha': ['मटन सीख रोल', 'Chicken tikka रोल', 'पनीर रोल', 'Tandoori platter'],
+  'Kake Da Hotel': ['Butter chicken', 'साग मीट', 'दाल मखनी', 'Chicken curry'],
+  "Kuremal's Kulfi": ['आम कुल्फ़ी', 'मलाई कुल्फ़ी', 'अनार कुल्फ़ी', 'केसर पिस्ता कुल्फ़ी'],
+  "Haldiram's": ['राज कचौरी', 'गोलगप्पे', 'छोले भटूरे', 'जलेबी', 'काजू कतली', 'आलू टिक्की'],
+  'Kwality': ['छोले भटूरे', 'Butter chicken', 'दाल मखनी', 'Paneer tikka'],
+  'Daryaganj': ['Butter chicken', 'दाल मखनी', 'Tandoori platter', 'गुलाब जामुन'],
+  'Saravana Bhavan': ['मसाला डोसा', 'इडली साँभर', 'मेदु वड़ा', 'Filter coffee'],
+  'Kalsang': ['Chicken momos', 'Veg momos', 'चिली पनीर', 'Lime soda'],
+  'Wagh Bakri Tea Lounge': ['मसाला चाय', 'अदरक चाय', 'Paneer sandwich', 'समोसा'],
+  'Chaayos': ['मसाला चाय', 'अदरक इलायची चाय', 'समोसा', 'Paneer sandwich'],
+  "Domino's": ['Pizza slice', 'Paneer pizza', 'French fries', 'Cold drink'],
+  'KFC': ['Chicken burger', 'French fries', 'Cold drink', 'Soft serve'],
+  "McDonald's": ['Aloo burger', 'Chicken burger', 'French fries', 'Soft serve', 'Cold drink'],
+  'Third Wave Coffee': ['Cappuccino', 'Cold coffee', 'Muffin', 'Paneer sandwich'],
+  'The Belgian Waffle Co.': ['Chocolate cake', 'Cold coffee', 'Strawberry shake']
+};
+export const menuOf = s => known[s.name] || kinds[s.kind].items;

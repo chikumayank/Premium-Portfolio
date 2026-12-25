@@ -3,14 +3,18 @@ import { T, D, V, unpack } from './kit.js';
 // Every clip is worked out once per figure into a matrix texture, so hundreds can move in a few draw calls.
 export const cast = [], clips = [], kinds = {};
 const SKIN = `
-  attribute vec4 aBone, aWt; attribute vec3 aPose; uniform sampler2D uPose;
+  attribute vec4 aBone, aWt, aTint; varying vec4 vTint; varying vec3 vRest; attribute vec3 aPose; uniform sampler2D uPose;
   mat4 boneAt(float b, float f){ int x = int(b) * 3, r = int(f + .5); vec4 a = texelFetch(uPose, ivec2(x, r), 0), c = texelFetch(uPose, ivec2(x + 1, r), 0), d = texelFetch(uPose, ivec2(x + 2, r), 0); return mat4(a.x, c.x, d.x, 0., a.y, c.y, d.y, 0., a.z, c.z, d.z, 0., a.w, c.w, d.w, 1.); }
   mat4 poseAt(float f){ return boneAt(aBone.x, f) * aWt.x + boneAt(aBone.y, f) * aWt.y + boneAt(aBone.z, f) * aWt.z + boneAt(aBone.w, f) * aWt.w; }
   mat4 bodyPose(){ mat4 a = poseAt(aPose.x); return aPose.z < .01 ? a : a * (1. - aPose.z) + poseAt(aPose.y) * aPose.z; }
 `;
-const patch = (m, tex, depth) => { m.onBeforeCompile = s => { s.uniforms.uPose = { value: tex }; s.vertexShader = SKIN + s.vertexShader.replace('#include <beginnormal_vertex>', 'mat4 body = bodyPose(); vec3 objectNormal = mat3(body) * normal;').replace('#include <begin_vertex>', `${depth ? 'mat4 body = bodyPose();' : ''} vec3 transformed = (body * vec4(position * 2.5, 1.)).xyz;`);
+const patch = (m, tex, depth) => { m.onBeforeCompile = s => { s.uniforms.uPose = { value: tex }; s.uniforms.uCloth = { value: m.userData.cloth }; s.vertexShader = SKIN + s.vertexShader.replace('#include <beginnormal_vertex>', 'vTint = aTint; vRest = position * 2.5; mat4 body = bodyPose(); vec3 objectNormal = mat3(body) * normal;').replace('#include <begin_vertex>', `${depth ? 'mat4 body = bodyPose();' : ''} vec3 transformed = (body * vec4(position * 2.5, 1.)).xyz;`);
   // light passing the rim of skin and cloth keeps bodies from looking like plastic
-  if (!depth) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim * .16; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'people3' + !!depth; return m; };
+  // each person's own clothes: the cloth part of the picture is dyed, sometimes checked or striped, keeping folds and seams
+  if (!depth) s.fragmentShader = 'varying vec4 vTint; varying vec3 vRest; uniform vec2 uCloth;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    if (vTint.a > .5 && vMapUv.x > .5 && vMapUv.y > .5) { float up = smoothstep(uCloth.y - .012, uCloth.y + .012, vRest.y), g = dot(diffuseColor.rgb, vec3(.25, .6, .15)) / uCloth.x; vec3 dye = vTint.rgb; float a = atan(vRest.x, vRest.z) * .17;
+      if (vTint.a > 2.5) dye *= mix(.55, 1.12, step(.5, fract(vRest.y * 11.))); else if (vTint.a > 1.5) dye *= .62 + .3 * step(.3, fract(vRest.y * 17.)) + .3 * step(.3, fract(a * 17.));
+      diffuseColor.rgb = mix(diffuseColor.rgb, dye * clamp(g, .25, 1.35) * .92, up); }`).replace('#include <opaque_fragment>', `{ float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim * .16; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'people4' + !!depth; return m; };
 
 const half = v => T.DataUtils.toHalfFloat(v);
 /** all clips on one figure: a row of 3x4 bone matrices per frame */
@@ -38,7 +42,7 @@ function rig(p, M) {
     }
     for (const f of rows) for (let b = 0; b < n; b++) { const a = (f * n + b) * 12 + 7; out[a] = half(T.DataUtils.fromHalfFloat(out[a]) - low); }
   }
-  const t = new T.DataTexture(out, n * 3, M.frames, T.RGBAFormat, T.HalfFloatType); t.needsUpdate = true; return { pose: t, leg };
+  const t = new T.DataTexture(out, n * 3, M.frames, T.RGBAFormat, T.HalfFloatType); t.needsUpdate = true; return { pose: t, leg, rows: out, hands: [id('finger3-1.R'), id('finger3-1.L')].map(b => [b, J[b]]), n };
 }
 export async function loadPeople(touch) {
   const base = new URL('people/', import.meta.url), get = f => fetch(new URL(f, base)).then(r => r.json()), [meta, M, bin] = await Promise.all([get('people.json'), get('motion.json'), unpack(new URL('people.bin.json', base))]);
@@ -46,37 +50,49 @@ export async function loadPeople(touch) {
   M.clips.forEach((c, i) => { clips[i] = c; (kinds[c.kind] ||= []).push(i); });
   await Promise.all(meta.people.map(async (p, i) => {
     const img = await createImageBitmap(await fetch(new URL(i + '.webp', base)).then(r => r.blob()), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(touch ? { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'high' } : {}) });
-    const map = new T.Texture(img); map.flipY = false; map.needsUpdate = true; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; const { pose, leg } = rig(p, M);
-    const mat = patch(new T.MeshStandardMaterial({ map, roughness: .72, alphaTest: .3, alphaToCoverage: true, side: T.DoubleSide }), pose), depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: .42 }), pose, 1);
+    const map = new T.Texture(img); map.flipY = false; map.needsUpdate = true; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; const { pose, leg, rows, hands, n } = rig(p, M);
+    const small = new OffscreenCanvas(32, 32).getContext('2d', { willReadFrequently: true }); small.drawImage(img, img.width / 2, img.height / 2, img.width / 2, img.height / 2, 0, 0, 32, 32); const px = small.getImageData(0, 0, 32, 32).data; let lum = 0; for (let q = 0; q < px.length; q += 4) lum += (.25 * (px[q] / 255) ** 2.2 + .6 * (px[q + 1] / 255) ** 2.2 + .15 * (px[q + 2] / 255) ** 2.2) / 1024;
+    const mat = patch(new T.MeshStandardMaterial({ map, roughness: .72, alphaTest: .3, alphaToCoverage: true, side: T.DoubleSide, userData: { cloth: new T.Vector2(Math.max(.02, lum), HEM[i]) } }), pose), normal = patch(new T.MeshNormalMaterial({ side: T.DoubleSide }), pose), depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: .42 }), pose, 1);
     const geos = p.lods.map(l => { const g = new T.BufferGeometry(), at = (A, o, c, sz, nm) => new T.BufferAttribute(new A(bin, o, l.v * c), sz ?? c, nm); g.setAttribute('position', at(Int16Array, l.pos, 4, 4, true)); g.setAttribute('normal', at(Int8Array, l.nor, 4, 4, true)); g.setAttribute('uv', at(Uint16Array, l.uv, 2, 2, true)); g.setAttribute('aBone', at(Uint8Array, l.bone, 4, 4, false)); g.setAttribute('aWt', at(Uint8Array, l.wt, 4, 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, l.idx, l.i), 1)); return g; });
-    cast[i] = { ...p, mat, depth, geos, leg };
+    cast[i] = { ...p, mat, normal, depth, geos, leg, rows, hands, bones: n };
   }));
 }
 /** instanced copies of one figure */
 export function troupe(i, lod, max) {
-  const c = cast[i], g = c.geos[lod].clone(), pose = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3); g.setAttribute('aPose', pose); pose.setUsage(T.DynamicDrawUsage);
+  const c = cast[i], g = c.geos[lod].clone(), pose = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3); g.setAttribute('aPose', pose); pose.setUsage(T.DynamicDrawUsage); const dye = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aTint', dye); dye.setUsage(T.DynamicDrawUsage);
   const m = new T.InstancedMesh(g, c.mat, max); m.customDepthMaterial = c.depth; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.userData.noAO = true;
-  m.put = (k, mtx, a, b, w) => { m.setMatrixAt(k, mtx); pose.array[k * 3] = a; pose.array[k * 3 + 1] = b; pose.array[k * 3 + 2] = w; }; m.done = n => { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; pose.needsUpdate = true; }; return m;
+  m.twin = new T.InstancedMesh(g, c.normal, 1); m.twin.instanceMatrix = m.instanceMatrix; m.twin.frustumCulled = false;
+  m.put = (k, mtx, a, b, w, d) => { dye.array.set(d || PLAIN, k * 4); m.setMatrixAt(k, mtx); pose.array[k * 3] = a; pose.array[k * 3 + 1] = b; pose.array[k * 3 + 2] = w; }; m.done = n => { m.count = m.twin.count = n; m.visible = m.twin.visible = n > 0; dye.needsUpdate = true; m.instanceMatrix.needsUpdate = true; pose.needsUpdate = true; }; return m;
 }
-const FADE = .38;
+const FADE = .38, HEM = [.09, .02, .02, .02, .02, .02, 9, -.25, .02, -.21, .02, -.33, -.3, -.33, -.33], PLAIN = [0, 0, 0, 0], DYES = ['#2f5d8a', '#7a1f2b', '#e9e4d6', '#3f6b4a', '#c98a2e', '#a9c4da', '#5a3a6a', '#d98a7a', '#1f2a3a', '#b8b0a0', '#8a4a2a', '#4a7f8a', '#f2efe8', '#6b6f3a'], BRIGHT = ['#a83a5c', '#c98233', '#1f7a6a', '#6a4474', '#f0c8d2', '#2a5fa8', '#d9d2a0', '#b3342a', '#f4efe2', '#3f8a4a', '#e26a4a', '#5ab0b8'], rgb = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 /** one person. c clip, t place in the clip 0..1, from/mix the pose being left */
 class Actor {
-  constructor(m, kind, i, tag, owner, seed) { Object.assign(this, { m, i, tag, owner, d: 0, mix: 0, from: 0, t: seed * .618 % 1, seed, rate: .9 + (seed * .37 % 1) * .2 }); const L = kinds[kind]; this.kind = kind; this.c = L[seed % L.length]; }
+  constructor(m, kind, i, tag, owner, seed) { Object.assign(this, { m, i, tag, owner, d: 0, mix: 0, from: 0, t: seed * .618 % 1, seed, rate: .9 + (seed * .37 % 1) * .2 }); const L = kinds[kind]; this.kind = kind; this.c = L[seed % L.length]; const f = i > 8 && i < 14, h = seed * 7919 % 100; if (i !== 6 && h > 22) this.dye = [...rgb((f ? BRIGHT : DYES)[seed * 31 % (f ? BRIGHT : DYES).length]), !f && h > 78 ? 2 : h > 66 ? 3 : 1]; }
   play(kind, which) { if (kind === this.kind && which === undefined) return; const L = kinds[kind]; this.from = this.frame(); this.mix = FADE; this.kind = kind; this.c = L[(which ?? this.seed) % L.length]; if (kind !== 'walk' && kind !== 'run') this.t = 0; }
   frame() { const c = clips[this.c]; return c.at + Math.floor(this.t * c.n) % c.n; }
+  /** where a hand is now, in the scene (0 right, 1 left) */
+  hand(k = 0, out = V()) {
+    const q = cast[this.i], c = clips[this.c], [b, j] = q.hands[k], f = this.t * c.n, lo = Math.floor(f) % c.n, w = f - Math.floor(f), h = T.DataUtils.fromHalfFloat, p = [0, 0, 0];
+    for (const [fr, g] of [[lo, 1 - w], [(lo + 1) % c.n, w]]) { const a = ((c.at + fr) * q.bones + b) * 12; for (let r = 0; r < 3; r++) { const o = a + r * 4; p[r] += g * (h(q.rows[o]) * j.x + h(q.rows[o + 1]) * j.y + h(q.rows[o + 2]) * j.z + h(q.rows[o + 3])); } }
+    return out.set(...p).applyMatrix4(this.m);
+  }
   /** metres walked per full step cycle, for feet that do not slide */
   get stride() { return clips[this.c].step * cast[this.i].leg; }
 }
 // Everyone on foot, seated or behind a counter is one entry here. Each frame the nearest get the detailed body, the rest the light one.
 export const folk = {
-  all: [], sets: null, near: 26, count: 0,
+  all: [], sets: null, held: {}, ghost: new T.Scene(),
+  /** things people carry: name, geometry, which hand, how far below it, tilt */
+  carryable(scene, name, geo, mat, hand = 0, drop = 0, tilt = 0, max = 60) { const m = new T.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = true; m.count = 0; this.held[name] = { m, hand, drop, tilt, max, n: 0 }; scene.add(m); return m; }, near: 26, count: 0,
   add(m, kind, i, tag, owner) { const e = new Actor(m, kind, i, tag, owner, this.count++); this.all.push(e); return e; },
   drop(owner) { this.all = this.all.filter(e => e.owner !== owner); },
-  init(scene, touch) { this.near = touch ? 9 : 26; this.sets = cast.map((_, i) => [troupe(i, 0, 26), troupe(i, 1, 90)]); for (const s of this.sets) { s[1].castShadow = !touch; scene.add(...s); } },
+  init(scene, touch) { this.near = touch ? 9 : 26; this.sets = cast.map((_, i) => [troupe(i, 0, 26), troupe(i, 1, 90)]); for (const s of this.sets) { s[1].castShadow = !touch; scene.add(...s); this.ghost.add(s[0].twin, s[1].twin); } },
   tick(dt, cam, tag, far = 170) {
+    for (const k in this.held) this.held[k].n = 0; const X = new T.Matrix4(), Hp = V(), Hc = new T.Color();
+    const hold = e => { const h = this.held[e.holds || (e.kind === 'phone' || e.kind === 'snap' ? 'phone' : '')]; if (!h || h.n >= h.max || e.mix > .1) return; e.hand(h.hand, Hp); const q = e.m.elements, ry = Math.atan2(q[8], q[10]); X.makeRotationFromEuler(new T.Euler(e.kind === 'snap' ? 0 : h.tilt, ry, 0, 'YXZ')).setPosition(Hp.x, Hp.y - h.drop, Hp.z); h.m.setMatrixAt(h.n, X); if (e.tone) h.m.setColorAt(h.n, Hc.set(e.tone)); else if (h.m.instanceColor) h.m.setColorAt(h.n, Hc.set('#fff')); h.n++; };
     const C = cam.position, look = cam.getWorldDirection(V()), close = [], rest = [], n = this.sets.map(() => [0, 0]);
     for (const e of this.all) { if (e.tag !== tag || e.hide) continue; const c = clips[e.c]; if (!e.led) e.t = (e.t + dt * e.rate / c.sec) % 1; if (e.mix > 0) e.mix -= dt; const a = e.m.elements, x = a[12] - C.x, y = a[13] + 1 - C.y, z = a[14] - C.z, d = e.d = Math.hypot(x, y, z); if (d > far || d > 12 && x * look.x + y * look.y + z * look.z < d * .2) continue; (d < 24 || e.star ? close : rest).push(e); }
-    close.sort((a, b) => a.d - b.d); const put = (e, l) => { const k = n[e.i][l]; if (k >= (l ? 90 : 26)) return; n[e.i][l]++; const c = clips[e.c], f = e.t * c.n, lo = Math.floor(f) % c.n; e.mix > 0 ? this.sets[e.i][l].put(k, e.m, e.from, c.at + lo, 1 - (x => x * x * (3 - 2 * x))(e.mix / FADE)) : this.sets[e.i][l].put(k, e.m, c.at + lo, c.at + (lo + 1) % c.n, l && e.d > 40 ? 0 : f - Math.floor(f)); };
-    close.forEach((e, k) => put(e, k < this.near ? 0 : 1)); for (const e of rest) put(e, 1); this.sets.forEach((s, i) => { s[0].done(n[i][0]); s[1].done(n[i][1]); });
+    close.sort((a, b) => a.d - b.d); const put = (e, l) => { const k = n[e.i][l]; if (k >= (l ? 90 : 26)) return; n[e.i][l]++; const c = clips[e.c], f = e.t * c.n, lo = Math.floor(f) % c.n; e.mix > 0 ? this.sets[e.i][l].put(k, e.m, e.from, c.at + lo, 1 - (x => x * x * (3 - 2 * x))(e.mix / FADE), e.dye) : this.sets[e.i][l].put(k, e.m, c.at + lo, c.at + (lo + 1) % c.n, l && e.d > 40 ? 0 : f - Math.floor(f), e.dye); };
+    close.forEach((e, k) => { put(e, k < this.near ? 0 : 1); hold(e); }); for (const k in this.held) { const h = this.held[k]; h.m.count = h.n; h.m.visible = h.n > 0; h.m.instanceMatrix.needsUpdate = true; if (h.m.instanceColor) h.m.instanceColor.needsUpdate = true; } for (const e of rest) put(e, 1); this.sets.forEach((s, i) => { s[0].done(n[i][0]); s[1].done(n[i][1]); });
   }
 };

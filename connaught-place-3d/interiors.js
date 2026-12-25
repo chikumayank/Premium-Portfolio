@@ -1,5 +1,6 @@
 import { T, V, D, rnd, pick, Batch, mats, plate, canvas, tex, instanced } from './kit.js';
-import { kinds, food } from './data.js';
+import { kinds, food, menuOf } from './data.js';
+import { serveDish } from './food.js';
 import { FLOOR, potted } from './world.js';
 import { settle } from './props.js';
 import { folk } from './people.js';
@@ -12,10 +13,10 @@ export function person(b, x, z, ry, o = {}) {
   const work = o.reach || o.staff, i = o.who ?? (work ? pick(staff) : (o.fem ?? rnd() < .42) ? pick(women) : pick(men)), kind = o.do || (o.grass ? 'grass' : o.sit ? pick(['sit', 'chat']) : o.reach ? 'serve' : o.staff ? pick(['till', 'wipe', 'serve']) : o.still ? 'wait' : pick(['phone', 'wait', 'talk']));
   b.people.push({ i, kind, still: o.still, m: b.m.clone().multiply(new T.Matrix4().makeRotationY(ry).setPosition(x, o.y || 0, z)) }); return b;
 }
-const plateFood = (b, x, y, z, k) => { b.cyl(x, y, z, .11, .15, .03, '#fbfaf6', 16); if (['bakery', 'cafe', 'fast', 'shake'].includes(k)) return b.prop(pick(['croissant', 'cake', 'cake2', 'bun']), x, y + .03, z, rnd(6), 1.05); b.ball(x, y + .05, z, .085, pick(['#c9702b', '#b5391f', '#e4b04a', '#6f8f3a', '#f2e6c8']), .6); };
-const table = (b, col, x, z, seats, busy, cloth, k) => {
+const plateFood = (b, x, y, z, s) => serveDish(b, x, y, z, pick(menuOf(s)));
+const table = (b, col, x, z, seats, busy, cloth, k, s) => {
   b.prop('table', x, 0, z, rnd(6), V(.8, .76, .8)); if (cloth) { b.cyl(x, .745, z, .57, .57, .02, cloth, 28); b.loft([[.5, .6, .6], [.62, .585, .585], [.76, .565, .565]], cloth, x, z, 28); } col.push([x, z, .62]); b.cyl(x, .765, z, .03, .035, .11, '#e9eef0', 10);
-  for (let i = 0; i < seats; i++) { const a = i / seats * Math.PI * 2 + .4, cx = x + Math.sin(a) * .95, cz = z + Math.cos(a) * .95; b.prop(k === 'south' || k === 'fast' ? 'plastic' : 'chair2', cx, 0, cz, a + Math.PI); if (rnd() < busy) { person(b, cx - Math.sin(a) * .06, cz - Math.cos(a) * .06, a + Math.PI, { do: pick(['eat', 'eat', 'chat', 'sit']) }); plateFood(b, x + Math.sin(a) * .33, .77, z + Math.cos(a) * .33, k); } }
+  for (let i = 0; i < seats; i++) { const a = i / seats * Math.PI * 2 + .4, cx = x + Math.sin(a) * .95, cz = z + Math.cos(a) * .95; b.prop(k === 'south' || k === 'fast' ? 'plastic' : 'chair2', cx, 0, cz, a + Math.PI); if (rnd() < busy) { person(b, cx - Math.sin(a) * .06, cz - Math.cos(a) * .06, a + Math.PI, { do: pick(['eat', 'eat', 'chat', 'sit']) }); plateFood(b, x + Math.sin(a) * .33, .77, z + Math.cos(a) * .33, s); } }
 };
 let stock; const garment = (b, x, y, z, col, ry, k) => { (b.hung ||= {}); (b.hung[k] ||= []).push({ m: new T.Matrix4().makeRotationY(ry + rnd(-.12, .12)).setPosition(x, y + (k === 'kurti' ? .1 : .13), z), c: col }); }, pile = (b, x, y, z, col) => garment(b, x, y - .13, z, col, 0, 'fold');
 
@@ -49,11 +50,11 @@ export function furnish(u) {
     counter(serve, k === 'resto' ? 4.4 : 6.2); person(b, -1.4, serve - .62, 0, { reach: 1, do: k === 'bar' || k === 'cafe' ? 'serve' : 'cook' }); person(b, k === 'resto' ? 1.25 : .1, serve - .66, 0, { staff: 1, do: 'till' }); if (k !== 'resto') person(b, 2.6, serve - .62, 0, { staff: 1, do: 'wipe' }); else person(b, .1, -4.05, Math.PI / 2, { staff: 1, do: 'serve' }); b.prop('till', k === 'resto' ? 1.7 : .55, 1.06, serve - .05, Math.PI, .72); if (['south', 'sweets', 'fast'].includes(k)) for (const z of [-4, -7.4]) b.prop('fan', 0, 4.75, z, rnd(6), 1.15);
     b.box(0, 0, -13.9, 7, 1, .7, '#5b4632'); for (let y = 1.4; y < 2.6; y += .55) { b.box(0, y, -14.1, 7, .05, .4, '#6b4a2f'); for (let x = -3.3; x < 3.4; x += k === 'bar' ? .2 : .38) k === 'bar' || k === 'shake' ? (b.cyl(x, y + .05, -14.1, .05, .045, .24, pick(['#3f6b3a', '#7a3b1d', '#c79a3e', '#dfe8ea', '#8c1f2f']), 7), b.cyl(x, y + .29, -14.1, .02, .02, .1, '#d8c79a', 6)) : b.cyl(x, y + .05, -14.1, .1, .12, .2, pick(['#f2ede2', hue, '#d9a05b']), 10); }
     if (['bakery', 'sweets', 'cafe', 'fast', 'south', 'shake'].includes(k)) {
-      for (const x of [-2.1, 2.1]) { b.box(x, 1.06, serve, 1.7, .04, .6, '#fff'); for (const y of [1.1, 1.38]) { if (y > 1.2) b.box(x, y - .03, serve, 1.7, .02, .5, '#e6eef0'); for (let i = 0; i < 9; i++) { const X = x - .7 + i * .175, c = pick(k === 'sweets' ? ['#f0b63a', '#f7ead0', '#e88b2e', '#c7d59f'] : k === 'bakery' ? ['#4a2514', '#f3d9dc', '#e8c27a', '#c98a4b', '#fff3e0'] : ['#c98a4b', '#e8c27a', '#7a3b1d', '#f2e2c4']); if (k === 'sweets' || k === 'south') { for (const d of [.16, .03, -.1]) b.box(X, y, serve + d, .1, .05, .1, c); } else for (const d of [.13, -.12]) if (i % 2 === 0) b.prop(pick(['croissant', 'cake', 'cake2', 'bun']), X, y, serve + d, rnd(6), 1.05); } } b.box(x, 1.66, serve, 1.74, .03, .6, '#cfd8da'); }
+      for (const x of [-2.1, 2.1]) { b.box(x, 1.06, serve, 1.7, .04, .6, '#fff'); for (const y of [1.1, 1.38]) { if (y > 1.2) b.box(x, y - .03, serve, 1.7, .02, .5, '#e6eef0'); for (let i = 0; i < 5; i++) serveDish(b, x - .66 + i * .33, y, serve + .05, menuOf(s)[(i + (y > 1.2 ? 2 : 0) + (x > 0 ? 3 : 0)) % menuOf(s).length]); } b.box(x, 1.66, serve, 1.74, .03, .6, '#cfd8da'); }
     }
-    const busy = k === 'bakery' || k === 'shake' ? .3 : .55, cloth = k === 'resto' ? '#f7f2e8' : k === 'sweets' ? '#f1e4c6' : '', xs = k === 'bakery' || k === 'shake' ? [-w + .6, w - .6] : [-w + 1.1, w - 1.1];
-    for (const x of xs) for (const z of [-2.8, -5.3, -7.8]) table(b, col, x, z, k === 'bakery' || k === 'shake' ? 2 : 4, busy, cloth, k);
-    lamps(-2.8, -8, 2.5, k === 'resto' ? 'chandelier' : '');
+    const busy = k === 'bakery' || k === 'shake' ? .3 : .55, plain = /Kake|Dhaba|Kalsang/.test(s.name), cloth = plain ? '' : k === 'resto' ? '#f7f2e8' : k === 'sweets' ? '#f1e4c6' : '', xs = k === 'bakery' || k === 'shake' ? [-w + .6, w - .6] : [-w + 1.1, w - 1.1];
+    for (const x of xs) for (const z of [-2.8, -5.3, -7.8]) table(b, col, x, z, k === 'bakery' || k === 'shake' ? 2 : 4, plain ? .85 : busy, cloth, plain ? 'south' : k, s);
+    if (plain) { for (const z of [-3.4, -7]) b.prop('fan', 0, 4.75, z, rnd(6), 1.15); for (const x of [-1.5, 0, 1.5]) { b.loft([[1.06, .2, .2], [1.1, .24, .24], [1.36, .25, .25], [1.4, .27, .27], [1.36, .23, .23], [1.33, .001, .001]], '#aeb4b7', x - .9, serve, 22); b.cyl(x - .9, 1.31, serve, .23, .23, .03, ['#c4521c', '#5b2f1a', '#4f6b2a'][(x + 1.5) / 1.5], 22); b.box(x - .8, 1.36, serve, .02, .3, .02, '#c3c9cc', 0, 0, -.5); } } else lamps(-2.8, -8, 2.5, k === 'resto' ? 'chandelier' : '');
     if (k === 'bar') { for (let i = -2.4; i <= 2.4; i += .8) { b.prop('stool', i, 0, serve + .85, Math.PI + rnd(-.4, .4), 1.05); col.push([i, serve + .85, .22]); } }
   } else if (['cloth', 'khadi', 'sport'].includes(k)) {
     counter(serve, 3); person(b, -.25, serve - .66, 0, { staff: 1, do: 'till' }); person(b, .8, serve - .62, 0, { staff: 1, do: 'fold' }); for (let j = 0; j < 4; j++) pile(b, .8, 1.06 + j * .042, serve - .08, pick(cloths)); b.prop('till', -.7, 1.06, serve - .05, Math.PI, .72); const pal = k === 'khadi' ? ['#c8553d', '#e0a030', '#3d6b5c', '#f4ead2', '#7d2e4b', '#2f4b7c'] : ['#1f2a44', '#efeae0', '#7a8794', '#8f2436', '#3f5a48', '#c9ae88', '#15171a'];
@@ -78,12 +79,12 @@ export function furnish(u) {
     b.box(0, 0, -6, 1, .45, 2.4, '#7a5636'); col.push([0, -5.4, .7], [0, -6.6, .7]); person(b, -1.9, -5.4, -1.5);
   }
   if (k !== 'cinema') { // own menu board, no copied artwork
-    const it = kinds[k].items, c = canvas(1024, 330, (x, W, H) => { x.fillStyle = '#241f1b'; x.fillRect(0, 0, W, H); x.strokeStyle = '#c9a56a'; x.lineWidth = 5; x.strokeRect(12, 12, W - 24, H - 24); x.textAlign = 'center'; x.fillStyle = '#f6ead0'; let z = 82; do { x.font = `700 ${z}px "${s.font}", Mukta, serif`; z -= 4; } while (x.measureText(s.name).width > W - 100); x.fillText(s.name, W / 2, 112); x.font = '500 38px Mukta, sans-serif'; x.fillStyle = '#e0c691'; it.slice(0, 6).forEach((t, i) => x.fillText(t, W * (i % 3 + .5) / 3, 190 + Math.floor(i / 3) * 66)); }), m = add(plate(c, 5, 1.61, .5)); m.position.set(0, 3.62, -14.42);
+    const it = menuOf(s), c = canvas(1024, 330, (x, W, H) => { x.fillStyle = '#241f1b'; x.fillRect(0, 0, W, H); x.strokeStyle = '#c9a56a'; x.lineWidth = 5; x.strokeRect(12, 12, W - 24, H - 24); x.textAlign = 'center'; x.fillStyle = '#f6ead0'; let z = 82; do { x.font = `700 ${z}px "${s.font}", Mukta, serif`; z -= 4; } while (x.measureText(s.name).width > W - 100); x.fillText(s.name, W / 2, 112); x.font = '500 38px Mukta, sans-serif'; x.fillStyle = '#e0c691'; it.slice(0, 6).forEach((t, i) => x.fillText(t, W * (i % 3 + .5) / 3, 190 + Math.floor(i / 3) * 66)); }), m = add(plate(c, 5, 1.61, .5)); m.position.set(0, 3.62, -14.42);
   }
   for (const x of [-w + .1, w - .1]) if (!eat || k === 'cinema') { } else { potted(b, x, 0, -1.1, 1.4); col.push([x, -1.1, .35]); }
   add(b.mesh(mats.room, false)); if (b.hung) { stock ||= goods(); for (const q in b.hung) add(instanced(stock[q].geo, cloth, b.hung[q], false)).userData.shared = 1; } settle(b, g); g.updateMatrix(); for (const q of b.people) { const e = folk.add(g.matrix.clone().multiply(q.m), q.kind, q.i, 'city', u); if (q.still) e.led = e.doll = 1; } u.col = col; u.serve = serve; u.serveX ??= 0; u.room = g; g.userData.drop = V(u.serveX + .55, 1.08, serve + .22); return g;
 }
-export function dish(u, item, n) { const b = new Batch(); plateFood(b, 0, 0, 0, u.shop.kind); const m = b.mesh(mats.room, false); settle(b, m); m.position.copy(u.room.userData.drop).add(V(-(n % 4) * .33, 0, 0)); u.room.add(m); if (n >= 4) return; }
+export function dish(u, item, n) { const b = new Batch(); serveDish(b, 0, 0, 0, item); const m = b.mesh(mats.room, false); settle(b, m); m.position.copy(u.room.userData.drop).add(V(-(n % 4) * .33, 0, 0)); u.room.add(m); if (n >= 4) return; }
 export function dropRoom(u) { if (!u.room) return; folk.drop(u); u.room.traverse(o => { if (o.userData.shared) o.dispose(); else if (o.isMesh) { o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } } }); u.room.removeFromParent(); u.room = null; }
 
 // Films shown at the three cinemas: a small original animation of Delhi at dusk

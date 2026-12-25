@@ -109,6 +109,22 @@ work('cook', 72, 2, dict(r=[(k / 12, -.1 + .08 * math.sin(k / 3 * 2 * math.pi), 
 work('till', 90, 3, dict(r=[(0, -.02, .19, .42), (.06, -.05, .16, .43), (.12, .02, .19, .42), (.18, .04, .16, .44), (.24, -.02, .19, .42), (.3, -.07, .16, .43), (.4, -.1, .17, .4), (.55, -.2, .13, .34), (.7, -.2, .13, .34), (.85, -.05, .19, .4)], l=[(0, .2, .13, .34), (.6, .12, .16, .4), (.75, .2, .13, .34)]), lambda t: (6, 0, 15 - 16 * (.55 < t < .85) * math.sin((t - .55) / .3 * math.pi)))
 work('phone', 90, 2, dict(r=[(0, -.08, .27, .27), (.3, -.08, .275, .275), (.5, -.075, .27, .27), (.8, -.085, .275, .265)], l=[(0, .01, .235, .27), (.1, .0, .245, .285), (.2, .015, .235, .275), (.5, .0, .245, .285), (.6, .01, .235, .27)]), lambda t: (3, 0, 25), dict(r=((.45, .5, .75), (.4, .5, -.8)), l=((-.6, .45, .6), (-.5, .4, -.8))))
 work('fold', 100, 1, dict(r=[(0, -.24, .12, .4), (.18, -.05, .19, .38), (.3, -.05, .12, .4), (.42, -.22, .12, .46), (.6, -.12, .2, .36), (.72, -.14, .12, .42), (.88, -.25, .12, .4)], l=[(0, .24, .12, .4), (.18, .24, .12, .4), (.42, .22, .12, .46), (.6, .12, .2, .36), (.72, .14, .12, .42), (.88, .25, .12, .4)]), lambda t: (12, 3 * sn(t), 15))
+# standing with something in the hand, eating it, waving, taking a photo; and arms that hang when nobody is doing anything
+side = lambda s, t, k=.012: np.array([(1 if s == 'l' else -1) * (.2 + k * sn(t)), -.095, .045 + k * sn(t, 1, .25)])
+HANG = lambda s: ((0, -1, .22), (-1 if s == 'l' else 1, 0, -.25))
+def hang(X, n, both=1):
+    for i in range(n):
+        for s in 'lr' if both else 'l': reach(X, i, s, side(s, i / n), out=.7, wrist=HANG(s))
+X, root = loop_(*body(0, 100)); hang(X, 100); [lean(X, i, 0, 0, 5 * sn(i / 100)) for i in range(100)]; add('stand', X, root, 0, 6)
+def onehand(name, keys, move, wrist, n=100):
+    X, root = loop_(*body(0, n))
+    for i in range(n): lean(X, i, *move(i / n)); reach(X, i, 'l', side('l', i / n), out=.7, wrist=HANG('l')); reach(X, i, 'r', path(keys, n, i), wrist=wrist)
+    add(name, X, root, 0, n * .05)
+onehand('hold', [(0, -.12, .17, .3), (.5, -.12, .175, .305)], lambda t: (2, 0, 4 * sn(t)), IN('r'))
+onehand('bite', [(0, -.12, .17, .3), (.2, -.12, .17, .3), (.38, -.045, .5, .19), (.55, -.045, .5, .19), (.75, -.12, .17, .3)], lambda t: (3, 0, 4 + 5 * (.36 < t < .58)), IN('r'), 60)
+onehand('wave', [(0, -.3, .72, .12), (.25, -.18, .74, .14), (.5, -.3, .72, .12), (.75, -.18, .74, .14)], lambda t: (0, 0, -4), ((-.1, 1, .15), (0, 0, 1)), 24)
+work('snap', 80, 1, dict(r=[(0, -.05, .5, .33), (.5, -.05, .505, .33)], l=[(0, .07, .5, .33), (.5, .07, .505, .33)]), lambda t: (2, 5 * sn(t), 2), dict(r=((.3, .9, .3), (.6, 0, -.8)), l=((-.3, .9, .3), (-.6, 0, -.8))))
+for k, c in enumerate(wait[:3]): hang(c['X'], len(c['X']), k != 1)
 def seated(name, n, src, hip, knee, spread, turn, y, hands=None, move=lambda t: (4, 0, 4), wrists=None):
     X, root = loop_(*body(src, n)); Z = lambda b: KEEP.index(b)
     for i in range(n):

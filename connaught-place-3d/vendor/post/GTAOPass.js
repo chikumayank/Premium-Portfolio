@@ -479,6 +479,7 @@ class GTAOPass extends Pass {
 		this.scene.overrideMaterial = overrideMaterial;
 		renderer.render( this.scene, this.camera );
 		this.scene.overrideMaterial = null;
+		if ( this.extra ) renderer.render( this.extra, this.camera ); // local change: skinned crowds bring their own normal pass
 
 		renderer.autoClear = originalAutoClear;
 		renderer.setClearColor( this.originalClearColor );

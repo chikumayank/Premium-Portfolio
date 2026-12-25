@@ -5,15 +5,19 @@ Walkable browser model of Connaught Place, New Delhi. No build step.
     python3 -m http.server 8000   # then open http://localhost:8000
 
 - `data.js`: ring sizes, road bearings, blocks, shops, gates, landmarks. Correct a shop or address here.
-- `world.js`: colonnade, roads, park, landmarks. `interiors.js`: shop rooms. `under.js`: Palika Bazaar and the metro. `goods.js`: clothes and small goods. `vehicles.js`: cars, bus, auto, two-wheelers (our own models, no maker's badges). `life.js`: traffic, people, pigeons. `main.js`: controls and interface.
+- `world.js`: colonnade, roads, park, landmarks. `interiors.js`: shop rooms. `under.js`: Palika Bazaar and the metro. `goods.js`: clothes and small goods. `vehicles.js`: cars, bus, auto, two-wheelers (our own models, no maker's badges). `street.js`: hawkers between the columns, cables, posters, plants, what the player holds. `food.js`: about 35 dish models. `life.js`: traffic, people, pigeons. `main.js`: controls and interface.
 
-Shop names are shown in ordinary typefaces, not company logos. Shop names, bearings and ring sizes come from OpenStreetMap (© OpenStreetMap contributors, ODbL). Interiors and item lists are invented. three.js is vendored under its MIT licence.
+Shop names are shown in ordinary typefaces, not company logos. Shop names, bearings and ring sizes come from OpenStreetMap (© OpenStreetMap contributors, ODbL). Interiors, hawkers, item lists and prices are invented; the pocket money exists only in the game. three.js is vendored under its MIT licence.
 
 ## Guided tour and rendering
 
 - `tour.js` lists the tour shots (camera from/to, what it looks at, Hindi caption). "सैर शुरू करें" plays them in a loop; the viewer can skip, go back or take over on foot.
-- `vendor/post/` holds the three.js r170 post-processing passes (MIT, same licence as `vendor/three.module.min.js`) with import paths rewritten. `GTAOPass.js` has one local change, marked in the file: leaves, glass and sky are skipped.
+- `vendor/post/` holds the three.js r170 post-processing passes (MIT, same licence as `vendor/three.module.min.js`) with import paths rewritten. `GTAOPass.js` has two local changes, marked in the file: leaves, glass and sky are skipped, and the crowd brings its own normal pass.
 - Contact shadows and glow are off on touch devices and switch off by themselves when frames are slow.
+
+## Things to do
+
+`main.js` keeps a wallet, bargaining, held food (E to eat), replies while talking (1-3), a direction arrow, photos (P) and twelve goals (G). Finished goals are remembered in the browser. `people.js` dyes each person's clothes so few look alike.
 
 ## People, trees and surfaces
 
