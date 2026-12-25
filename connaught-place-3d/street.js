@@ -1,6 +1,6 @@
 import { T, V, D, rnd, pick, pol, diff, Batch, mats, instanced, sliced, canvas, tex } from './kit.js';
 import { R, roads } from './data.js';
-import { units, toWorld, solids, spots, FLOOR } from './world.js';
+import { units, toWorld, solids, spots, FLOOR, PIERS } from './world.js';
 import { folk } from './people.js';
 import { serveDish } from './food.js';
 import { goods, cloth } from './goods.js';
@@ -56,7 +56,7 @@ export function street(city, scene) {
     if (rnd() < .5) { const n = rnd() < .4 ? 2 : 1; for (let j = 0; j < n; j++) folk.add(at((j ? .85 : -.35) + rnd(-.2, .2), 1.05 + rnd(.2), Math.PI + rnd(-.3, .3)), pick(['wait', 'talk', 'wait', 'phone']), Math.floor(rnd(15)), 'city'); }
     const e = m.elements, f = V(0, 0, 1.0).applyMatrix4(m); solids.push([e[12], e[14], .62]); spots.push({ x: f.x, z: f.z, r: 1.9, type: 'stall', k, e: seller, label: `${q.name}: दाम पूछें` });
   };
-  let since = 2; for (const u of units) { if (u.ring === 'far') continue; since++; if (since < (u.ring === 'in' ? 2 : 3) || rnd() < .25) continue; since = 0; const k = inner[turn = (turn + pick([1, 2, 4, 5])) % inner.length]; stall(k, W(u, (u.pot ? -u.pot : pick([-1, 1])) * 3.12 * u.w / 10, 4.1, Math.PI)); }
+  let since = 2; for (const u of units) { if (u.ring === 'far') continue; since++; if (u.end || since < (u.ring === 'in' ? 2 : 3) || rnd() < .25) continue; since = 0; const k = inner[turn = (turn + pick([1, 2, 4, 5])) % inner.length]; stall(k, W(u, (u.pot ? -u.pot : pick([-1, 1])) * 3.12 * u.w / 10, 4.1, Math.PI)); }
   for (const [k, r, b] of [['gubbare', 107.4, 176], ['gubbare', 107.4, 9], ['chai', 154.6, 240], ['chai', 154.6, 66], ['bhel', 107.4, 128], ['phool', 154.6, 181], ['sharbat', 107.4, 268], ['kitab', 154.8, 122]]) stall(k, new T.Matrix4().makeRotationY(-b * D + (r > 150 ? 0 : Math.PI)).setPosition(pol(r, b, .15)));
   for (const k in lists) if (lists[k].length) city.add(sliced(proto[k], cloth, lists[k]));
 
@@ -64,14 +64,12 @@ export function street(city, scene) {
   const cols = 4, rows = 4, cv = canvas(2048, 512, (g, w, h) => above.forEach(([t, bg, ink], i) => { const x = i % cols * 512, y = Math.floor(i / cols) * 128; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(x + 8, y + 8, 496, 112); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 58; do { g.font = `700 ${s}px Mukta, sans-serif`; s -= 2; } while (g.measureText(t).width > 460); g.fillText(t, x + 256, y + 68); g.globalAlpha = .1; g.fillStyle = '#3a2a1a'; for (let k = 0; k < 14; k++) g.fillRect(x + rnd(512), y, rnd(2, 12), rnd(30, 128)); g.globalAlpha = 1; })), sg = { p: [], n: [], u: [], i: [] };
   const quad = (u, i, x, y, z, w, h) => { const o = sg.p.length / 3, u0 = i % cols / cols, v1 = 1 - Math.floor(i / cols) / rows; for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const p = toWorld(u, x + a * w / 2, z, y + b * h), n = toWorld(u, 0, 1).sub(u.o); sg.p.push(p.x, p.y, p.z); sg.n.push(n.x, n.y, n.z); sg.u.push(u0 + (a + 1) / 2 / cols, v1 - (1 - b) / rows); } sg.i.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const cl = new Batch(), leaf = new Batch(); for (const u of units) {
-    if (rnd() < .42) quad(u, Math.floor(rnd(16)), pick([-3.1, 0, 3.1]), 8.15, 4.45, 2.7, .68);
-    if (rnd() < .12) quad(u, Math.floor(rnd(16)), pick([-1.6, 1.6]), 9.92, 5.06, 5, .82);
+    if (!u.end && !u.up) for (const x of [-3.333, 0, 3.333]) if (rnd() < .4) quad(u, Math.floor(rnd(16)), x * u.w / 10, 9.3, 4.6, 2.3, .56);
     const p = (x, z) => toWorld(u, x, z); { const c = p(0, 0); cl.at(c.x, 0, c.z, u.ry); }
     // what the years leave: cables along the cornice, a meter box, bills pasted on columns, betel stains at their feet
-    if (rnd() < .6) { const y = pick([4.92, 6.02]); for (let k = 0; k < 3; k++) cl.box(0, y - k * .035, 4.24, u.w, .014, .014, '#1c1c1c'); } if (rnd() < .3) { cl.box(-4.6, 1.4, .32, .5, .7, .16, '#8f9694'); cl.box(-4.6, 2.1, .3, .04, 2.6, .04, '#55595a'); }
-    for (const x of [-4.55, -1.67, 1.67, 4.55]) { const X = x * u.w / 10; if (rnd() < .13) { const c = pick(['#f3efdf', '#f6d24a', '#f0b6c8', '#bfe0ea']), y = rnd(1.35, 1.8); cl.box(X, y, 4.3, .2, .28, .012, c); cl.box(X, y + .19, 4.292, .15, .05, .012, '#a3122a'); cl.box(X, y + .06, 4.292, .13, .09, .012, '#333'); } if (rnd() < .45) for (let k = 0; k < 7; k++) cl.add(new T.SphereGeometry(1, 8, 6), cl.mat(X + rnd(-.3, .3), FLOOR + .03 + rnd(.4) ** 2, 4.185, rnd(.012, .04), rnd(.012, .07), .004), '#86402c'); }
-    for (const s of [-3.2, 0, 3.2]) { if (rnd() < .5) { const c = pick(['#8a3a2f', '#d9cba8', '#3f5a6b', '#b98a3f', '#5b6b4f', '#e9e1cf']); cl.box(s - .5, 7.02, 1.96, rnd(.3, .6), 2.2, .03, c); if (rnd() < .6) cl.box(s + .5, 7.02, 1.96, rnd(.25, .5), 2.2, .03, c); } }
-    if (rnd() < .3) for (let k = 0; k < 3; k++) { const x = pick([-3, 0, 3]) + k * .5; cl.cyl(x, 6.5, 4.2, .13, .17, .28, '#a8573a', 10); for (let j = 0; j < 9; j++) leaf.at(0, 0, 0).card(toWorld(u, x + rnd(-.15, .15), 4.2 + rnd(-.15, .15), 6.95 + rnd(.3)), .42, new T.Euler(rnd(6), rnd(6), rnd(6)), '#fff', toWorld(u, x, 4.2, 6.8)); }
+    if (rnd() < .6) { const y = 4.95; for (let k = 0; k < 3; k++) cl.box(0, y - k * .035, 4.24, u.w, .014, .014, '#1c1c1c'); } if (rnd() < .3) { cl.box(-4.6, 1.4, .32, .5, .7, .16, '#8f9694'); cl.box(-4.6, 2.1, .3, .04, 2.6, .04, '#55595a'); }
+    for (const x of PIERS(u).slice(0, u.end ? 4 : 3)) { const X = x * u.w / 10; if (rnd() < .13) { const c = pick(['#f3efdf', '#f6d24a', '#f0b6c8', '#bfe0ea']), y = rnd(1.35, 1.8); cl.box(X, y, 4.3, .2, .28, .012, c); cl.box(X, y + .19, 4.292, .15, .05, .012, '#a3122a'); cl.box(X, y + .06, 4.292, .13, .09, .012, '#333'); } if (rnd() < .45) for (let k = 0; k < 7; k++) cl.add(new T.SphereGeometry(1, 8, 6), cl.mat(X + rnd(-.3, .3), FLOOR + .02 + rnd(.1), 4.195, rnd(.01, .03), rnd(.01, .03), .004), '#86402c'); }
+    if (!u.end && rnd() < .42) for (let k = 0, n = 4 + Math.floor(rnd(6)); k < n; k++) { const x = (k - n / 2) * rnd(.85, 1.05), big = rnd(.8, 1.7); cl.cyl(x, 10.4, 3.9, .16, .22, .36, '#a8573a', 10); for (let j = 0; j < 11; j++) leaf.at(0, 0, 0).card(toWorld(u, x + rnd(-.3, .3) * big, 3.9 + rnd(-.3, .3) * big, 10.9 + rnd(.75) * big), .62 * big, new T.Euler(rnd(6), rnd(6), rnd(6)), '#fff', toWorld(u, x, 3.9, 10.6)); }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(sg.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(sg.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(sg.u, 2)); g.setIndex(sg.i); const t = tex(cv, false), boards = new T.Mesh(g, new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#fff', emissiveIntensity: .08, roughness: .55, side: T.DoubleSide })); city.add(boards);
 

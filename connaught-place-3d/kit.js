@@ -74,42 +74,68 @@ export class Batch {
 }
 export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
 export function tex(c, rep = true) { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
+export const night = { value: 0 }, spill = { value: null }; // how dark it is; colours of light round the rings (fronts.js)
 // Interiors glow a little with their own colour so rooms read as lit even at night.
 // Meshes travel as base64 inside JSON: plain .bin files are not served to everyone who may open the page.
 export const unpack = async url => { const s = atob(await fetch(url).then(r => r.json())), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
-export const lit = (m, k) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'lit' + k; return m; };
+export const lit = (m, k, eve = 0) => { m.onBeforeCompile = s => { s.uniforms.uNight = night; s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (${k.toFixed(2)} + uNight * ${eve.toFixed(2)});`); }; m.customProgramCacheKey = () => 'lit' + k + '_' + eve; return m; };
 // World-space dirt: broad patches everywhere, rain streaks and splash marks on walls. Breaks up repeats.
-const worn = (m, wall, amt, bump = 0) => { m.onBeforeCompile = s => {
+// After dark it also adds what shops and street lamps throw on it, worked out from the ring geometry, so the whole circle is lit at the price of a few texture reads.
+const EVENING = `
+    if (uNight > .01) { float r = length(vW.xz), a = atan(vW.x, -vW.z) / 6.2831853; vec2 e = vW.xz / max(r, .01); vec3 L = vec3(0.);
+      float ring = r < 232. ? 0. : r < 343. ? 1. : 2., wr = ring < .5 ? 168. : ring < 1.5 ? 293. : 356., d = ring > .5 && ring < 1.5 ? r - wr : wr - r; vec2 w = ring > .5 && ring < 1.5 ? -e : e;
+      if (d > -1. && d < 34.) { vec3 c = texture2D(uSpill, vec2(a, (ring + .5) / 8.)).rgb; float face = vWn.y > .5 ? 1. : d < .9 ? .62 : .16 + .84 * max(0., dot(vWn.xz, w));
+        float low = 1. - smoothstep(4.9, 6.2, vW.y), up = smoothstep(5.3, 6.6, vW.y) * step(d, 7.) * (1. - smoothstep(6.5, 12.5, vW.y) * .7);
+        L += c * c * face * low * (vWn.y > .5 ? .62 : 1.) * (1.5 / (1. + d * d * .035)) * (d > 5.4 ? .55 + .45 * smoothstep(7., 5.4, d) : 1.) + vec3(1., .72, .42) * up * .3 * (vWn.y > .5 ? .2 : 1.); }
+      for (int i = 0; i < 4; i++) { float lr = i == 0 ? 109.8 : i == 1 ? 153. : i == 2 ? 305. : 54.5, n = i == 0 ? 30. : i == 1 ? 40. : i == 2 ? 60. : 14.; if (abs(r - lr) > 15.) continue;
+        float s = 6.2831853 / n, b = a * 6.2831853 - .0349066, q = (b / s - floor(b / s + .5)) * s, on = texture2D(uSpill, vec2((floor(b / s + .5) * s + .0349066) / 6.2831853, (float(i) + 3.5) / 8.)).r; vec3 to = vec3(lr * sin(a * 6.2831853 - q), 4.6, -lr * cos(a * 6.2831853 - q)) - vW; float k = dot(to, to); L += on * vec3(1., .66, .34) * max(0., dot(normalize(to), vWn)) * 13. / (6. + k); }
+      totalEmissiveRadiance += diffuseColor.rgb * L * uNight * EVE; }`;
+// Granite slabs laid along the curve, cream bands, and the ribbed strip for blind walkers; polished, so it takes the light.
+const SLABS = ` float slab = 0.; { float r = length(vW.xz); if (r > 149.5 && r < 372. && vWn.y > .5) { slab = 1.; float R0 = r < 232. ? 160. : r < 343. ? 299. : 354., a = atan(vW.x, -vW.z) / 6.2831853, n = floor(6.2831853 * R0 / 1.25 / 8. + .5) * 8., q = a * n, v = r / .64, row = floor(v), u = q + .5 * mod(row, 2.), fu = fwidth(vW.x) + fwidth(vW.z);
+      float h = hh(vec2(mod(floor(u), n), row) * .0713 + .31), h2 = hh(vec2(mod(floor(u), n), row) * .0391 + .77); vec3 c = mix(vec3(.185,.118,.098), vec3(.245,.168,.138), h); if (h2 < .2) c = vec3(.2,.18,.168) * (.88 + h * .24);
+      float band = max(step(mod(q, 8.), .32), step(mod(row, 9.), .5)); c = mix(c, vec3(.35,.275,.21) * (.92 + h * .12), band);
+      vec2 f = vec2(fract(u), fract(v)); float j = min(min(f.x, 1. - f.x) * 1.25, min(f.y, 1. - f.y) * .64); c *= 1. - .55 * (1. - smoothstep(.004, .012 + fu, j)) * (1. - smoothstep(.1, .5, fu));
+      c *= 1. + (hh(floor(vW.xz * 70.)) - .5) * .35 * (1. - smoothstep(.01, .05, fu));
+      float t = abs(r - (r < 232. ? 158.9 : 302.2)); if (t < .2) { c = vec3(.2,.17,.12) * (1. + .5 * sin(t * 62.) * (1. - smoothstep(.02, .1, fu))); slab = .5; }
+      diffuseColor.rgb = c; } }`;
+const worn = (m, wall, amt, eve = 1, self = 0, pave = 0) => { m.onBeforeCompile = s => { s.uniforms.uNight = night; s.uniforms.uSpill = spill;
   s.vertexShader = 'varying vec3 vW; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
     vec4 wq = vec4(transformed, 1.); vec3 wn = objectNormal;
     #ifdef USE_INSTANCING
     wq = instanceMatrix * wq; wn = mat3(instanceMatrix) * wn;
     #endif
     vW = (modelMatrix * wq).xyz; vWn = normalize(mat3(modelMatrix) * wn);`);
-  s.fragmentShader = `varying vec3 vW; varying vec3 vWn;
+  s.fragmentShader = `varying vec3 vW; varying vec3 vWn; uniform float uNight; uniform sampler2D uSpill;
     float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hh(i), hh(i+vec2(1,0)), f.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), f.x), f.y); }
-    float fb(vec2 p){ return vn(p)*.5 + vn(p*2.7)*.28 + vn(p*7.1)*.15 + vn(p*17.)*.07; }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    float fb(vec2 p){ return vn(p)*.5 + vn(p*2.7)*.28 + vn(p*7.1)*.15 + vn(p*17.)*.07; }\n` + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${pave ? '\n if (slab > 0.) normal = nonPerturbedNormal;' : ''}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${pave ? '\n if (slab > 0.) roughnessFactor = mix(.75, .34 + .2 * fb(vW.xz * .7), step(.9, slab));' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
+    ${pave ? SLABS : ''}
     { float side = 1. - smoothstep(.3, .8, abs(vWn.y)); vec2 uvw = mix(vW.xz, vec2(vW.x * abs(vWn.z) + vW.z * abs(vWn.x), vW.y), side);
       float d = smoothstep(.42, .78, fb(uvw * .22)) * .55 + smoothstep(.5, .8, fb(uvw * 1.3)) * .35;
       ${wall ? `float a = atan(vW.x, -vW.z) * 300.; d += side * smoothstep(.55, .9, vn(vec2(a * .55, vW.y * .13))) * .6 + side * smoothstep(1.3, .2, vW.y) * fb(uvw * 2.) * .9;` : ''}
-      diffuseColor.rgb *= mix(vec3(1.), ${wall ? 'vec3(.60,.53,.44)' : 'vec3(.62,.60,.57)'}, clamp(d * ${amt.toFixed(2)}, 0., .85)); ${wall ? '' : 'diffuseColor.rgb *= 1. + (fb(uvw * .06) - .5) * .5;'} }`); };
-  m.customProgramCacheKey = () => 'worn' + wall + amt; return m; };
+      diffuseColor.rgb *= mix(vec3(1.), ${wall ? 'vec3(.60,.53,.44)' : 'vec3(.62,.60,.57)'}, clamp(d * ${amt.toFixed(2)}, 0., .85)); ${wall ? '' : 'diffuseColor.rgb *= 1. + (fb(uvw * .06) - .5) * .5;'} }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${self.toFixed(2)};` + EVENING.replace('EVE;', `${eve.toFixed(2)};${pave ? ' if (slab > .9 && d > -1. && d < 34.) { vec3 vv = normalize(cameraPosition - vW); totalEmissiveRadiance += texture2D(uSpill, vec2(a, (ring + .5) / 8.)).rgb * uNight * pow(1. - max(vv.y, 0.), 4.) * .3 / (1. + d * d * .02); }' : ''}`)); };
+  m.customProgramCacheKey = () => 'worn' + wall + amt + '_' + eve + '_' + self + '_' + pave; return m; };
 const leafTex = draw => { const t = tex(canvas(256, 256, draw), false); return t; };
 const leaf1 = (g, x, y, l, w, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, l * .45, 0, l); g.quadraticCurveTo(-w, l * .45, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,220,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, l - 3); g.stroke(); g.restore(); };
 const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o });
 export const mats = {
-  plaster: worn(std({}), 1, .5), asphalt: worn(std({ roughness: .93 }), 0, .7),
-  paving: worn(std({ roughness: .8 }), 0, .75), grass: worn(std({ roughness: 1 }), 0, .8),
-  plain: std({}), shell: lit(std({ roughness: .35 }), .14), room: lit(std({ roughness: .6 }), .12),
-  front: lit(std({ roughness: .5 }), .06), leaf: std({ roughness: 1 }),
+  plaster: worn(std({}), 1, .5), asphalt: worn(std({ roughness: .93 }), 0, .7, 1.7),
+  paving: worn(std({ roughness: .8 }), 0, .45, 1, 0, 1), grass: worn(std({ roughness: 1 }), 0, .8),
+  plain: std({}), shell: lit(std({ roughness: .35 }), .14), room: lit(std({ roughness: .6 }), .12, .2),
+  front: worn(std({ roughness: .5 }), 1, .42, .8, .04), leaf: std({ roughness: 1 }),
   frond: lit(std({ roughness: .8, side: T.DoubleSide, alphaTest: .4, map: leafTex((g, w) => { g.strokeStyle = '#ddd'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, w / 2); g.lineTo(w, w / 2); g.stroke(); for (let x = 6; x < w - 8; x += 7) { const l = Math.sin(Math.min(1, x / w * 1.1 + .12) * 3.0) * w * .46 + 12; for (const s of [-1, 1]) leaf1(g, x, w / 2, l, 5, s > 0 ? -.45 : Math.PI + .45, `hsl(0,0%,${70 + rnd(30)}%)`); } }) }), .14),
   leaves0: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(1.55, 1.6, 1.4) }), .16), leaves1: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(1.0, 1.5, 1.5) }), .16), leaves2: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(.82, 1.3, 1.45) }), .16),
-  marble: lit(std({ roughness: .24, color: '#cfcac2' }), .04), terrazzo: lit(std({ roughness: .3, color: '#c9c4bc' }), .04), wood: lit(std({ roughness: .42, color: '#c9b49c' }), .05), wall: lit(std({ roughness: .8 }), .16), shutter: std({ roughness: .5, metalness: .35 }), stone: worn(std({ roughness: .95 }), 1, .5),
+  marble: lit(std({ roughness: .24, color: '#cfcac2' }), .04, .3), terrazzo: lit(std({ roughness: .3, color: '#c9c4bc' }), .04, .3), wood: lit(std({ roughness: .42, color: '#c9b49c' }), .05, .3), wall: lit(std({ roughness: .8 }), .16, .4), shutter: worn(std({ roughness: .55, metalness: .25 }), 1, .8, .8), stone: worn(std({ roughness: .95 }), 1, .5),
   metal: std({ roughness: .3, metalness: .75 }), gold: std({ roughness: .25, metalness: .9 }),
   paint: std({ roughness: .3, metalness: .15 }),
   glass: new T.MeshStandardMaterial({ color: '#cfe3e6', roughness: .05, metalness: .3, transparent: true, opacity: .2, depthWrite: false }),
   window: new T.MeshStandardMaterial({ color: '#26343b', roughness: .12, metalness: .55, emissive: '#ffc477', emissiveIntensity: 0 }),
+  // many-paned white windows over a pierced panel; the second picture is the arched one
+  sash: (() => { const draw = dark => canvas(1024, 1024, (g, W) => { const bar = dark ? '#000' : '#f4f1ea', glass = dark ? '#ffc477' : '#39474d', pane = (x, y, w, h) => { g.fillStyle = glass; g.fillRect(x, y, w, h); if (!dark) { const q = g.createLinearGradient(x, y, x + w, y + h); q.addColorStop(0, '#ffffff30'); q.addColorStop(.5, '#ffffff05'); q.addColorStop(1, '#00000030'); g.fillStyle = q; g.fillRect(x, y, w, h); } else { g.fillStyle = `rgba(0,0,0,${rnd(.35)})`; g.fillRect(x, y, w, h); } };
+    g.clearRect(0, 0, W, W); g.fillStyle = bar; g.fillRect(0, 512, 512, 512); for (let c = 0; c < 6; c++) for (let r = 0; r < 6; r++) pane((c % 2 ? 14 : 22) + c * 81, 528 + r * 61, 60, 43);
+    g.fillStyle = dark ? '#000' : '#8d8a83'; for (let c = 0; c < 26; c++) for (let r = 0; r < 5; r++) { g.beginPath(); g.arc(20 + c * 19, 914 + r * 21, 6.4, 0, 7); g.fill(); }
+    g.save(); g.beginPath(); g.moveTo(512, 1024); g.lineTo(512, 702); g.ellipse(768, 702, 256, 190, 0, Math.PI, 0); g.lineTo(1024, 1024); g.clip(); g.fillStyle = glass; g.fillRect(512, 512, 512, 512); for (let c = 0; c < 6; c++) for (let r = 0; r < 5; r++) pane(529 + c * 83, 714 + r * 62, 64, 46); g.strokeStyle = bar; g.lineWidth = 15; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(768, 702); g.lineTo(768 - Math.cos(i * Math.PI / 8) * 256, 702 - Math.sin(i * Math.PI / 8) * 190); g.stroke(); } for (const k of [.35, .7, 1]) { g.beginPath(); g.ellipse(768, 702, 256 * k, 190 * k, 0, Math.PI, 0); g.stroke(); } g.lineWidth = 17; for (let c = 0; c <= 6; c++) { g.beginPath(); g.moveTo(518 + c * 83, 702); g.lineTo(518 + c * 83, 1024); g.stroke(); } for (let r = 0; r <= 5; r++) { g.beginPath(); g.moveTo(512, 706 + r * 62); g.lineTo(1024, 706 + r * 62); g.stroke(); } g.restore(); });
+    const m = std({ roughness: .35, metalness: .1, alphaTest: .5, map: tex(draw(0), false), emissiveMap: tex(draw(1), false), emissive: '#ffffff', emissiveIntensity: 0 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= smoothstep(.85, .98, vColor.r);'); }; m.customProgramCacheKey = () => 'sash'; return m; })(),
   lamp: new T.MeshStandardMaterial({ color: '#fff6df', emissive: '#ffdf9e', emissiveIntensity: .15 }),
   water: new T.MeshStandardMaterial({ color: '#4d8a97', roughness: .06, metalness: .5 })
 };

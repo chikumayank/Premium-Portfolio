@@ -9,6 +9,12 @@ Walkable browser model of Connaught Place, New Delhi. No build step.
 
 Shop names are shown in ordinary typefaces, not company logos. Shop names, bearings and ring sizes come from OpenStreetMap (© OpenStreetMap contributors, ODbL). Interiors, hawkers, item lists and prices are invented; the pocket money exists only in the game. three.js is vendored under its MIT licence.
 
+## Buildings and evening light
+
+- `world.js` `bay()` builds a ten metre stretch: smooth white columns, lattice windows, railed roof terrace; `end` gives the taller pavilion with paired columns and an arched window that closes each block. The form follows photographs supplied by the owner; none of them is in the repository.
+- `fronts.js` dresses the shops: six kinds of front, name boards over the columns, wires, blinds and notices. By night it writes the light of every shop and street lamp into a small texture that the shaders in `kit.js` read, so pavement, columns and ceilings glow without extra lamps.
+- The granite pavement, its cream bands and the ribbed guiding strip are drawn in the `paving` shader in `kit.js`.
+
 ## Guided tour and rendering
 
 - `tour.js` lists the tour shots (camera from/to, what it looks at, Hindi caption). "सैर शुरू करें" plays them in a loop; the viewer can skip, go back or take over on foot.

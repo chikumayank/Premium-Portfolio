@@ -43,7 +43,6 @@ function front(u, { b, kd, gb, col, k, s, seedOf, eat, old, I0 }) {
     for (const q of [-1, 1]) { const m = b.m; b.m = m.clone().multiply(new T.Matrix4().makeRotationY(q * 1.35).setPosition(q * .98 * f, 0, -.55)); const w = -q * .45, c = old ? '#6b4027' : '#30343a'; for (const x of [0, w * 2]) b.box(x, 0, 0, .07, 2.55, .05, c); for (const y of [0, .95, 2.48]) b.box(w, y, 0, .9, .09, .05, c); b.cyl(w * 1.7, .95, .07, .018, .018, .5, '#d9b45a', 8); kd.put(b.m, w, 1.5, .012, .26, .26, 47); b.m = m; }
   }
   b.box(0, .012, 1.05, 1.9, .02, .9, '#4a2f22'); b.box(0, .02, 1.05, 1.7, .02, .7, '#7a5238');
-  for (const x of [-2, 0, 2]) { b.box(x * f, 4.83, .22, .03, .03, .5, '#26221e'); b.cyl(x * f, 4.7, .47, .05, .1, .13, '#26221e', 12); gb.cyl(x * f, 4.69, .47, .08, .08, .015, '#ffe6b0', 12); }
   if (['jewel', 'watch', 'resto', 'bar'].includes(k) || seedOf % 4 === 0) { person(b, 1.75 * f, .95, .1, { who: 14, do: 'stand' }); b.people.at(-1).guard = 1; }
 }
 
