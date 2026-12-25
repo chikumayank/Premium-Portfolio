@@ -5,7 +5,7 @@ Walkable browser model of Connaught Place, New Delhi. No build step.
     python3 -m http.server 8000   # then open http://localhost:8000
 
 - `data.js`: ring sizes, road bearings, blocks, shops, gates, landmarks. Correct a shop or address here.
-- `world.js`: colonnade, roads, park, landmarks. `interiors.js`: shop rooms. `under.js`: Palika Bazaar and the metro. `goods.js`: clothes and small goods. `vehicles.js`: cars, bus, auto, two-wheelers (our own models, no maker's badges). `street.js`: hawkers between the columns, cables, posters, plants, what the player holds. `food.js`: about 35 dish models. `life.js`: traffic, people, pigeons. `main.js`: controls and interface.
+- `world.js`: colonnade, roads, park, landmarks. `interiors.js`: shop rooms. `stock.js`: the drawn picture sheet of book covers, boxes, posters and wall finishes, and the articles that can be picked up. `under.js`: Palika Bazaar and the metro. `goods.js`: clothes and small goods. `vehicles.js`: cars, bus, auto, two-wheelers (our own models, no maker's badges). `street.js`: hawkers between the columns, cables, posters, plants, what the player holds. `food.js`: about 35 dish models. `life.js`: traffic, people, pigeons. `main.js`: controls and interface.
 
 Shop names are shown in ordinary typefaces, not company logos. Shop names, bearings and ring sizes come from OpenStreetMap (© OpenStreetMap contributors, ODbL). Interiors, hawkers, item lists and prices are invented; the pocket money exists only in the game. three.js is vendored under its MIT licence.
 
@@ -17,11 +17,11 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 
 ## Things to do
 
-`main.js` keeps a wallet, bargaining, held food (E to eat), replies while talking (1-3), a direction arrow, photos (P) and twelve goals (G). Finished goals are remembered in the browser. `people.js` dyes each person's clothes so few look alike.
+`main.js` keeps a wallet, bargaining, held food (E to eat), replies while talking (1-3), a direction arrow, photos (P) and fourteen goals (G). In a shop E takes an article off the shelf to turn, try on in front of a mirror, buy or put back; in a restaurant E sits the player at an empty chair and a waiter brings the order. The last shirt bought is remembered. Finished goals are remembered in the browser. `people.js` dyes each person's clothes so few look alike.
 
 ## People, trees and surfaces
 
-- `people.js`, `people/`: fifteen figures made with MakeHuman data (CC0, from the npm package `ara3d-data`; only its data files are used). `tools/people.py` shapes and dresses them, `tools/people.mjs` packs two detail levels.
+- `people.js`, `people/`: fifteen figures made with MakeHuman data (CC0, from the npm package `ara3d-data`; only its data files are used). `tools/people.py` shapes and dresses them, `tools/people.mjs` packs two detail levels and three face shapes (eyes shut, speaking, smiling) that `people.js` mixes while someone talks or is greeted.
 - `people/motion.json`: walking, running, standing and talking come from the CMU Motion Capture Database (mocap.cs.cmu.edu, free to use; created with funding from NSF EIA-0196217). `tools/motion.py` prepares it and adds our own working, eating and sitting gestures on top.
 - `props.js`, `assets/`: furniture, food, trees, plaster, paving, road, grass and sky photographs from [Poly Haven](https://polyhaven.com) (CC0). Made with `tools/props.mjs`, `tools/leaves.py` + `tools/leaves.html` (photographs twig clusters of the scanned trees) and `tools/textures.py`.
 - The source files are not in the repository; each tool says at the top what folders it needs. `meshoptimizer` (MIT) is needed only to rebuild.

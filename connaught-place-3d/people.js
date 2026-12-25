@@ -3,18 +3,30 @@ import { T, D, V, unpack } from './kit.js';
 // Every clip is worked out once per figure into a matrix texture, so hundreds can move in a few draw calls.
 export const cast = [], clips = [], kinds = {};
 const SKIN = `
-  attribute vec4 aBone, aWt, aTint; varying vec4 vTint; varying vec3 vRest; attribute vec3 aPose; uniform sampler2D uPose;
+  attribute vec4 aBone, aWt, aTint; varying vec4 vTint; varying vec3 vRest; attribute vec3 aPose; uniform sampler2D uPose; uniform vec3 uNeck;
+  #ifdef FACE
+  attribute vec3 aBlink, aTalk, aSmile; attribute vec4 aFace;
+  #endif
   mat4 boneAt(float b, float f){ int x = int(b) * 3, r = int(f + .5); vec4 a = texelFetch(uPose, ivec2(x, r), 0), c = texelFetch(uPose, ivec2(x + 1, r), 0), d = texelFetch(uPose, ivec2(x + 2, r), 0); return mat4(a.x, c.x, d.x, 0., a.y, c.y, d.y, 0., a.z, c.z, d.z, 0., a.w, c.w, d.w, 1.); }
   mat4 poseAt(float f){ return boneAt(aBone.x, f) * aWt.x + boneAt(aBone.y, f) * aWt.y + boneAt(aBone.z, f) * aWt.z + boneAt(aBone.w, f) * aWt.w; }
+  // the face: lids, mouth and cheeks move by small shifts; the head turns to look at somebody
+  vec3 headUp(vec3 p, bool dir){
+    #ifdef FACE
+    if (!dir) p += (aBlink * aFace.x + aTalk * aFace.y + aSmile * aFace.z) * .04;
+    float w = dot(vec4(equal(aBone, vec4(5.))), aWt) + .45 * dot(vec4(equal(aBone, vec4(4.))), aWt), a = aFace.w * w, s = sin(a), c = cos(a); vec3 q = dir ? p : p - uNeck; q = vec3(c * q.x + s * q.z, q.y, c * q.z - s * q.x); p = dir ? q : q + uNeck;
+    #endif
+    return p; }
   mat4 bodyPose(){ mat4 a = poseAt(aPose.x); return aPose.z < .01 ? a : a * (1. - aPose.z) + poseAt(aPose.y) * aPose.z; }
 `;
-const patch = (m, tex, depth) => { m.onBeforeCompile = s => { s.uniforms.uPose = { value: tex }; s.uniforms.uCloth = { value: m.userData.cloth }; s.vertexShader = SKIN + s.vertexShader.replace('#include <beginnormal_vertex>', 'vTint = aTint; vRest = position * 2.5; mat4 body = bodyPose(); vec3 objectNormal = mat3(body) * normal;').replace('#include <begin_vertex>', `${depth ? 'mat4 body = bodyPose();' : ''} vec3 transformed = (body * vec4(position * 2.5, 1.)).xyz;`);
+const patch = (m, tex, depth) => { m.onBeforeCompile = s => { s.uniforms.uPose = { value: tex }; s.uniforms.uNeck = { value: m.userData.neck };  s.uniforms.uCloth = { value: m.userData.cloth }; s.vertexShader = SKIN + s.vertexShader.replace('#include <beginnormal_vertex>', 'vTint = aTint; vRest = position * 2.5; mat4 body = bodyPose(); vec3 objectNormal = mat3(body) * headUp(normal, true);').replace('#include <begin_vertex>', `${depth ? 'mat4 body = bodyPose();' : ''} vec3 transformed = (body * vec4(headUp(position * 2.5, false), 1.)).xyz;`);
   // light passing the rim of skin and cloth keeps bodies from looking like plastic
   // each person's own clothes: the cloth part of the picture is dyed, sometimes checked or striped, keeping folds and seams
   if (!depth) s.fragmentShader = 'varying vec4 vTint; varying vec3 vRest; uniform vec2 uCloth;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
     if (vTint.a > .5 && vMapUv.x > .5 && vMapUv.y > .5) { float up = smoothstep(uCloth.y - .012, uCloth.y + .012, vRest.y), g = dot(diffuseColor.rgb, vec3(.25, .6, .15)) / uCloth.x; vec3 dye = vTint.rgb; float a = atan(vRest.x, vRest.z) * .17;
       if (vTint.a > 2.5) dye *= mix(.55, 1.12, step(.5, fract(vRest.y * 11.))); else if (vTint.a > 1.5) dye *= .62 + .3 * step(.3, fract(vRest.y * 17.)) + .3 * step(.3, fract(a * 17.));
-      diffuseColor.rgb = mix(diffuseColor.rgb, dye * clamp(g, .25, 1.35) * .92, up); }`).replace('#include <opaque_fragment>', `{ float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim * .16; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'people4' + !!depth; return m; };
+      diffuseColor.rgb = mix(diffuseColor.rgb, dye * clamp(g, .25, 1.35) * .92, up); }`).replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; bool head_ = vMapUv.x < .5 && vMapUv.y > .5;
+    if (head_) { roughnessFactor = .56; if (vTint.a > .5) diffuseColor.rgb *= mix(vec3(.80, .77, .74), vec3(1.10, 1.09, 1.07), fract(vTint.r * 7.3 + vTint.b * 3.1)); } else if (vMapUv.x < .5) roughnessFactor = .66; else if (vMapUv.x > .75 && vMapUv.y < .25) roughnessFactor = .06;`).replace('#include <opaque_fragment>', `if (head_ || vMapUv.x < .75 && vMapUv.y < .25) { vec3 L_ = directLight.direction; float t_ = dot(geometryNormal, L_); outgoingLight += diffuseColor.rgb * vec3(.42, .15, .07) * smoothstep(-.45, .1, t_) * smoothstep(.55, .05, t_) * directLight.color * .16; }
+    { float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim * .16; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'people5' + !!depth + !!m.defines?.FACE; return m; };
 
 const half = v => T.DataUtils.toHalfFloat(v);
 /** all clips on one figure: a row of 3x4 bone matrices per frame */
@@ -52,17 +64,20 @@ export async function loadPeople(touch) {
     const img = await createImageBitmap(await fetch(new URL(i + '.webp', base)).then(r => r.blob()), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(touch ? { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'high' } : {}) });
     const map = new T.Texture(img); map.flipY = false; map.needsUpdate = true; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; const { pose, leg, rows, hands, n } = rig(p, M);
     const small = new OffscreenCanvas(32, 32).getContext('2d', { willReadFrequently: true }); small.drawImage(img, img.width / 2, img.height / 2, img.width / 2, img.height / 2, 0, 0, 32, 32); const px = small.getImageData(0, 0, 32, 32).data; let lum = 0; for (let q = 0; q < px.length; q += 4) lum += (.25 * (px[q] / 255) ** 2.2 + .6 * (px[q + 1] / 255) ** 2.2 + .15 * (px[q + 2] / 255) ** 2.2) / 1024;
-    const mat = patch(new T.MeshStandardMaterial({ map, roughness: .72, alphaTest: .3, alphaToCoverage: true, side: T.DoubleSide, userData: { cloth: new T.Vector2(Math.max(.02, lum), HEM[i]) } }), pose), normal = patch(new T.MeshNormalMaterial({ side: T.DoubleSide }), pose), depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: .42 }), pose, 1);
-    const geos = p.lods.map(l => { const g = new T.BufferGeometry(), at = (A, o, c, sz, nm) => new T.BufferAttribute(new A(bin, o, l.v * c), sz ?? c, nm); g.setAttribute('position', at(Int16Array, l.pos, 4, 4, true)); g.setAttribute('normal', at(Int8Array, l.nor, 4, 4, true)); g.setAttribute('uv', at(Uint16Array, l.uv, 2, 2, true)); g.setAttribute('aBone', at(Uint8Array, l.bone, 4, 4, false)); g.setAttribute('aWt', at(Uint8Array, l.wt, 4, 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, l.idx, l.i), 1)); return g; });
-    cast[i] = { ...p, mat, normal, depth, geos, leg, rows, hands, bones: n };
+    const mat = patch(new T.MeshStandardMaterial({ map, roughness: .72, alphaTest: .3, alphaToCoverage: true, side: T.DoubleSide, userData: { neck: V(...p.joints[5]), cloth: new T.Vector2(Math.max(.02, lum), HEM[i]) } }), pose), normal = patch(new T.MeshNormalMaterial({ side: T.DoubleSide }), pose), depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: .42, userData: { neck: mat.userData.neck } }), pose, 1); normal.userData.neck = mat.userData.neck;
+    // the near body also carries the face shifts
+    const near = [mat, normal, depth].map((m, k) => { const q = m.clone(); q.defines = { ...q.defines, FACE: 1 }; if (!k && !touch) { q.bumpMap = map; q.bumpScale = .7; } q.userData = m.userData; return patch(q, pose, k === 2); });
+    const geos = p.lods.map(l => { const g = new T.BufferGeometry(), at = (A, o, c, sz, nm) => new T.BufferAttribute(new A(bin, o, l.v * c), sz ?? c, nm); g.setAttribute('position', at(Int16Array, l.pos, 4, 4, true)); g.setAttribute('normal', at(Int8Array, l.nor, 4, 4, true)); g.setAttribute('uv', at(Uint16Array, l.uv, 2, 2, true)); g.setAttribute('aBone', at(Uint8Array, l.bone, 4, 4, false)); g.setAttribute('aWt', at(Uint8Array, l.wt, 4, 4, true)); l.mood?.forEach((o, k) => g.setAttribute(['aBlink', 'aTalk', 'aSmile'][k], at(Int8Array, o, 4, 4, true))); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, l.idx, l.i), 1)); return g; });
+    cast[i] = { ...p, near, mat, normal, depth, geos, leg, rows, hands, bones: n };
   }));
 }
 /** instanced copies of one figure */
 export function troupe(i, lod, max) {
   const c = cast[i], g = c.geos[lod].clone(), pose = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3); g.setAttribute('aPose', pose); pose.setUsage(T.DynamicDrawUsage); const dye = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aTint', dye); dye.setUsage(T.DynamicDrawUsage);
-  const m = new T.InstancedMesh(g, c.mat, max); m.customDepthMaterial = c.depth; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.userData.noAO = true;
-  m.twin = new T.InstancedMesh(g, c.normal, 1); m.twin.instanceMatrix = m.instanceMatrix; m.twin.frustumCulled = false;
-  m.put = (k, mtx, a, b, w, d) => { dye.array.set(d || PLAIN, k * 4); m.setMatrixAt(k, mtx); pose.array[k * 3] = a; pose.array[k * 3 + 1] = b; pose.array[k * 3 + 2] = w; }; m.done = n => { m.count = m.twin.count = n; m.visible = m.twin.visible = n > 0; dye.needsUpdate = true; m.instanceMatrix.needsUpdate = true; pose.needsUpdate = true; }; return m;
+  const face = lod ? null : new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); if (face) { g.setAttribute('aFace', face); face.setUsage(T.DynamicDrawUsage); } const M3 = lod ? [c.mat, c.normal, c.depth] : c.near;
+  const m = new T.InstancedMesh(g, M3[0], max); m.customDepthMaterial = M3[2]; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.userData.noAO = true;
+  m.twin = new T.InstancedMesh(g, M3[1], 1); m.twin.instanceMatrix = m.instanceMatrix; m.twin.frustumCulled = false;
+  m.put = (k, mtx, a, b, w, d, f) => { if (face) face.array.set(f || PLAIN, k * 4); dye.array.set(d || PLAIN, k * 4); m.setMatrixAt(k, mtx); pose.array[k * 3] = a; pose.array[k * 3 + 1] = b; pose.array[k * 3 + 2] = w; }; m.done = n => { m.count = m.twin.count = n; m.visible = m.twin.visible = n > 0; dye.needsUpdate = true; if (face) face.needsUpdate = true; m.instanceMatrix.needsUpdate = true; pose.needsUpdate = true; }; return m;
 }
 const FADE = .38, HEM = [.09, .02, .02, .02, .02, .02, 9, -.25, .02, -.21, .02, -.33, -.3, -.33, -.33], PLAIN = [0, 0, 0, 0], DYES = ['#2f5d8a', '#7a1f2b', '#e9e4d6', '#3f6b4a', '#c98a2e', '#a9c4da', '#5a3a6a', '#d98a7a', '#1f2a3a', '#b8b0a0', '#8a4a2a', '#4a7f8a', '#f2efe8', '#6b6f3a'], BRIGHT = ['#a83a5c', '#c98233', '#1f7a6a', '#6a4474', '#f0c8d2', '#2a5fa8', '#d9d2a0', '#b3342a', '#f4efe2', '#3f8a4a', '#e26a4a', '#5ab0b8'], rgb = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 /** one person. c clip, t place in the clip 0..1, from/mix the pose being left */
@@ -83,16 +98,23 @@ class Actor {
 export const folk = {
   all: [], sets: null, held: {}, ghost: new T.Scene(),
   /** things people carry: name, geometry, which hand, how far below it, tilt */
-  carryable(scene, name, geo, mat, hand = 0, drop = 0, tilt = 0, max = 60) { const m = new T.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = true; m.count = 0; this.held[name] = { m, hand, drop, tilt, max, n: 0 }; scene.add(m); return m; }, near: 26, count: 0,
+  carryable(scene, name, geo, mat, hand = 0, drop = 0, tilt = 0, max = 60) { const m = new T.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = true; m.count = 0; this.held[name] = { m, hand, drop, tilt, max, n: 0 }; scene.add(m); return m; }, near: 18, count: 0,
   add(m, kind, i, tag, owner) { const e = new Actor(m, kind, i, tag, owner, this.count++); this.all.push(e); return e; },
   drop(owner) { this.all = this.all.filter(e => e.owner !== owner); },
-  init(scene, touch) { this.near = touch ? 9 : 26; this.sets = cast.map((_, i) => [troupe(i, 0, 26), troupe(i, 1, 90)]); for (const s of this.sets) { s[1].castShadow = !touch; scene.add(...s); this.ghost.add(s[0].twin, s[1].twin); } },
-  tick(dt, cam, tag, far = 170) {
+  init(scene, touch) { this.near = touch ? 7 : 18; this.sets = cast.map((_, i) => [troupe(i, 0, 26), troupe(i, 1, 90)]); for (const s of this.sets) { s[1].castShadow = !touch; scene.add(...s); this.ghost.add(s[0].twin, s[1].twin); } },
+  /** blinking, speaking, smiling, and turning the head to whoever comes near. watch: a point to look at, say: seconds left to speak */
+  watch: null, now: 0,
+  mood(e, dt, C) {
+    const f = e.face ||= [0, 0, 0, 0], T0 = this.now + e.seed * 1.7, per = 2.6 + e.seed * .37 % 2.2, b = T0 % per, talk = e.say > 0 || e.kind === 'talk' || e.kind === 'chat'; f[0] = e.doll ? 0 : Math.max(0, 1 - Math.abs(b - .09) / .09);
+    if (e.say > 0) e.say -= dt; const open = talk && (e.say > 0 || Math.sin(T0 * .6) > -.1) ? Math.abs(Math.sin(T0 * 7.1) * Math.sin(T0 * 3.3 + 1)) : 0; f[1] += (open * .5 - f[1]) * Math.min(1, dt * 16); const m = e.m.elements, w = e.look || this.watch || C, dx = w.x - m[12], dz = w.z - m[14], d = Math.hypot(dx, dz); let a = 0;
+    if (!e.doll && !e.star && d < (e.look ? 30 : 4.2)) { a = Math.atan2(dx, dz) - Math.atan2(m[8], m[10]); a = Math.atan2(Math.sin(a), Math.cos(a)); a = Math.abs(a) > 1.9 ? 0 : Math.max(-1.05, Math.min(1.05, a)); } f[3] += (a - f[3]) * Math.min(1, dt * 5); const g = e.glad ?? (a && e.seed % 3 ? .75 : e.seed % 5 * .12); f[2] += (g - f[2]) * Math.min(1, dt * 4);
+  },
+  tick(dt, cam, tag, far = 170) { this.now += dt;
     for (const k in this.held) this.held[k].n = 0; const X = new T.Matrix4(), Hp = V(), Hc = new T.Color();
     const hold = e => { const h = this.held[e.holds || (e.kind === 'phone' || e.kind === 'snap' ? 'phone' : '')]; if (!h || h.n >= h.max || e.mix > .1) return; e.hand(h.hand, Hp); const q = e.m.elements, ry = Math.atan2(q[8], q[10]); X.makeRotationFromEuler(new T.Euler(e.kind === 'snap' ? 0 : h.tilt, ry, 0, 'YXZ')).setPosition(Hp.x, Hp.y - h.drop, Hp.z); h.m.setMatrixAt(h.n, X); if (e.tone) h.m.setColorAt(h.n, Hc.set(e.tone)); else if (h.m.instanceColor) h.m.setColorAt(h.n, Hc.set('#fff')); h.n++; };
     const C = cam.position, look = cam.getWorldDirection(V()), close = [], rest = [], n = this.sets.map(() => [0, 0]);
     for (const e of this.all) { if (e.tag !== tag || e.hide) continue; const c = clips[e.c]; if (!e.led) e.t = (e.t + dt * e.rate / c.sec) % 1; if (e.mix > 0) e.mix -= dt; const a = e.m.elements, x = a[12] - C.x, y = a[13] + 1 - C.y, z = a[14] - C.z, d = e.d = Math.hypot(x, y, z); if (d > far || d > 12 && x * look.x + y * look.y + z * look.z < d * .2) continue; (d < 24 || e.star ? close : rest).push(e); }
-    close.sort((a, b) => a.d - b.d); const put = (e, l) => { const k = n[e.i][l]; if (k >= (l ? 90 : 26)) return; n[e.i][l]++; const c = clips[e.c], f = e.t * c.n, lo = Math.floor(f) % c.n; e.mix > 0 ? this.sets[e.i][l].put(k, e.m, e.from, c.at + lo, 1 - (x => x * x * (3 - 2 * x))(e.mix / FADE), e.dye) : this.sets[e.i][l].put(k, e.m, c.at + lo, c.at + (lo + 1) % c.n, l && e.d > 40 ? 0 : f - Math.floor(f), e.dye); };
+    for (const e of close) this.mood(e, dt, C); close.sort((a, b) => a.d - b.d); const put = (e, l) => { const k = n[e.i][l]; if (k >= (l ? 90 : 26)) return; n[e.i][l]++; const c = clips[e.c], f = e.t * c.n, lo = Math.floor(f) % c.n; e.mix > 0 ? this.sets[e.i][l].put(k, e.m, e.from, c.at + lo, 1 - (x => x * x * (3 - 2 * x))(e.mix / FADE), e.dye, e.face) : this.sets[e.i][l].put(k, e.m, c.at + lo, c.at + (lo + 1) % c.n, l && e.d > 40 ? 0 : f - Math.floor(f), e.dye, e.face); };
     close.forEach((e, k) => { put(e, k < this.near ? 0 : 1); hold(e); }); for (const k in this.held) { const h = this.held[k]; h.m.count = h.n; h.m.visible = h.n > 0; h.m.instanceMatrix.needsUpdate = true; if (h.m.instanceColor) h.m.instanceColor.needsUpdate = true; } for (const e of rest) put(e, 1); this.sets.forEach((s, i) => { s[0].done(n[i][0]); s[1].done(n[i][1]); });
   }
 };
