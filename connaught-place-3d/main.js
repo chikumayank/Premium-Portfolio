@@ -10,6 +10,8 @@ import { GTAOPass } from './vendor/post/GTAOPass.js';
 import { UnrealBloomPass } from './vendor/post/UnrealBloomPass.js';
 import { OutputPass } from './vendor/post/OutputPass.js';
 import { shots } from './tour.js';
+import { loadPeople, folk } from './people.js';
+import { loadProps, photo } from './props.js';
 
 const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const step = t => new Promise(r => { $('load').textContent = t; setTimeout(r, 30); });
@@ -24,18 +26,20 @@ async function boot() {
   let fx = null; if (!touch) { fx = new EffectComposer(gl, new T.WebGLRenderTarget(innerWidth, innerHeight, { type: T.HalfFloatType, samples: 4 })); fx.addPass(new RenderPass(scene, cam)); const ao = new GTAOPass(scene, cam, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12 }); ao.updatePdMaterial({ radius: 6, samples: 12 }); const bl = new UnrealBloomPass(new T.Vector2(innerWidth / 2, innerHeight / 2), .16, .5, .95); fx.addPass(ao); fx.addPass(bl); fx.addPass(new OutputPass()); fx.ao = ao; fx.bloom = bl; }
   const size = () => { gl.setSize(innerWidth, innerHeight, false); if (fx) { fx.setPixelRatio(pr); fx.setSize(innerWidth, innerHeight); } cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 78 : 68; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
+  await step('लोग, पेड़ और सामान आ रहे हैं'); await Promise.all([loadPeople(), loadProps()]); folk.init(scene, touch);
   await step('Colonnade खड़ा हो रहा है'); const city = buildCity(scene);
   await step('सड़क पर लोग और autos आ रहे हैं'); const cars = traffic(city.city), people = crowd(city.city, city.vendors), birds = pigeons(city.city), fl = flag(city.pole); city.city.add(fl.mesh);
   for (const p of cars.parked) solids.push([p.x, p.z, 1.15]);
   const levels = { palika: palika(), metro: metro() }; for (const k in levels) scene.add(levels[k].g);
 
   // sky, sun, time of day
-  const skyU = { top: { value: new T.Color() }, hor: { value: new T.Color() }, sun: { value: V(0, 1, 0) }, sc: { value: new T.Color() }, night: { value: 0 }, t: { value: 0 } };
+  const skyU = { top: { value: new T.Color() }, hor: { value: new T.Color() }, sun: { value: V(0, 1, 0) }, sc: { value: new T.Color() }, night: { value: 0 }, t: { value: 0 }, day: { value: photo.day }, dusk: { value: photo.dusk }, low: { value: 0 }, az: { value: 0 } };
   const sky = new T.Mesh(new T.SphereGeometry(1200, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU, vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 d; uniform vec3 top,hor,sun,sc; uniform float night,t;
+    fragmentShader: `varying vec3 d; uniform vec3 top,hor,sun,sc; uniform float night,t,low,az; uniform sampler2D day,dusk;
+    vec3 shot(sampler2D m, vec3 v, float su){ float u = atan(v.x, -v.z) / 6.28318 - az + su, w = acos(clamp(v.y, 0., 1.)) / 3.14159 * 1024. / 540.; return textureLod(m, vec2(u, 1. - w), 0.).rgb; }
     float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-    void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(hor,top,pow(y,.55)); float s=max(dot(v,normalize(sun)),0.); c+=sc*(pow(s,900.)*4.+pow(s,24.)*.28+pow(s,5.)*.1);
-    if(v.y>.02){ vec2 p=v.xz/(v.y+.12)*1.6+t*.004; float k=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.14+n(p*9.)*.08; c=mix(c,mix(hor*1.12,vec3(1.),.35)*(1.-night*.8),smoothstep(.52,.85,k)*.6*smoothstep(.02,.25,v.y)); vec2 q=floor(v.xz/(v.y+.3)*210.); c+=night*step(.9972,h(q))*h(q+3.)*.8; }
+    void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(hor,top,pow(y,.55)); float s=max(dot(v,normalize(sun)),0.); vec3 pic = mix(mix(shot(day, v, .6), vec3(dot(shot(day, v, .6), vec3(.3,.5,.2))), .32) * vec3(1.95,1.8,1.6), shot(dusk, v, .605) * 1.5, low); c = mix(mix(pic, hor, smoothstep(.34, 0., v.y) * .8), c, night); c+=sc*(pow(s,900.)*4.+pow(s,24.)*.2+pow(s,5.)*.05);
+    if(v.y>.02 && night>.02){ vec2 p=v.xz/(v.y+.12)*1.6+t*.004; float k=n(p)*.5+n(p*2.1)*.28+n(p*4.3)*.14+n(p*9.)*.08; c=mix(c,mix(hor*1.12,vec3(1.),.35)*(1.-night*.8),smoothstep(.52,.85,k)*.6*night*smoothstep(.02,.25,v.y)); vec2 q=floor(v.xz/(v.y+.3)*210.); c+=night*step(.9972,h(q))*h(q+3.)*.8; }
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -43,12 +47,12 @@ async function boot() {
   const sun = new T.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -70; sc.right = sc.top = 70; sc.near = 1; sc.far = 400; sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; scene.add(sun, sun.target);
   const hemi = new T.HemisphereLight('#dfeaf2', '#b3a58c', 1); scene.add(hemi); const pool = [...Array(touch ? 4 : 7)].map(() => { const l = new T.PointLight('#ffd79a', 0, 30, 1.5); scene.add(l); return l; }), roomLight = new T.PointLight('#ffe7c2', 0, 18, 1.3); scene.add(roomLight);
   const pm = new T.PMREMGenerator(gl), envScene = new T.Scene(), envSky = sky.clone(); envScene.add(envSky); let envT;
-  const K = [[0, '#070d1f', '#1c2238', 0, '#9db4e0', 1.15, 1], [5, '#121a38', '#4a3d55', 0, '#9db4e0', 1.15, 1], [6.5, '#4d77ab', '#f0b98c', 1.5, '#ffb27a', .9, .35], [9, '#3f7fc4', '#dcdcd2', 3, '#ffeacb', 1.25, 0], [13, '#3478c4', '#d6dcda', 3.5, '#fff5e4', 1.35, 0], [16.5, '#3f79b8', '#ecd2a8', 3.1, '#ffd9a0', 1.15, 0], [18.2, '#3a4f8c', '#f29a5c', 1.6, '#ff9a55', .8, .45], [19.3, '#141d44', '#6d4560', .12, '#d98a8a', 1.05, .95], [20.5, '#080e22', '#232743', 0, '#9db4e0', 1.15, 1], [24, '#070d1f', '#1c2238', 0, '#9db4e0', 1.15, 1]];
-  let night = 0, sunDir = V(0, 1, 0);
+  const K = [[0, '#070d1f', '#1c2238', 0, '#9db4e0', 1.15, 1], [5, '#121a38', '#4a3d55', 0, '#9db4e0', 1.15, 1], [6.5, '#4d77ab', '#f0b98c', 1.5, '#ffb27a', .9, .35], [9, '#3f7fc4', '#dcdcd2', 3, '#ffeacb', 1.25, 0], [13, '#3478c4', '#d6dcda', 3.5, '#fff5e4', 1.35, 0], [16.5, '#3f79b8', '#ecd2a8', 3.1, '#ffd9a0', 1.15, 0], [18.2, '#3a4f8c', '#f29a5c', 1.6, '#ff9a55', .8, .45], [19.3, '#121a3c', '#443a50', .12, '#d98a8a', 1.05, .95], [20.5, '#080e22', '#232743', 0, '#9db4e0', 1.15, 1], [24, '#070d1f', '#1c2238', 0, '#9db4e0', 1.15, 1]];
+  let hemiAt = 1, night = 0, sunDir = V(0, 1, 0);
   function setTime(h) {
     let i = 0; while (K[i + 1][0] < h) i++; const a = K[i], b = K[i + 1], k = (h - a[0]) / (b[0] - a[0]), mix = (x, y) => x + (y - x) * k, col = j => new T.Color(a[j]).lerp(new T.Color(b[j]), k);
-    skyU.top.value.copy(col(1)); skyU.hor.value.copy(col(2)); night = skyU.night.value = mix(a[6], b[6]); const dayA = (h - 6) / 12.6 * Math.PI; sunDir = V(Math.cos(dayA) * .9, Math.max(.06, Math.sin(dayA)), .42).normalize(); skyU.sun.value.copy(sunDir); skyU.sc.value.copy(col(4)).multiplyScalar(h > 5.7 && h < 19 ? 1 : 0);
-    const mo = night > .9; sun.intensity = mo ? .35 : mix(a[3], b[3]); sun.color.copy(mo ? new T.Color('#8fa6dc') : col(4)); if (mo) sunDir = V(-.4, .8, .45).normalize(); hemi.intensity = mix(a[5], b[5]); hemi.color.copy(col(1)).lerp(new T.Color('#ffffff'), .62); scene.fog.color.copy(col(2));
+    skyU.top.value.copy(col(1)); skyU.hor.value.copy(col(2)); night = skyU.night.value = mix(a[6], b[6]); const dayA = (h - 6) / 12.6 * Math.PI; sunDir = V(Math.cos(dayA) * .9, Math.max(.06, Math.sin(dayA)), .42).normalize(); skyU.sun.value.copy(sunDir); skyU.az.value = Math.atan2(sunDir.x, -sunDir.z) / 6.28318; { const e = Math.abs(h - 12.3) - 4.3; skyU.low.value = Math.max(0, Math.min(1, e / 1.5)); } skyU.sc.value.copy(col(4)).multiplyScalar(h > 5.7 && h < 19 ? 1 : 0);
+    const mo = night > .9; sun.intensity = mo ? .35 : mix(a[3], b[3]); sun.color.copy(mo ? new T.Color('#8fa6dc') : col(4)); if (mo) sunDir = V(-.4, .8, .45).normalize(); hemiAt = hemi.intensity = mix(a[5], b[5]); hemi.color.copy(col(1)).lerp(new T.Color('#ffffff'), .62); scene.fog.color.copy(col(2));
     gl.toneMappingExposure = .95 + night * .3; if (fx) fx.bloom.strength = .12 + night * .16; mats.lamp.emissiveIntensity = .1 + night * 5; mats.window.emissiveIntensity = night * .55; city.signs.material.emissiveIntensity = .12 + night * .3; $('clock').textContent = `${((Math.floor(h) + 11) % 12) + 1}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')} ${h < 12 || h >= 24 ? 'AM' : 'PM'}`;
     envSky.material = sky.material; const old = envT; envT = pm.fromScene(envScene, 0, .1, 1300); scene.environment = envT.texture; scene.environmentIntensity = .55; old?.dispose();
   }
@@ -165,19 +169,22 @@ async function boot() {
     const far = mode === 'title' || drone || mode === 'tour' && shots[shot]?.high; if (sc.right !== (far ? 370 : 70)) { sc.right = sc.top = far ? 370 : 70; sc.left = sc.bottom = -sc.right; sc.updateProjectionMatrix(); sun.shadow.normalBias = far ? .25 : .06; } sc.far = far ? 800 : 400; scene.fog.near = far ? 380 : 160; scene.fog.far = far ? 1150 : 760;
     { const g = far ? 2 : 1, x = far && mode === 'title' ? 0 : Math.round(P.x / g) * g, z = far && mode === 'title' ? 0 : Math.round(P.z / g) * g; sun.target.position.set(x, 0, z); sun.position.set(x + sunDir.x * (far ? 420 : 200), sunDir.y * (far ? 420 : 200), z + sunDir.z * (far ? 420 : 200)); }
     if (!level) { cars.tick(dt, P.x, P.z); people.tick(dt, t, P.x, P.z); birds.tick(dt, t, P.x, P.z); if (tick % 5 === 0) rooms(); } else level.tick?.(t);
+    folk.tick(t, cam, level ? Object.keys(levels).find(k => levels[k] === level) : 'city', far ? 420 : 170);
     if (tick % 6 === 0) {
       const u = level ? null : unitAt(P.x, P.z); let inn = null; if (u?.shop && !drone) { const [, lz] = toLocal(u, P.x, P.z); if (lz < -.8) inn = u; } if (inn !== room) { room = inn; if (room && mode === 'walk') { visit(room.key); toast(room.shop.name, [room.shop.addr, room.shop.note || kinds[room.shop.kind].hi].join(' · ')); } }
       focus = null; if (mode === 'walk' && !drone) { if (room?.room) { const [lx, lz] = toLocal(room, P.x, P.z); if (Math.hypot(lx - room.serveX, lz - room.serve) < 3.4) focus = { type: 'shop', u: room, label: food.includes(room.shop.kind) ? 'Counter पर order करें' : 'सामान देखें' }; } else { let best = 9; for (const q of level ? level.spots : spots) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < q.r && d < best) { best = d; focus = q; } } } }
       $('use').hidden = !focus || !$('menu').hidden; if (focus) $('useT').textContent = focus.label; $('where').textContent = whereAmI(); drawMap();
-      const L = night > .2 && !level ? city.lamps.map(p => [p, p.distanceToSquared(C)]).sort((a, b) => a[1] - b[1]) : []; pool.forEach((l, i) => { l.intensity = L[i] ? night * 17 : 0; if (L[i]) l.position.copy(L[i][0]); }); const lr = (mode === 'tour' ? shots[shot]?.inside : room) || level; roomLight.intensity = lr ? 15 : 0; if (lr) roomLight.position.set(P.x, Y + 3.2, P.z);
+      const L = night > .2 && !level ? city.lamps.map(p => [p, p.distanceToSquared(C)]).sort((a, b) => a[1] - b[1]) : []; pool.forEach((l, i) => { l.intensity = L[i] ? night * 17 : 0; if (L[i]) l.position.copy(L[i][0]); }); const lr = (mode === 'tour' ? shots[shot]?.inside : room) || level; roomLight.intensity = level ? 22 : lr ? 11 : 0; hemi.intensity = level ? .75 : hemiAt; scene.environmentIntensity = level ? .3 : .55; if (lr) roomLight.position.set(P.x, Y + 3.2, P.z);
       sun.visible = !level;
     }
     const scr = shopUnits.find(u => u.room?.userData.screen); if (scr && tick % 3 === 0) film(scr.room.userData.screen, t);
-    if (tick > 60) { slow = slow * .97 + real * .03; if (slow > .04 && tick % 90 === 0 && fx) { fx.dispose(); fx = null; slow = 0; } else if (slow > .034 && tick % 90 === 0 && pr > .75) { pr = Math.max(.75, pr * .82); gl.setPixelRatio(pr); size(); } }
+    if (tick > 60) { slow = slow * .97 + real * .03; if (slow > .04 && tick % 90 === 0 && fx) { fx.dispose(); fx = null; slow = 0; } else if (slow > .034 && tick % 90 === 0 && pr > .75) { folk.near = Math.min(folk.near, 10); pr = Math.max(.75, pr * .82); gl.setPixelRatio(pr); size(); } }
+    // shadows of a still city do not need redrawing every frame
+    const every = far ? 24 : touch ? 3 : 1; gl.shadowMap.autoUpdate = false; if (tick % every === 0 || tick < 4 || far !== wasFar || shot !== wasShot) gl.shadowMap.needsUpdate = true; wasFar = far; wasShot = shot;
     if (fx) fx.render(dt); else gl.render(scene, cam); requestAnimationFrame(frame);
   }
-  let wasUp = 1;
+  let wasUp = 1, wasFar, wasShot;
   requestAnimationFrame(frame);
-  window.cp = { P, tour, cue, slowT: (v = -1e6) => shotT = v, sheet, noFx: () => { fx = null; }, units: shopUnits, front, start, hits, spots, enter, leave, setTime, move, gl, setYaw: (y, p = 0) => { P.yaw = y; P.pitch = p; }, go, toWorld, state: () => ({ mode, room: room?.shop.name, focus: focus?.label, where: whereAmI(), pr, slow }) };
+  window.cp = { P, scene, folk, tour, cue, slowT: (v = -1e6) => shotT = v, sheet, noFx: () => { fx = null; }, units: shopUnits, front, start, hits, spots, enter, leave, setTime, move, gl, setYaw: (y, p = 0) => { P.yaw = y; P.pitch = p; }, go, toWorld, state: () => ({ mode, tick, tris: gl.info.render.triangles, calls: gl.info.render.calls, room: room?.shop.name, focus: focus?.label, where: whereAmI(), pr, slow }) };
 }
 boot().catch(e => { console.error(e); document.getElementById('load').textContent = 'कुछ गड़बड़ हुई: ' + e.message; });

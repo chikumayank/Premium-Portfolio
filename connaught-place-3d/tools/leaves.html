@@ -1,0 +1,14 @@
+<body style="margin:0"><script type=module>
+// photographs each twig cluster on a transparent ground; four to a sheet
+import { T, V } from '../kit.js';
+const W = new URLSearchParams(location.search).get('w'), gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); gl.setSize(1024, 1024); gl.setClearColor(0, 0); gl.autoClear = false; window.sheets = [];
+for (let n = 0; n < 3; n++) {
+  const map = await new T.TextureLoader().loadAsync(`${W}/leaf${n}.png`); map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.anisotropy = 8; map.wrapS = map.wrapT = T.RepeatWrapping; gl.clear();
+  for (let t = 0; t < 4; t++) {
+    const a = new T.InterleavedBuffer(new Float32Array(await (await fetch(`${W}/leaf${n}_${t}.bin`)).arrayBuffer()), 5), g = new T.BufferGeometry(); g.setAttribute('position', new T.InterleavedBufferAttribute(a, 3, 0)); g.setAttribute('uv', new T.InterleavedBufferAttribute(a, 2, 3));
+    const m = new T.MeshBasicMaterial({ map, alphaTest: .5, side: T.DoubleSide }); m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vq;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvq = position;'); s.fragmentShader = 'varying vec3 vq;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(.28, 1.15, smoothstep(-.75, .8, vq.z * .75 + vq.y * .45));'); };
+    const s = new T.Scene(); s.add(new T.Mesh(g, m)); const c = new T.OrthographicCamera(-1.02, 1.02, 1.02, -1.02, .1, 6); c.position.z = 3; gl.setViewport(t % 2 * 512, (t >> 1) * 512, 512, 512); gl.render(s, c);
+  }
+  sheets.push(gl.domElement.toDataURL('image/png'));
+}
+document.title = 'ok'; </script>

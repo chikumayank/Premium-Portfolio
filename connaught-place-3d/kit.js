@@ -12,7 +12,9 @@ const cache = {};
 const cyl = (rt, rb, s) => cache[[rt, rb, s]] ||= new T.CylinderGeometry(rt, rb, 1, s);
 const cube = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 10, 7), blob = new T.IcosahedronGeometry(1, 1);
 export class Batch {
-  constructor(uv = .25) { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.k = uv; this.m = new T.Matrix4(); }
+  constructor(uv = .25) { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.k = uv; this.m = new T.Matrix4(); this.props = {}; this.people = []; }
+  // a scanned object or a person at this spot; placed later as instances
+  prop(name, x, y, z, ry = 0, s = 1) { (this.props[name] ||= []).push(this.m.clone().multiply(new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), typeof s === 'number' ? V(s, s, s) : s))); return this; }
   at(x, y, z, ry = 0) { this.m = new T.Matrix4().makeRotationY(ry).setPosition(x, y, z); return this; }
   add(g, m, col, warp) {
     const M = this.m.clone().multiply(m), N = new T.Matrix3().getNormalMatrix(M), c = new T.Color(col), base = this.p.length / 3;
@@ -56,9 +58,9 @@ export class Batch {
     return this.add(g, new T.Matrix4().makeTranslation(x, 0, 0).multiply(new T.Matrix4().makeRotationY(-Math.PI / 2)), col);
   }
   // textured card whose shading normal points away from the tree centre
-  card(c, size, rot, col, from, h = size) {
+  card(c, size, rot, col, from, h = size, tile = -1) {
     const q = new T.Quaternion().setFromEuler(rot), k = new T.Color(col), b = this.p.length / 3;
-    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const v = V(x * size / 2, y * h / 2, 0).applyQuaternion(q).add(c).applyMatrix4(this.m), n = v.clone().sub(from).normalize(); this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z); this.c.push(k.r, k.g, k.b); this.u.push((x + 1) / 2, (y + 1) / 2); }
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const v = V(x * size / 2, y * h / 2, 0).applyQuaternion(q).add(c).applyMatrix4(this.m), n = v.clone().sub(from).normalize(); this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z); this.c.push(k.r, k.g, k.b); tile < 0 ? this.u.push((x + 1) / 2, (y + 1) / 2) : this.u.push((x + 1) / 4 + (tile % 2) / 2, (y + 1) / 4 + (tile >> 1) / 2); }
     this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); return this;
   }
   geo(warp) {
@@ -72,16 +74,8 @@ export class Batch {
 }
 export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
 export function tex(c, rep = true) { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
-const speck = (base, amp, n = 9000, big = 0) => tex(canvas(512, 512, (g, w) => {
-  g.fillStyle = base; g.fillRect(0, 0, w, w);
-  for (let i = 0; i < big; i++) { const x = rnd(w), y = rnd(w), r = rnd(15, 50), d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(70,55,40,${rnd(.09)})`); d.addColorStop(1, 'rgba(70,55,40,0)'); g.fillStyle = d; g.fillRect(0, 0, w, w); }
-  for (let i = 0; i < n; i++) { g.fillStyle = rnd() < .5 ? `rgba(0,0,0,${rnd(amp)})` : `rgba(255,255,255,${rnd(amp)})`; g.fillRect(rnd(w), rnd(w), 1.6, 1.6); }
-}));
-const tiles = (base, line, n, amp = 9) => tex(canvas(256, 256, (g, w) => {
-  const s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = rnd(-amp, amp); g.fillStyle = base; g.fillRect(i * s, j * s, s, s); g.fillStyle = v > 0 ? `rgba(255,255,255,${v / 90})` : `rgba(0,0,0,${-v / 90})`; g.fillRect(i * s, j * s, s, s); g.strokeStyle = line; g.lineWidth = 1.5; g.strokeRect(i * s, j * s, s, s); }
-}));
 // Interiors glow a little with their own colour so rooms read as lit even at night.
-const lit = (m, k) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'lit' + k; return m; };
+export const lit = (m, k) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => 'lit' + k; return m; };
 // World-space dirt: broad patches everywhere, rain streaks and splash marks on walls. Breaks up repeats.
 const worn = (m, wall, amt, bump = 0) => { m.onBeforeCompile = s => {
   s.vertexShader = 'varying vec3 vW; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -103,12 +97,13 @@ const leafTex = draw => { const t = tex(canvas(256, 256, draw), false); return t
 const leaf1 = (g, x, y, l, w, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, l * .45, 0, l); g.quadraticCurveTo(-w, l * .45, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,220,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, l - 3); g.stroke(); g.restore(); };
 const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o });
 export const mats = {
-  plaster: worn(std({ map: speck('#fffdf8', .05, 22000, 14) }), 1, .8), asphalt: worn(std({ map: speck('#9a9896', .3, 60000, 8), roughness: .93 }), 0, .7),
-  paving: worn(std({ map: tiles('#e8e2d6', 'rgba(90,75,60,.45)', 4), roughness: .8 }), 0, .75), grass: worn(std({ map: speck('#dfe6d2', .36, 70000, 10), roughness: 1 }), 0, .8),
-  plain: std({}), shell: lit(std({ map: tiles('#ffffff', 'rgba(90,75,60,.10)', 4, 2) }), .3), room: lit(std({ roughness: .6 }), .2),
+  plaster: worn(std({}), 1, .5), asphalt: worn(std({ roughness: .93 }), 0, .7),
+  paving: worn(std({ roughness: .8 }), 0, .75), grass: worn(std({ roughness: 1 }), 0, .8),
+  plain: std({}), shell: lit(std({ roughness: .35 }), .14), room: lit(std({ roughness: .6 }), .12),
   front: lit(std({ roughness: .5 }), .06), leaf: std({ roughness: 1 }),
-  foliage: lit(std({ roughness: .9, side: T.DoubleSide, alphaTest: .45, map: leafTex((g, w) => { for (let i = 0; i < 95; i++) { const a = rnd(6.28), r = Math.sqrt(rnd()) * w * .4, l = rnd(26, 44); leaf1(g, w / 2 + r * Math.cos(a), w / 2 + r * Math.sin(a), l, l * .42, rnd(6.28), `hsl(0,0%,${62 + rnd(38)}%)`); } }) }), .16),
   frond: lit(std({ roughness: .8, side: T.DoubleSide, alphaTest: .4, map: leafTex((g, w) => { g.strokeStyle = '#ddd'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, w / 2); g.lineTo(w, w / 2); g.stroke(); for (let x = 6; x < w - 8; x += 7) { const l = Math.sin(Math.min(1, x / w * 1.1 + .12) * 3.0) * w * .46 + 12; for (const s of [-1, 1]) leaf1(g, x, w / 2, l, 5, s > 0 ? -.45 : Math.PI + .45, `hsl(0,0%,${70 + rnd(30)}%)`); } }) }), .14),
+  leaves0: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(1.55, 1.6, 1.4) }), .16), leaves1: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(1.0, 1.5, 1.5) }), .16), leaves2: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(.82, 1.3, 1.45) }), .16),
+  marble: lit(std({ roughness: .24, color: '#cfcac2' }), .04), terrazzo: lit(std({ roughness: .3, color: '#c9c4bc' }), .04), wood: lit(std({ roughness: .42, color: '#c9b49c' }), .05), wall: lit(std({ roughness: .8 }), .16), shutter: std({ roughness: .5, metalness: .35 }), stone: worn(std({ roughness: .95 }), 1, .5),
   metal: std({ roughness: .3, metalness: .75 }), gold: std({ roughness: .25, metalness: .9 }),
   paint: std({ roughness: .3, metalness: .15 }),
   glass: new T.MeshStandardMaterial({ color: '#cfe3e6', roughness: .05, metalness: .3, transparent: true, opacity: .2, depthWrite: false }),
@@ -119,6 +114,11 @@ export const mats = {
 export function instanced(geo, mat, list, shadow = true) {
   const m = new T.InstancedMesh(geo, mat, list.length); list.forEach((x, i) => { m.setMatrixAt(i, x.m || x); if (x.c) m.setColorAt(i, new T.Color(x.c)); });
   m.castShadow = m.receiveShadow = shadow; m.computeBoundingSphere(); return m;
+}
+// The same, cut into slices of the circle, so whatever is behind the camera or outside the shadow is skipped.
+export function sliced(geo, mat, list, shadow = true) {
+  const by = {}, g = new T.Group(); for (const x of list) { const e = (x.m || x).elements, r = Math.hypot(e[12], e[14]); (by[Math.floor((Math.atan2(e[12], e[14]) / Math.PI + 1) * (r < 240 ? 4 : 7.999)) + (r < 120 ? 'a' : r < 240 ? 'b' : r < 420 ? 'c' : 'd')] ||= []).push(x); }
+  for (const q of Object.values(by)) g.add(instanced(geo, mat, q, shadow)); return g;
 }
 export const place = (p, ry = 0, s = 1) => new T.Matrix4().compose(p, new T.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), typeof s === 'number' ? V(s, s, s) : s);
 // Lettered board as a texture. Names are set in ordinary typefaces, not brand artwork.
