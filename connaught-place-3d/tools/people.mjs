@@ -3,8 +3,7 @@ import fs from 'fs'; import { pathToFileURL } from 'url';
 const [W, O, MO] = process.argv.slice(2), { MeshoptSimplifier: S } = await import(pathToFileURL(MO)); await S.ready;
 const meta = JSON.parse(fs.readFileSync(`${W}/meta.json`)), chunks = [], out = []; let off = 0;
 const push = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - b.length % 4) % 4, at = off; chunks.push(b, Buffer.alloc(pad)); off += b.length + pad; return at; };
-const half = v => { const f = new Float32Array([v]), x = new Uint32Array(f.buffer)[0], s = x >> 16 & 0x8000, e = (x >> 23 & 255) - 112, m = x & 0x7fffff; return e <= 0 ? s : s | e << 10 | m >> 13; };
-const BUDGET = [[3000, 2700, 2600, 340, 172, 400, 900], [300, 420, 330, 60, 0, 0, 130]];
+const BUDGET = [[8200, 4200, 3000, 400, 400, 400, 400, 1000], [330, 420, 330, 60, 0, 0, 0, 130]];
 meta.forEach((m, n) => {
   const f = fs.readFileSync(`${W}/${n}.raw`), ab = f.buffer.slice(f.byteOffset, f.byteOffset + f.length), v = m.verts; let o = 0; const F = (T, l) => { const a = new T(ab, o, l); o += l * 4; return a; };
   const pos = F(Float32Array, v * 3), nor = F(Float32Array, v * 3), uv = F(Float32Array, v * 2), ji = F(Uint32Array, v * 4), jw = F(Float32Array, v * 4), idx = F(Uint32Array, m.index);
@@ -18,7 +17,6 @@ meta.forEach((m, n) => {
     for (const [q, i] of map) { for (let k = 0; k < 3; k++) { p[i * 4 + k] = Math.round(pos[q * 3 + k] / 2.5 * 32767); nn[i * 4 + k] = Math.round(nor[q * 3 + k] * 127); } for (let k = 0; k < 2; k++) u[i * 2 + k] = Math.round(Math.min(1, Math.max(0, uv[q * 2 + k])) * 65535); let s = 0; for (let k = 0; k < 4; k++) { b[i * 4 + k] = ji[q * 4 + k]; w[i * 4 + k] = Math.round(jw[q * 4 + k] * 255); s += w[i * 4 + k]; } w[i * 4] += 255 - s; }
     return { v: N, i: ix.length, pos: push(p), nor: push(nn), uv: push(u), bone: push(b), wt: push(w), idx: push(ix) };
   });
-  const pf = fs.readFileSync(`${W}/${n}.pose`), pa = new Float32Array(pf.buffer.slice(pf.byteOffset, pf.byteOffset + pf.length)), h = new Uint16Array(pa.length); pa.forEach((x, i) => h[i] = half(x));
-  out.push({ sex: m.sex, height: m.height, pose: push(h), lods }); fs.copyFileSync(`${W}/${n}.webp`, `${O}/${n}.webp`); console.log(n, lods.map(l => l.v + 'v ' + l.i / 3 + 't').join(' | '), (fs.statSync(`${O}/${n}.webp`).size / 1024 | 0) + 'KB');
+  out.push({ sex: m.sex, height: m.height, joints: m.joints, feet: m.feet, lods }); fs.copyFileSync(`${W}/${n}.webp`, `${O}/${n}.webp`); console.log(n, lods.map(l => l.v + 'v ' + l.i / 3 + 't').join(' | '), (fs.statSync(`${O}/${n}.webp`).size / 1024 | 0) + 'KB');
 });
-fs.writeFileSync(`${O}/people.bin.json`, JSON.stringify(Buffer.concat(chunks).toString('base64'))); fs.writeFileSync(`${O}/people.json`, JSON.stringify({ bones: meta[0].bones, frames: meta[0].frames, people: out })); console.log('bin KB', off / 1024 | 0);
+fs.writeFileSync(`${O}/people.bin.json`, JSON.stringify(Buffer.concat(chunks).toString('base64'))); fs.writeFileSync(`${O}/people.json`, JSON.stringify({ people: out })); console.log('bin KB', off / 1024 | 0);

@@ -1,66 +1,63 @@
-import { T, D, V, pol, diff, rnd, pick, Batch, mats, instanced, sliced } from './kit.js';
+import { T, D, V, pol, diff, rnd, pick, Batch, mats, instanced } from './kit.js';
 import { R, roads } from './data.js';
-import { person, rider } from './interiors.js';
-import { folk, POSE } from './people.js';
-const wheels = (b, xs, zs, r) => { for (const x of xs) for (const z of zs) { b.add(new T.CylinderGeometry(r, r, .2, 14), b.mat(x, r, z, 1, 1, 1, 0, 0, Math.PI / 2), '#17181a'); b.add(new T.CylinderGeometry(r * .5, r * .5, .22, 10), b.mat(x, r, z, 1, 1, 1, 0, 0, Math.PI / 2), '#a9afb3'); } };
-const lights = (b, w, y, z0, z1) => { for (const s of [-1, 1]) { b.box(s * w, y, z1, .26, .16, .06, '#fff7d8'); b.box(s * w, y, z0, .22, .16, .06, '#d3202c'); } };
-const mir = f => { f(-1); f(1); };
-function auto() {
-  const b = new Batch(), G = '#1f7a35', Y = '#eebf12', K = '#1b1c1d';
-  b.side([[-1.22, .42], [-1.2, 1], [-.4, 1], [-.38, .5], [.3, .46], [.42, .95], [1, 1.02], [1.22, .72], [1.2, .44], [.9, .34], [-.9, .34]], 1.24, G, .1);
-  b.side([[-1.26, 1.5], [-1.1, 1.78], [-.2, 1.86], [.62, 1.76], [.8, 1.62], [.6, 1.62], [-.2, 1.7], [-1.05, 1.62]], 1.34, Y, .08); b.side([[-1.26, .96], [-1.24, 1.6], [-1.12, 1.6], [-1.14, .96]], 1.26, Y, .05); b.box(0, 1.16, -1.265, .6, .28, .02, K);
-  b.box(0, 1.06, .93, 1.02, .66, .03, '#9fb9bf', 0, -.3); mir(s => { b.box(s * .56, 1, .9, .05, .76, .05, K, 0, -.3); b.box(s * .6, .98, -.42, .045, .75, .045, K); b.box(s * .7, 1.12, .92, .12, .16, .04, K); });
-  b.side([[-1.05, .78], [-1.08, 1.3], [-.94, 1.3], [-.88, .92], [-.45, .9], [-.45, .76]], 1.1, '#3a2c26', .05); b.box(0, .66, .12, .5, .12, .36, '#2a2320'); b.box(0, 1.02, .62, .62, .035, .035, K); rider(b, 0, .1, 0, { sit: 1, y: .24, top: '#a39a78', reach: 1, fem: false });
-  wheels(b, [-.55, .55], [-.82], .27); wheels(b, [0], [1.08], .27); b.side([[.78, .5], [.95, .64], [1.2, .62], [1.38, .5], [1.3, .52], [1.08, .57], [.86, .52]], .3, G, .03); b.ball(0, .82, 1.2, .1, '#fff7d8'); lights(b, .45, .62, -1.23, 1.16); b.box(0, .5, -1.25, .5, .13, .02, '#f2d23c'); return b.geo();
+import { person } from './interiors.js';
+import { folk, clips } from './people.js';
+import { Fleet, hull } from './vehicles.js';
+const COLS = { auto: ['#fff'], taxi: ['#f4f4f2'], car: ['#f4f4f2', '#f4f4f2', '#c3c8cc', '#8d949a', '#7b1a22', '#1d2226', '#27476f', '#d9d2c2', '#5c3a25'], bus: ['#2f8a4a', '#2f8a4a', '#b3342a', '#2a6fae'], moto: ['#a81d26', '#1d2226', '#1f4f7a', '#55595c'], scooter: ['#c9ced2', '#f1efe8', '#7a1f2b', '#2d6a78', '#d8a531'] };
+const model = k => k === 'car' ? pick(['sedan', 'hatch', 'hatch', 'suv']) : k === 'moto' ? pick(['moto', 'scooter']) : k, paint = (k, m) => pick(COLS[m] || COLS[k] || COLS.car);
+/** put the people who belong on a vehicle onto it; they follow its matrix */
+export function mount(fleet, e, all) {
+  const def = fleet.G[e.k]; e.on = []; for (const [x, z, kind, sc, y] of def.rider) { const s = sc || 1; e.on.push([folk.add(new T.Matrix4(), kind, pick([0, 1, 3, 5, 6, 8]), 'city', e), new T.Matrix4().makeScale(s, s, s).setPosition(x, y - .62 * s, z)]); }
+  if (all) for (const [x, z] of def.seats || []) if (rnd() < .6) e.on.push([folk.add(new T.Matrix4(), pick(['sit', 'chat']), Math.floor(rnd(15)), 'city', e), new T.Matrix4().makeScale(.92, .92, .92).setPosition(x, .3, z)]);
 }
-function car() {
-  const b = new Batch(), W = '#fff', K = '#10171b', arch = (z, r) => [-1, -.7, -.25, .25, .7, 1].map(a => [z - r * Math.sin(a * 1.45), .27 + r * Math.cos(a * 1.45) * .98]);
-  b.side([[-1.97, .34], [-1.99, .72], [-1.9, .93], [-1.2, .97], [.7, .95], [1.5, .84], [1.88, .7], [1.96, .5], [1.93, .3], ...arch(1.22, .37), [.6, .24], [-.6, .24], ...arch(-1.22, .37)], 1.74, W, .13);
-  b.side([[-1.62, .93], [-1.28, 1.38], [-.4, 1.46], [.35, 1.4], [1.02, .93]], 1.5, K, .12); b.side([[-1.3, 1.385], [-.45, 1.475], [.32, 1.415], [.3, 1.38], [-.45, 1.44], [-1.25, 1.35]], 1.32, W, .05);
-  mir(s => { b.box(s * .735, .93, -.32, .05, .5, .09, W, 0, 0, s * .08); b.box(s * .7, .92, .67, .05, .66, .05, W, 0, -.92, s * .1); b.box(s * .7, .92, -1.45, .05, .55, .07, W, 0, .62, s * .1); b.ball(s * .95, 1, .62, .085, W, .8); b.box(s * .87, .8, -.05, .012, .025, .16, '#333'); b.box(s * .87, .8, -.85, .012, .025, .16, '#333'); b.box(s * .62, .6, 1.86, .36, .13, .1, '#f4f6f2', s * -.25); b.box(s * .68, .7, -1.95, .3, .16, .07, '#b01822', s * .15); b.box(s * .872, .34, -.38, .008, .5, .012, '#777'); });
-  b.box(0, .5, 1.93, .75, .14, .06, '#1a1c1e'); b.box(0, .3, 1.94, 1.3, .1, .05, '#26292b'); b.box(0, .44, 1.98, .46, .1, .02, '#f4f4ee'); b.box(0, .5, -1.99, .46, .1, .02, '#f4f4ee'); wheels(b, [-.78, .78], [-1.22, 1.22], .31); return b.geo();
-}
-function bus() {
-  const b = new Batch(), W = '#fff', K = '#131b20'; b.side([[-5.5, .42], [-5.55, 2.8], [-5.3, 3.05], [5.1, 3.05], [5.42, 2.8], [5.55, 1.3], [5.5, .42], [4, .42], [3.9, .9], [3.4, 1.05], [2.9, .9], [2.8, .42], [-2.8, .42], [-2.9, .9], [-3.4, 1.05], [-3.9, .9], [-4, .42]], 2.5, W, .12);
-  mir(s => { for (let z = -4.9; z < 4.6; z += 1.4) b.box(s * 1.245, 1.45, z, .02, 1.05, 1.28, K); b.box(s * 1.25, 1.05, 0, .012, .1, 10.6, '#f3e6bd'); b.box(s * 1.42, 1.9, 5.5, .2, .4, .08, K); }); b.box(-1.25, .5, 4.75, .02, 2.1, .95, '#26343b'); b.box(0, 1.35, 5.52, 2.2, 1.25, .04, K, 0, -.06); b.box(0, 2.68, 5.43, 1.7, .28, .05, '#ffa51f'); b.box(0, 1.6, -5.56, 1.9, .95, .03, K);
-  wheels(b, [-1.12, 1.12], [-3.4, 3.4], .48); lights(b, .95, .75, -5.57, 5.55); return b.geo();
-}
-function moto() { const b = new Batch(); b.side([[-.2, .62], [.1, .86], [.42, .84], [.5, .7], [.2, .58]], .28, '#fff', .07); b.side([[-.85, .74], [-.8, .84], [-.1, .82], [.05, .72], [-.3, .68]], .25, '#17181a', .05); b.side([[-.9, .72], [-.3, .66], [-.25, .52], [-.6, .56]], .2, '#fff', .04); b.box(0, .3, .05, .26, .3, .4, '#55585b'); b.box(0, 1, .5, .68, .04, .04, '#333'); for (const s of [-1, 1]) b.box(s * .09, .3, .6, .035, .72, .035, '#9aa0a3', 0, -.3); b.ball(0, .9, .62, .09, '#fff7d8'); b.cyl(.16, .32, -.45, .045, .045, .5, '#8b8f92', 8); wheels(b, [0], [-.62, .66], .3); rider(b, 0, -.25, 0, { sit: 1, y: .4 }); b.ball(0, 2.03 - .4, -.25, .17, '#c0392b'); return b.geo(); }
+export const carry = e => { if (e.on) for (const [p, m] of e.on) p.m.multiplyMatrices(e.m, m); };
 
-export function traffic(city) {
-  const list = [], sets = [], kinds = { auto: [auto(), 1.4], car: [car(), 2.2], bus: [bus(), 6], moto: [moto(), 1.1] };
-  const want = [['auto', 'in', 8], ['car', 'in', 12], ['moto', 'in', 5], ['auto', 'out', 20], ['car', 'out', 34], ['bus', 'out', 9], ['moto', 'out', 12]];
-  const cols = { auto: ['#fff'], car: ['#f4f4f2', '#c9ced2', '#7b1f27', '#20262e', '#3a5f8a', '#e8e3d6', '#b08d57'], bus: ['#c0392b', '#2f7d4a', '#2a7ab0'], moto: ['#b5202e', '#20262e', '#2a6f97'] };
+export function traffic(city, touch) {
+  const fleet = new Fleet(city, touch), list = [], half = k => k === 'bus' ? 6.1 : k === 'auto' ? 1.6 : k === 'moto' || k === 'scooter' ? 1.2 : 2.3;
+  const want = [['auto', 'in', 8], ['car', 'in', 9], ['taxi', 'in', 3], ['moto', 'in', 6], ['auto', 'out', 19], ['car', 'out', 28], ['taxi', 'out', 6], ['bus', 'out', 8], ['moto', 'out', 14]];
   const lanes = { in: [115, 120, 130], out: [311, 317, 327, 334] };
-  for (const [k, ring, n] of want) for (let i = 0; i < n; i++) list.push({ k, ring, col: pick(cols[k]), lane: k === 'bus' ? 0 : Math.floor(rnd(lanes[ring].length)), v0: k === 'bus' ? 7 : rnd(6.5, 10.5), v: 7, h: kinds[k][1] });
+  for (const [k, ring, n] of want) for (let i = 0; i < n; i++) { const m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4()); mount(fleet, e, 1); list.push({ e, ring, lane: k === 'bus' ? 0 : Math.floor(rnd(lanes[ring].length)), v0: k === 'bus' ? 7 : rnd(6.5, 10.5), v: 7, h: half(m), sway: rnd(6) }); }
   for (const ring in lanes) lanes[ring].forEach((r, l) => { const L = list.filter(c => c.ring === ring && c.lane === l); L.forEach((c, i) => { c.r = r; c.a = (i + rnd(.1, .7)) * 360 / L.length; }); });
-  for (const k in kinds) { const mine = list.filter(c => c.k === k), m = instanced(kinds[k][0], mats.paint, mine.map(c => ({ m: new T.Matrix4(), c: c.col }))); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); city.add(m); sets.push([m, mine]); }
-  const near = roads.filter(q => q.inner), parked = { car: [], auto: [], moto: [] };
-  for (let b = 0; b < 360; b += 1.25) if (!near.some(q => Math.abs(diff(b, q.b)) < 4.5) && rnd() < .8) { const c = pol(145.6, b), k = rnd() < .78 ? 'car' : rnd() < .6 ? 'auto' : 'moto'; parked[k].push({ m: new T.Matrix4().makeRotationY(-b * D + .5).setPosition(c), c: pick(cols[k]), p: c }); }
-  for (const k in parked) if (parked[k].length) city.add(sliced(kinds[k][0], mats.paint, parked[k]));
-  const mtx = new T.Matrix4();
-  return { list, parked: Object.values(parked).flat().map(q => q.p), tick(dt, px, pz) {
-    const pr = Math.hypot(px, pz), pb = Math.atan2(px, -pz) / D;
+  const near = roads.filter(q => q.inner), parked = [];
+  for (let b = 0; b < 360; b += 1.25) if (!near.some(q => Math.abs(diff(b, q.b)) < 4.5) && rnd() < .8) { const c = pol(145.6, b), k = rnd() < .72 ? 'car' : rnd() < .5 ? 'auto' : rnd() < .4 ? 'taxi' : 'moto', m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4().makeRotationY(-b * D + .5 + (rnd() < .3 ? Math.PI : 0)).setPosition(c)); parked.push(e); }
+  return { fleet, list, parked, tick(dt, px, pz, me = 0) {
+    const pr = Math.hypot(px, pz), pb = Math.atan2(px, -pz) / D; let horn = 0;
     for (const c of list) {
       let room = 99; for (const o of list) if (o !== c && o.r === c.r) { const g = ((o.a - c.a + 720) % 360) * D * c.r - o.h - c.h; if (g < room) room = g; }
-      if (Math.abs(pr - c.r) < 2.4) { const g = ((pb - c.a + 720) % 360) * D * c.r - c.h - 1; if (g < room) room = g; }
-      c.v += (Math.min(c.v0, Math.max(0, (room - 1.6) * .9)) - c.v) * Math.min(1, dt * 2.5); c.a = (c.a + c.v * dt / c.r / D) % 360;
-    }
-    for (const [m, mine] of sets) { mine.forEach((c, i) => { const p = pol(c.r, c.a, .01); m.setMatrixAt(i, mtx.makeRotationY(Math.PI / 2 - c.a * D).setPosition(p)); }); m.instanceMatrix.needsUpdate = true; }
+      if (Math.abs(pr - c.r) < 2.4 + me * .4) { const g = ((pb - c.a + 720) % 360) * D * c.r - c.h - 1 - me; if (g < room) { room = g; if (g < 5 && g > -2 && c.v < 1.5) horn = c.r; } }
+      const v = c.v; c.v += (Math.min(c.v0, Math.max(0, (room - 1.6) * .9)) - c.v) * Math.min(1, dt * 2.5); c.a = (c.a + c.v * dt / c.r / D) % 360;
+      const e = c.e, two = e.k === 'moto' || e.k === 'scooter', acc = (c.v - v) / Math.max(dt, .001), p = pol(c.r, c.a, .01); e.spin += c.v * dt; e.steer = (fleet.G[e.k].L || 4) * .6 / c.r;
+      e.m.makeRotationFromEuler(new T.Euler(-Math.max(-.02, Math.min(.02, acc * .004)), Math.PI / 2 - c.a * D, two ? Math.sin(performance.now() / 900 + c.sway) * .025 : 0, 'YXZ')).setPosition(p); carry(e);
+    } return horn;
   } };
 }
 
+const LINES = ['नमस्ते! CP पहली बार आए हैं?', "Wenger's के patties ज़रूर खाइए, सामने ही है।", 'आज traffic बहुत है भाई, पैदल ही ठीक है।', 'Palika में मोल-भाव करना मत भूलना।', 'मेट्रो से आइए, parking नहीं मिलेगी।', 'शाम को Central Park में बैठिए, मज़ा आ जाएगा।', 'गरमी बहुत है, Keventers चलते हैं।', 'माफ़ कीजिए, थोड़ी जल्दी में हूँ।', 'Janpath market? सीधे जाकर बाएँ।', 'यहाँ की filter coffee मस्त है।', 'भाई, एक photo खींच दोगे?', 'Odeon में शाम का show है, चलोगे?', 'दिल्ली की सर्दी में CP घूमने का अलग ही मज़ा है।', 'Outer Circle से bus मिल जाएगी।'];
+const SEAT = ['बैठिए, यहाँ जगह है।', 'यहाँ का खाना बहुत अच्छा है।', 'हम तो हर रविवार यहीं आते हैं।', 'थोड़ा आराम कर रहे हैं बस।'], WORK = ['जी बताइए, क्या दूँ?', 'बस दो मिनट, अभी लाया।', 'आइए आइए, अंदर देखिए।', 'आज सब ताज़ा है जी।'];
+export const lineFor = e => pick(['sit', 'eat', 'chat', 'grass'].includes(e.kind) ? SEAT : ['serve', 'cook', 'till', 'fold', 'wipe'].includes(e.kind) ? WORK : LINES);
+
 export function crowd(city, vendors) {
-  const N = 300, P = [], sc = new T.Matrix4();
-  for (let i = 0; i < N; i++) { const z = rnd(), r = z < .5 ? (rnd() < .5 ? rnd(160.6, 162) : rnd(164.6, 166.8)) : z < .8 ? (rnd() < .5 ? rnd(294.4, 296.6) : rnd(299.4, 301.5)) : z < .89 ? rnd(105, 106) : rnd(60, 82), stop = rnd() < .15; P.push({ r, a: rnd(360), v: (rnd() < .5 ? 1 : -1) * rnd(.85, 1.4), step: rnd(24), s: rnd(.95, 1.04), stop, turn: rnd(6.28), e: folk.add(new T.Matrix4(), stop ? (rnd() < .4 ? POSE.phone : -1) : 0, Math.floor(rnd(15)), 'city') }); }
-  const st = new Batch(); vendors.forEach(v => { st.at(v.x, v.y, v.z, 0); const b = Math.atan2(v.x, -v.z) / D; person(st, 0, 0, Math.PI - b * D, { reach: 1 }); });
-  for (let i = 0; i < 34; i++) { const b = rnd(360), c = pol(rnd(68, 81), b); if (roads.some(q => q.inner && Math.abs(diff(b, q.b)) < 5) || [47, 92, 214, 272].some(q => Math.abs(diff(b, q)) < 7) || Math.abs(diff(b, 348)) < 29) continue; st.at(c.x, .1, c.z, rnd(6)); person(st, 0, 0, 0, { grass: 1 }); if (rnd() < .6) person(st, .95, .1, -.6, { grass: 1 }); } // on the grass
-  for (const [r, b] of [[161, 262], [107, 60], [161, 312], [302, 70], [66, 285]]) { const c = pol(r, b); st.at(c.x, .16, c.z, rnd(6)); const k = pick(['#b98a56', '#3a2a20', '#d8c3a0']); st.box(0, .28, 0, .24, .24, .62, k); st.ball(0, .56, .4, .13, k); st.box(0, .5, .53, .09, .08, .14, k); for (const x of [-.08, .08]) { st.box(x, .64, .38, .05, .1, .03, k); for (const z of [-.22, .22]) st.box(x, 0, z, .06, .3, .06, k); } st.box(0, .5, -.38, .04, .04, .26, k, 0, -.6); }
-  city.add(st.mesh(mats.plain)); for (const q of st.people) folk.add(q.m, q.f, q.i, 'city');
-  return { tick(dt, t, px, pz) {
+  const N = 250, P = [], sc = new T.Matrix4(), lift = r => r < 97 ? .16 : r > 162.7 && r < 169 || r > 292 && r < 298.3 ? .31 : .16;
+  const walker = (r, a, dir, kind = 'walk', who = Math.floor(rnd(15))) => { const e = folk.add(new T.Matrix4(), kind, who, 'city'), c = clips[e.c], p = { r, r0: r, a, dir, e, s: rnd(.95, 1.04), f: rnd(.9, 1.08), rest: 0, face: 0 }; e.led = 1; e.walker = p; p.v = e.stride / c.sec; P.push(p); return p; };
+  for (let i = 0; i < N; i++) { const z = rnd(), r = z < .5 ? (rnd() < .5 ? rnd(160.6, 162) : rnd(164.6, 166.8)) : z < .8 ? (rnd() < .5 ? rnd(294.4, 296.6) : rnd(299.4, 301.5)) : z < .89 ? rnd(105, 106) : rnd(60, 82), a = rnd(360), dir = rnd() < .5 ? 1 : -1; walker(r, a, dir); if (rnd() < .28) { const q = walker(r + (r > 160 && r < 167 ? .75 : .8), a + .1 * 160 / r, dir), o = P.at(-2); q.v = o.v; q.f = o.f; } } // some walk in twos
+  for (let i = 0; i < 5; i++) walker(rnd(84, 90), rnd(360), 1, 'run', pick([1, 3, 6, 9, 10]));
+  // small groups standing and talking, people on the phone, people waiting
+  const stand = (r, a, ry, kind) => { const c = pol(r, a, lift(r)); return folk.add(new T.Matrix4().makeRotationY(ry).setPosition(c), kind, Math.floor(rnd(15)), 'city'); };
+  for (let i = 0; i < 26; i++) { const r = pick([160.9, 165.6, 295.4, 300.6, 105.6, 74]), a = rnd(360), c = pol(r, a, lift(r)), n = pick([2, 2, 3]), t0 = rnd(6.28); if (r < 110 && roads.some(q => q.inner && Math.abs(diff(a, q.b)) < 6)) continue; for (let k = 0; k < n; k++) { const t = t0 + k / n * 6.283, d = n === 2 ? .5 : .62; folk.add(new T.Matrix4().makeRotationY(t + Math.PI).setPosition(c.x + Math.sin(t) * d, c.y, c.z + Math.cos(t) * d), k === 0 || rnd() < .4 ? 'talk' : 'wait', Math.floor(rnd(15)), 'city'); } }
+  for (let i = 0; i < 34; i++) stand(pick([162.2, 164.3, 294, 299.2]), rnd(360), rnd(6.28), rnd() < .6 ? 'phone' : 'wait');
+  const st = new Batch(); vendors.forEach((v, i) => { st.at(v.x, v.y, v.z, 0); const b = Math.atan2(v.x, -v.z) / D, ry = Math.PI - b * D; person(st, 0, 0, ry, { staff: 1, do: pick(['cook', 'serve', 'cook']) }); const d = 2.15; for (const s of i % 2 ? [-.4, .45] : [.1]) person(st, Math.sin(ry) * d + Math.cos(ry) * s, Math.cos(ry) * d - Math.sin(ry) * s, ry + Math.PI, { do: pick(['wait', 'talk', 'phone']) }); });
+  for (let i = 0; i < 40; i++) { const b = rnd(360), c = pol(rnd(68, 81), b); if (roads.some(q => q.inner && Math.abs(diff(b, q.b)) < 5) || [47, 92, 214, 272].some(q => Math.abs(diff(b, q)) < 7) || Math.abs(diff(b, 348)) < 29) continue; st.at(c.x, .1, c.z, rnd(6)); person(st, 0, 0, 0, { grass: 1 }); if (rnd() < .6) person(st, .95, .5, -.9, { grass: 1 }); } // on the grass
+  for (const [r, b] of [[161, 262], [107, 60], [161, 312], [302, 70], [66, 285]]) { const c = pol(r, b); st.at(c.x, .16, c.z, rnd(6)); const k = pick(['#a77a4a', '#3a2a20', '#cdb48c']); // street dogs
+    hull(st, [[-.36, .07, .42, .56, .9], [-.28, .12, .35, .59, .9], [-.05, .12, .32, .57, .9], [.16, .14, .3, .6, .9], [.27, .11, .38, .66, .9], [.38, .075, .56, .76, 1], [.44, .08, .62, .82, 1], [.52, .075, .64, .82, 1], [.58, .045, .64, .75, 1], [.69, .035, .645, .72, 1], [.72, .012, .665, .7, 1]], k, 14); for (const s of [-1, 1]) { st.loft([[.8, .03, .02, .46], [.86, .025, .012, .465], [.9, .004, .004, .47]], k, s * .055, 0, 8); st.ball(s * .035, .745, .585, .011, '#0c0a09'); for (const z of [-.25, .2]) st.loft([[0, .032, .045, .012], [.04, .026, .03], [.22, .024, .028, z < 0 ? -.03 : 0], [.42, .05, .07]], k, s * .075, z, 8); } st.ball(0, .69, .715, .018, '#0c0a09'); st.loft([[.5, .025, .025, -.35], [.6, .02, .02, -.45], [.72, .016, .016, -.48], [.8, .005, .005, -.44]], k, 0, 0, 7); }
+  city.add(st.mesh(mats.plain)); for (const q of st.people) folk.add(q.m, q.kind, q.i, 'city');
+  return { P, tick(dt, t, px, pz) {
     for (const p of P) {
-      const c = pol(p.r, p.a), d = Math.hypot(c.x - px, c.z - pz), go = d > 1.1 && !p.stop; if (go) { p.a += p.v * dt / p.r / D; p.step = (p.step + Math.abs(p.v) * dt / 1.5 * 24) % 24; } if (!p.stop) p.e.f = go ? p.step : -1;
-      const y = p.r < 97 ? .16 : p.r > 162.7 && p.r < 169 || p.r > 292 && p.r < 298.3 ? .31 : .16, face = p.stop ? p.turn : Math.PI / 2 - p.a * D + (p.v < 0 ? Math.PI : 0); p.e.m.makeRotationY(face).setPosition(c.x, y, c.z).multiply(sc.makeScale(p.s, p.s, p.s));
+      const e = p.e, c = pol(p.r, p.a), dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz), tx = Math.cos(p.a * D) * p.dir, tz = Math.sin(p.a * D) * p.dir, ahead = -(dx * tx + dz * tz); let side = 0, go = p.rest <= 0;
+      if (p.rest > 0) p.rest -= dt; else if (d < 3.4 && ahead > -.3) { const pr = Math.hypot(px, pz); side = pr > p.r ? -1 : 1; if (d < .75) go = false; } // step round whoever is in the way
+      const want = p.r0 + side * .95; p.r += Math.max(-.9 * dt, Math.min(.9 * dt, want - p.r));
+      if (go) { if (e.kind === 'wait' || e.kind === 'talk') { e.play(p.run || 'walk'); } const v = p.v * p.f; p.a += p.dir * v * dt / p.r / D; e.t = (e.t + v * dt / (e.stride * p.s)) % 1; e.led = 1; p.face = Math.PI / 2 - p.a * D + (p.dir < 0 ? Math.PI : 0) + side * -.0; }
+      else { if (e.kind === 'walk' || e.kind === 'run') { p.run = e.kind; e.play('wait'); } e.led = 0; if (p.to !== undefined && p.rest > 0) { const w = ((p.to - p.face + 9.42478) % 6.28319 + 6.28319) % 6.28319 - Math.PI; p.face += w * Math.min(1, dt * 6); } }
+      e.m.makeRotationY(p.face).setPosition(c.x, lift(p.r), c.z).multiply(sc.makeScale(p.s, p.s, p.s));
     }
   } };
 }
