@@ -1,12 +1,30 @@
 import { T, D, V, pol, diff, rnd, pick, Batch, mats, instanced } from './kit.js';
 import { R, roads } from './data.js';
-import { person, skins, cloths } from './interiors.js';
+import { person, skins, cloths, torso, leg, arm, head } from './interiors.js';
 const wheels = (b, xs, zs, r) => { for (const x of xs) for (const z of zs) { b.add(new T.CylinderGeometry(r, r, .2, 14), b.mat(x, r, z, 1, 1, 1, 0, 0, Math.PI / 2), '#17181a'); b.add(new T.CylinderGeometry(r * .5, r * .5, .22, 10), b.mat(x, r, z, 1, 1, 1, 0, 0, Math.PI / 2), '#a9afb3'); } };
 const lights = (b, w, y, z0, z1) => { for (const s of [-1, 1]) { b.box(s * w, y, z1, .26, .16, .06, '#fff7d8'); b.box(s * w, y, z0, .22, .16, .06, '#d3202c'); } };
-function auto() { const b = new Batch(), G = '#2f8a3b', Y = '#f2c417'; b.box(0, .35, -.35, 1.3, .55, 1.8, G); b.box(0, .35, .85, .95, .75, .7, G); b.box(0, .4, 1.25, .5, .8, .2, G); b.box(0, 1.65, -.2, 1.34, .12, 2.1, Y); b.box(0, 1.55, -1.2, 1.3, .2, .12, Y); b.box(0, .9, -1.22, 1.3, .7, .06, Y); b.box(0, 1.1, .92, 1, .6, .05, '#bcd3d8', 0, -.25); for (const s of [-1, 1]) for (const z of [-1.15, -.1, .78]) b.box(s * .62, .8, z, .06, .9, .06, '#1d1d1d'); b.box(0, .85, -.75, 1.15, .14, .5, '#2a2320'); b.box(0, 1, -1, 1.15, .45, .1, '#2a2320'); person(b, 0, .25, 0, { sit: 1, y: .4, top: '#9a9a7a' }); wheels(b, [-.6, .6], [-.8], .26); wheels(b, [0], [1.15], .26); lights(b, .42, .8, -1.26, 1.24); return b.geo(); }
-function car() { const b = new Batch(), W = '#fff', K = '#1b242a'; b.box(0, .38, 0, 1.72, .5, 4, W); b.box(0, .5, 1.6, 1.62, .32, .9, W); b.box(0, .86, -.25, 1.5, .52, 2.15, K); b.box(0, 1.36, -.3, 1.42, .08, 1.75, W); for (const s of [-1, 1]) { for (const z of [-1.2, -.25, .72]) b.box(s * .74, .86, z, .06, .54, .07, W); b.box(s * .95, .92, .68, .18, .12, .1, W); } b.box(0, .3, 0, 1.76, .1, 4.1, '#333'); wheels(b, [-.8, .8], [-1.25, 1.25], .31); lights(b, .62, .66, -2.02, 2.04); return b.geo(); }
-function bus() { const b = new Batch(), W = '#fff', K = '#1c2a32'; b.box(0, .4, 0, 2.5, 1.1, 11, W); b.box(0, 1.5, 0, 2.44, 1.05, 10.9, K); b.box(0, 2.55, 0, 2.5, .5, 11, W); for (let z = -5; z < 5.4; z += 1.45) b.box(0, 1.5, z, 2.5, 1.05, .12, W); b.box(0, .95, 0, 2.53, .12, 11.02, '#f5e6b8'); b.box(0, 2.58, 5.5, 1.8, .34, .06, '#ffb938'); wheels(b, [-1.15, 1.15], [-3.4, 3.4], .48); lights(b, .95, .75, -5.52, 5.52); return b.geo(); }
-function moto() { const b = new Batch(); b.box(0, .5, 0, .24, .32, 1.1, '#fff'); b.box(0, .8, -.3, .28, .1, .7, '#1a1a1a'); b.box(0, .95, .5, .66, .05, .05, '#333'); wheels(b, [0], [-.62, .66], .3); person(b, 0, -.25, 0, { sit: 1, y: .4 }); b.ball(0, 2.03 - .4, -.25, .17, '#c0392b'); return b.geo(); }
+const mir = f => { f(-1); f(1); };
+function auto() {
+  const b = new Batch(), G = '#1f7a35', Y = '#eebf12', K = '#1b1c1d';
+  b.side([[-1.22, .42], [-1.2, 1], [-.4, 1], [-.38, .5], [.3, .46], [.42, .95], [1, 1.02], [1.22, .72], [1.2, .44], [.9, .34], [-.9, .34]], 1.24, G, .1);
+  b.side([[-1.26, 1.5], [-1.1, 1.78], [-.2, 1.86], [.62, 1.76], [.8, 1.62], [.6, 1.62], [-.2, 1.7], [-1.05, 1.62]], 1.34, Y, .08); b.side([[-1.26, .96], [-1.24, 1.6], [-1.12, 1.6], [-1.14, .96]], 1.26, Y, .05); b.box(0, 1.16, -1.265, .6, .28, .02, K);
+  b.box(0, 1.06, .93, 1.02, .66, .03, '#9fb9bf', 0, -.3); mir(s => { b.box(s * .56, 1, .9, .05, .76, .05, K, 0, -.3); b.box(s * .6, .98, -.42, .045, .75, .045, K); b.box(s * .7, 1.12, .92, .12, .16, .04, K); });
+  b.side([[-1.05, .78], [-1.08, 1.3], [-.94, 1.3], [-.88, .92], [-.45, .9], [-.45, .76]], 1.1, '#3a2c26', .05); b.box(0, .66, .12, .5, .12, .36, '#2a2320'); b.box(0, 1.02, .62, .62, .035, .035, K); person(b, 0, .1, 0, { sit: 1, y: .24, top: '#a39a78', reach: 1, fem: false });
+  wheels(b, [-.55, .55], [-.82], .27); wheels(b, [0], [1.08], .27); b.side([[.78, .5], [.95, .64], [1.2, .62], [1.38, .5], [1.3, .52], [1.08, .57], [.86, .52]], .3, G, .03); b.ball(0, .82, 1.2, .1, '#fff7d8'); lights(b, .45, .62, -1.23, 1.16); b.box(0, .5, -1.25, .5, .13, .02, '#f2d23c'); return b.geo();
+}
+function car() {
+  const b = new Batch(), W = '#fff', K = '#10171b', arch = (z, r) => [-1, -.7, -.25, .25, .7, 1].map(a => [z - r * Math.sin(a * 1.45), .27 + r * Math.cos(a * 1.45) * .98]);
+  b.side([[-1.97, .34], [-1.99, .72], [-1.9, .93], [-1.2, .97], [.7, .95], [1.5, .84], [1.88, .7], [1.96, .5], [1.93, .3], ...arch(1.22, .37), [.6, .24], [-.6, .24], ...arch(-1.22, .37)], 1.74, W, .13);
+  b.side([[-1.62, .93], [-1.28, 1.38], [-.4, 1.46], [.35, 1.4], [1.02, .93]], 1.5, K, .12); b.side([[-1.3, 1.385], [-.45, 1.475], [.32, 1.415], [.3, 1.38], [-.45, 1.44], [-1.25, 1.35]], 1.32, W, .05);
+  mir(s => { b.box(s * .735, .93, -.32, .05, .5, .09, W, 0, 0, s * .08); b.box(s * .7, .92, .67, .05, .66, .05, W, 0, -.92, s * .1); b.box(s * .7, .92, -1.45, .05, .55, .07, W, 0, .62, s * .1); b.ball(s * .95, 1, .62, .085, W, .8); b.box(s * .87, .8, -.05, .012, .025, .16, '#333'); b.box(s * .87, .8, -.85, .012, .025, .16, '#333'); b.box(s * .62, .6, 1.86, .36, .13, .1, '#f4f6f2', s * -.25); b.box(s * .68, .7, -1.95, .3, .16, .07, '#b01822', s * .15); b.box(s * .872, .34, -.38, .008, .5, .012, '#777'); });
+  b.box(0, .5, 1.93, .75, .14, .06, '#1a1c1e'); b.box(0, .3, 1.94, 1.3, .1, .05, '#26292b'); b.box(0, .44, 1.98, .46, .1, .02, '#f4f4ee'); b.box(0, .5, -1.99, .46, .1, .02, '#f4f4ee'); wheels(b, [-.78, .78], [-1.22, 1.22], .31); return b.geo();
+}
+function bus() {
+  const b = new Batch(), W = '#fff', K = '#131b20'; b.side([[-5.5, .42], [-5.55, 2.8], [-5.3, 3.05], [5.1, 3.05], [5.42, 2.8], [5.55, 1.3], [5.5, .42], [4, .42], [3.9, .9], [3.4, 1.05], [2.9, .9], [2.8, .42], [-2.8, .42], [-2.9, .9], [-3.4, 1.05], [-3.9, .9], [-4, .42]], 2.5, W, .12);
+  mir(s => { for (let z = -4.9; z < 4.6; z += 1.4) b.box(s * 1.245, 1.45, z, .02, 1.05, 1.28, K); b.box(s * 1.25, 1.05, 0, .012, .1, 10.6, '#f3e6bd'); b.box(s * 1.42, 1.9, 5.5, .2, .4, .08, K); }); b.box(-1.25, .5, 4.75, .02, 2.1, .95, '#26343b'); b.box(0, 1.35, 5.52, 2.2, 1.25, .04, K, 0, -.06); b.box(0, 2.68, 5.43, 1.7, .28, .05, '#ffa51f'); b.box(0, 1.6, -5.56, 1.9, .95, .03, K);
+  wheels(b, [-1.12, 1.12], [-3.4, 3.4], .48); lights(b, .95, .75, -5.57, 5.55); return b.geo();
+}
+function moto() { const b = new Batch(); b.side([[-.2, .62], [.1, .86], [.42, .84], [.5, .7], [.2, .58]], .28, '#fff', .07); b.side([[-.85, .74], [-.8, .84], [-.1, .82], [.05, .72], [-.3, .68]], .25, '#17181a', .05); b.side([[-.9, .72], [-.3, .66], [-.25, .52], [-.6, .56]], .2, '#fff', .04); b.box(0, .3, .05, .26, .3, .4, '#55585b'); b.box(0, 1, .5, .68, .04, .04, '#333'); for (const s of [-1, 1]) b.box(s * .09, .3, .6, .035, .72, .035, '#9aa0a3', 0, -.3); b.ball(0, .9, .62, .09, '#fff7d8'); b.cyl(.16, .32, -.45, .045, .045, .5, '#8b8f92', 8); wheels(b, [0], [-.62, .66], .3); person(b, 0, -.25, 0, { sit: 1, y: .4 }); b.ball(0, 2.03 - .4, -.25, .17, '#c0392b'); return b.geo(); }
 
 export function traffic(city) {
   const list = [], sets = [], kinds = { auto: [auto(), 1.4], car: [car(), 2.2], bus: [bus(), 6], moto: [moto(), 1.1] };
@@ -33,20 +51,20 @@ export function traffic(city) {
 
 export function crowd(city, vendors) {
   const N = 220, P = [], S = new T.Group(), g = (f) => { const b = new Batch(); f(b); return b.geo(); };
-  const parts = [ // geometry, pivot height, swing, side
-    [g(b => { b.cyl(0, .85, 0, .16, .21, .57, '#fff', 9); }), 0, 0, 'top'], [g(b => { b.ball(0, 1.6, 0, .12, '#fff', 1.2); b.cyl(0, 1.4, 0, .055, .055, .1, '#fff', 7); }), 0, 0, 'skin'], [g(b => b.ball(0, 1.665, -.025, .127, '#1b1411', 1.05)), 0, 0, 'none'],
-    ...[-1, 1].map(s => [g(b => { b.box(s * .09, -.8, 0, .15, .8, .17); b.box(s * .09, -.85, .05, .14, .07, .27, '#333'); }), .86, s * .5, 'low']), ...[-1, 1].map(s => [g(b => b.box(s * .25, -.52, 0, .09, .54, .11, '#fff', 0, 0, s * .06)), 1.4, -s * .4, 'top']), [g(b => { b.box(0, 1, -.2, .27, .4, .15); }), 0, 0, 'bag']
-  ];
-  for (let i = 0; i < N; i++) { const z = rnd(), r = z < .5 ? (rnd() < .5 ? rnd(160.6, 162) : rnd(164.6, 166.8)) : z < .8 ? (rnd() < .5 ? rnd(294.4, 296.6) : rnd(299.4, 301.5)) : z < .89 ? rnd(105, 106) : rnd(60, 82); P.push({ r, a: rnd(360), v: (rnd() < .5 ? 1 : -1) * rnd(.8, 1.5), ph: rnd(6), s: rnd(.9, 1.06), stop: rnd() < .13, top: pick(cloths), low: pick(['#26324a', '#33302d', '#6a5745', '#1c1c1f', '#7b2f3f', '#dcd2be']), skin: pick(skins), bag: pick(['#7b3f22', '#1f3b57', '#c94f3a', '#202020']), none: '#fff' }); if (P[i].stop) P[i].v *= .001; }
+  const parts = [], both = f => [0, 1].forEach(w => f(w)); // geometry, pivot height, swing, colour key, body type
+  both(w => { parts.push([g(b => torso(b, '#fff', 0, !!w)), 0, 0, 'top', w], [g(b => head(b, '#fff', 0, !!w)), 0, 0, 'skin', w]);
+    for (const s of [-1, 1]) parts.push([g(b => leg(b, s * .095, '#fff', 0)), .9, s * .46, 'low', w, -.9], [g(b => { b.at(0, 0, 0); arm(b, '#fff', '#c98f6a'); }), 1.37, -s * .36, 'top', w, 0, s]); });
+  parts.push([g(b => b.loft([[.98, .13, .07], [1.1, .15, .1], [1.34, .135, .085], [1.42, .07, .04]], '#fff', 0, -.19)), 0, 0, 'bag', 2]);
+  for (let i = 0; i < N; i++) { const z = rnd(), r = z < .5 ? (rnd() < .5 ? rnd(160.6, 162) : rnd(164.6, 166.8)) : z < .8 ? (rnd() < .5 ? rnd(294.4, 296.6) : rnd(299.4, 301.5)) : z < .89 ? rnd(105, 106) : rnd(60, 82); P.push({ r, a: rnd(360), v: (rnd() < .5 ? 1 : -1) * rnd(.8, 1.5), ph: rnd(6), s: rnd(.92, 1.06), w: rnd() < .45 ? 1 : 0, b: rnd() < .4, stop: rnd() < .13, top: pick(cloths), low: pick(['#26324a', '#33302d', '#6a5745', '#1c1c1f', '#7b2f3f', '#dcd2be']), skin: pick(skins), bag: pick(['#7b3f22', '#1f3b57', '#c94f3a', '#202020']), none: '#fff' }); if (P[i].stop) P[i].v *= .001; }
   const M = parts.map(([geo, , , key]) => { const m = instanced(geo, mats.plain, P.map(p => ({ m: new T.Matrix4(), c: p[key] }))); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); S.add(m); return m; });
   const st = new Batch(); vendors.forEach(v => { st.at(v.x, v.y, v.z, 0); const r = Math.hypot(v.x, v.z), b = Math.atan2(v.x, -v.z) / D; person(st, 0, 0, r < 110 || r > 100 ? Math.PI - b * D : -b * D, { reach: 1 }); });
   for (let i = 0; i < 34; i++) { const b = rnd(360), c = pol(rnd(68, 81), b); if (roads.some(q => q.inner && Math.abs(diff(b, q.b)) < 5) || [47, 92, 214, 272].some(q => Math.abs(diff(b, q)) < 7) || Math.abs(diff(b, 348)) < 29) continue; st.at(c.x, -.3, c.z, rnd(6)); person(st, 0, 0, 0, { sit: 1 }); if (rnd() < .6) person(st, .7, .1, -.5, { sit: 1 }); } // on the grass
   for (const [r, b] of [[161, 262], [107, 60], [161, 312], [302, 70], [66, 285]]) { const c = pol(r, b); st.at(c.x, .16, c.z, rnd(6)); const k = pick(['#b98a56', '#3a2a20', '#d8c3a0']); st.box(0, .28, 0, .24, .24, .62, k); st.ball(0, .56, .4, .13, k); st.box(0, .5, .53, .09, .08, .14, k); for (const x of [-.08, .08]) { st.box(x, .64, .38, .05, .1, .03, k); for (const z of [-.22, .22]) st.box(x, 0, z, .06, .3, .06, k); } st.box(0, .5, -.38, .04, .04, .26, k, 0, -.6); }
   city.add(S, st.mesh(mats.plain));
-  const mtx = new T.Matrix4(), rx = new T.Matrix4(), sc = new T.Matrix4();
+  const none = new T.Matrix4().makeScale(0, 0, 0), mtx = new T.Matrix4(), rx = new T.Matrix4(), sc = new T.Matrix4();
   return { tick(dt, t, px, pz) {
     for (let i = 0; i < N; i++) { const p = P[i], c = pol(p.r, p.a), d = Math.hypot(c.x - px, c.z - pz); if (d > 1.1) p.a += p.v * dt / p.r / D; const y = p.r < 97 ? .16 : p.r > 162.7 && p.r < 169 || p.r > 292 && p.r < 298.3 ? .31 : .16, face = Math.PI / 2 - p.a * D + (p.v < 0 ? Math.PI : 0), sw = d > 1.1 && !p.stop ? Math.sin(t * 5.6 * Math.abs(p.v) + p.ph) : 0; p.y = y;
-      sc.makeScale(p.s, p.s, p.s); for (let k = 0; k < parts.length; k++) { const [, h, a] = parts[k]; mtx.makeRotationY(face).setPosition(c.x, y, c.z).multiply(sc); if (h) mtx.multiply(rx.makeRotationX(sw * a).setPosition(0, h, 0)); M[k].setMatrixAt(i, mtx); } }
+      sc.makeScale(p.s, p.s, p.s); for (let k = 0; k < parts.length; k++) { const [, h, a, , w, dy = 0, sd = 0] = parts[k]; if (w === 2 ? !p.b : w !== p.w) { M[k].setMatrixAt(i, none); continue; } mtx.makeRotationY(face).setPosition(c.x, y, c.z).multiply(sc); if (h) mtx.multiply(rx.makeRotationX(sw * a).setPosition(sd * .2, h, 0)); if (dy) mtx.multiply(rx.makeTranslation(0, dy, 0)); if (sd) mtx.multiply(rx.makeRotationZ(sd * .09)); M[k].setMatrixAt(i, mtx); } }
     for (const m of M) m.instanceMatrix.needsUpdate = true;
   } };
 }

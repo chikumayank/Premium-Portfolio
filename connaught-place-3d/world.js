@@ -55,16 +55,17 @@ function bay(ring) {
 }
 function shopParts() {
   const fr = new Batch(), gl = new Batch(), sh = new Batch(.5), cl = new Batch();
-  fr.box(-4.6, FLOOR, -.2, .8, 4.7, .4); fr.box(4.6, FLOOR, -.2, .8, 4.7, .4); fr.box(0, 3.5, -.2, 8.4, 1.5, .4);
+  fr.box(-4.6, FLOOR, -.16, .8, 4.7, .4); fr.box(4.6, FLOOR, -.16, .8, 4.7, .4); fr.box(0, 3.5, -.2, 8.4, 1.5, .4);
   for (const s of [-1, 1]) { fr.box(s * 2.75, FLOOR, -.2, 2.9, .4, .4); fr.box(s * 1.28, FLOOR, -.2, .12, 3.2, .16); fr.box(s * 2.75, 3.32, -.2, 2.9, .18, .2); gl.box(s * 2.75, .7, -.2, 2.9, 2.65, .04); gl.box(s * 1.24, FLOOR, -.95, .05, 2.6, 1.15); fr.box(s * 1.2, 1.2, -1.35, .07, .7, .07); }
   sh.box(0, FLOOR - .02, -7.4, 9.4, .04, 14.4, '#fff'); sh.box(0, 4.82, -7.4, 9.4, .1, 14.4, '#fff'); sh.box(0, FLOOR, -14.55, 9.4, 4.6, .1, '#f0ece6');
   for (const s of [-1, 1]) { sh.box(s * 4.68, FLOOR, -7.4, .1, 4.6, 14.4, '#e6e1d8'); sh.box(s * 4.6, FLOOR, -7.4, .1, .25, 14.4, '#8a7a66'); }
   // shuttered front with an office stair door
   for (let i = 0; i < 16; i++) cl.box(-1.2, FLOOR + i * .22, -.16, 6, .19, .1, i % 2 ? '#9aa39f' : '#868f8b');
-  cl.box(3.1, FLOOR, -.18, 1.7, 2.9, .12, '#5b4030'); cl.box(3.1, 3.2, -.15, 1.7, .5, .12, '#d9d2c0'); cl.box(0, 3.85, -.2, 10, 1.2, .4, '#ddd3bf'); cl.box(-4.6, FLOOR, -.2, .8, 3.7, .4, '#ddd3bf'); cl.box(4.5, FLOOR, -.2, 1, 3.7, .4, '#ddd3bf'); cl.box(2, FLOOR, -.2, .45, 3.7, .4, '#ddd3bf');
-  return { fr: fr.geo(), gl: gl.geo(), sh: sh.geo(), cl: cl.geo() };
+  cl.box(3.1, FLOOR, -.18, 1.7, 2.9, .12, '#5b4030'); cl.box(3.1, 3.2, -.15, 1.7, .5, .12, '#d9d2c0'); cl.box(0, 3.85, -.2, 10, 1.2, .4, '#ddd3bf'); cl.box(-4.6, FLOOR, -.16, .8, 3.7, .4, '#ddd3bf'); cl.box(4.5, FLOOR, -.16, 1, 3.7, .4, '#ddd3bf'); cl.box(2, FLOOR, -.2, .45, 3.7, .4, '#ddd3bf');
+  const room = sh.geo(), N = room.attributes.normal, U = room.attributes.uv; for (let i = 0; i < N.count; i++) if (N.getY(i) < .5) U.setXY(i, .03, .03); // tiles on the floor only
+  return { fr: fr.geo(), gl: gl.geo(), sh: room, cl: cl.geo() };
 }
-const tint = { cafe: '#c9a37c', bakery: '#f3e2c4', shake: '#eef0ea', resto: '#b9885c', south: '#f0dcae', sweets: '#fbeed6', fast: '#f4e3cf', bar: '#6b4a38', cloth: '#f7f5f0', sport: '#e6e9ec', shoes: '#efe5d6', khadi: '#ecd9b6', watch: '#cdd3d8', jewel: '#ecd8dc', books: '#d8b98a', beauty: '#fbe9ec', tech: '#e3e9ee', toys: '#fdf3d0', art: '#ffffff', cinema: '#5a1c24' };
+const tint = { cafe: '#dcc3a0', bakery: '#f3e2c4', shake: '#eef0ea', resto: '#eadcc0', south: '#f0dcae', sweets: '#fbeed6', fast: '#f4e3cf', bar: '#8a6248', cloth: '#f7f5f0', sport: '#e6e9ec', shoes: '#efe5d6', khadi: '#ecd9b6', watch: '#cdd3d8', jewel: '#ecd8dc', books: '#d8b98a', beauty: '#fbe9ec', tech: '#e3e9ee', toys: '#fdf3d0', art: '#ffffff', cinema: '#5a1c24' };
 
 function signs(list) { // one atlas, one draw call
   const cw = 512, ch = 96, cols = 4, rows = Math.ceil(list.length / cols), c = canvas(cw * cols, ch * rows, g => list.forEach((u, i) => g.drawImage(board(u.shop.name, u.shop.bg, u.shop.ink, u.shop.font, cw, ch), (i % cols) * cw, Math.floor(i / cols) * ch)));
@@ -89,7 +90,7 @@ export function buildCity(scene) {
   const city = new T.Group(); scene.add(city); const out = { city };
   for (const ring of ['in', 'out', 'far']) {
     const g = bay(ring), W = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
-    for (const b of blocks.filter(q => q[1] === ring)) { const L = units.filter(u => u.block === b[0]).map(W); for (const k in g) city.add(instanced(g[k], mats[k], L, k !== 'window' && k !== 'lamp')); }
+    for (const b of blocks.filter(q => q[1] === ring)) { const L = units.filter(u => u.block === b[0]).map(u => ({ m: W(u), c: new T.Color().setHSL(rnd(.09, .13), rnd(.05, .3), rnd(.8, .97)) })); for (const k in g) city.add(instanced(g[k], mats[k], k === 'plaster' ? L : L.map(q => q.m), k !== 'window' && k !== 'lamp')); }
   }
   const s = shopParts(), open = units.filter(u => u.shop), shut = units.filter(u => !u.shop), at = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
   city.add(instanced(s.fr, mats.front, open.map(u => ({ m: at(u), c: u.shop.bg }))), instanced(s.sh, mats.shell, open.map(u => ({ m: at(u), c: tint[u.shop.kind] })), false), instanced(s.cl, mats.plain, shut.map(at)));
@@ -99,7 +100,7 @@ export function buildCity(scene) {
   // ground
   const road = new Batch(.12), pave = new Batch(.4), grass = new Batch(.12), paint = new Batch();
   road.ring(0, R.world + 60, 0, 360, 0, '#77767a');
-  grass.ring(R.edge, R.world + 60, 0, 360, .02, '#8e9a66');
+  grass.ring(R.edge, R.world + 60, 0, 360, .02, '#939268');
   for (const q of roads.filter(q => q.out)) { // radial roads run out through the green edge
     const L = R.world - R.edge + 60, m = pol(R.edge + L / 2, q.b); road.at(m.x, 0, m.z, -q.b * D).box(0, 0, 0, 17, .05, L, '#77767a');
     for (const x of [-10, 10]) pave.at(m.x, 0, m.z, -q.b * D).box(x, 0, 0, 3.4, .16, L, '#cdbfa8');
@@ -123,7 +124,7 @@ export function buildCity(scene) {
   for (const [a, b] of [[24, 28], [52, 57], [90, 97]]) pave.ring(a, b, 0, 360, .16, '#cc9f7c', .1);
   for (const q of roads.filter(q => q.inner)) { const m = pol(65.5, q.b); pave.at(m.x, 0, m.z, -q.b * D).box(0, 0, 0, 5, .165, 79, '#d8b394'); } pave.at(0, 0, 0);
   pave.ring(0, 24, 0, 360, .17, '#d9b79a', .1);
-  const p = new Batch(.3), water = new Batch(), lamp = new Batch(), leaf = new Batch(), wood = new Batch(), metal = new Batch();
+  const out_leaf = new Batch(), p = new Batch(.3), water = new Batch(), lamp = new Batch(), leaf = new Batch(), wood = new Batch(), metal = new Batch();
   for (let i = 0; i < 5; i++) p.ring(60 + i * 3.2, 63.3 + i * 3.2, 322, 374, .35 + i * .38, ['#d6c3a5', '#c9a88a'][i % 2], .5); // open-air seating
   out.amph = b => Math.abs(diff(b, 348)) < 28;
   p.ring(28, 48, 327, 369, .5, '#b98a6a', .5); // stage
@@ -132,18 +133,15 @@ export function buildCity(scene) {
   const F = pol(38, 184); metal.cyl(F.x, 0, F.z, .5, .22, 63, '#d9dde0', 14); metal.ball(F.x, 63.3, F.z, .5, '#d9b14a'); p.cyl(F.x, 0, F.z, 4.5, 4.2, .5, '#a8412b', 28); p.cyl(F.x, .5, F.z, 2.6, 2.4, .6, '#e9dcc2', 28); solid(F, 4.8); out.pole = F;
 
   // trees, hedges, benches, lamps
-  const tree = (c, h = 1, kind = 0) => {
-    if (kind) { wood.cyl(c.x, 0, c.z, .22, .16, 7 * h, '#8a7a66', 8); for (let i = 0; i < 9; i++) leaf.at(c.x, 7 * h, c.z, i * .7).box(1.3, -.25, 0, 2.8, .07, .5, '#4c7a3a', 0, 0, -.45); leaf.at(0, 0, 0); }
-    else { wood.cyl(c.x, 0, c.z, .32 * h, .2 * h, 3.6 * h, '#5e4a38', 7); for (let i = 0; i < 6; i++) leaf.blob(c.x + rnd(-1.9, 1.9) * h, (4.4 + rnd(2.3)) * h, c.z + rnd(-1.9, 1.9) * h, rnd(1.3, 2.2) * h, pick(['#3f6a2f', '#4b7a35', '#5b8a3d', '#37602c']), .8); }
-    solid(c, .4);
-  };
+  const spotsFor = [[], [], [], []];
+  const tree = (c, h = 1, kind = 0) => { const v = kind ? 3 : Math.floor(rnd(3)); spotsFor[v].push({ m: place(V(c.x, 0, c.z), rnd(6.28), V(h * rnd(1.15, 1.45), h * rnd(1.15, 1.5), h * rnd(1.15, 1.45))), c: new T.Color().setHSL(rnd(.95, 1), 0, rnd(.8, 1)) }); solid(c, .4); };
   for (let i = 0; i < 40; i++) { const b = i * 9 + 3; if (!nearRoad(b, 3.5, 'inner')) tree(pol(rnd(87, 92), b), rnd(.8, 1.15)); }
   for (let i = 0; i < 20; i++) { const b = i * 18 + 9; if (!nearRoad(b, 6, 'inner') && !out.amph(b)) tree(pol(46, b), 1, 1); }
   for (let b = 0; b < 360; b += 3) if (!nearRoad(b, 2.4) && !(b > 212 && b < 273)) tree(pol(343.8, b), rnd(.9, 1.3));
   for (let b = 191; b < 236; b += 4.5) if (Math.abs(diff(b, 205)) > 7) for (const r of [180, 205, 232, 262, 288]) tree(pol(r, b), rnd(.8, 1.1));
   for (let i = 0; i < 260; i++) { const b = rnd(360); if (!nearRoad(b, 3) && !(b > 214 && b < 253)) tree(pol(rnd(455, 595), b), rnd(1, 1.7)); }
   for (const q of roads.filter(q => q.out)) for (let r = q.n === 'Janpath' ? 420 : 362; r < 590; r += 17) for (const s of [-1, 1]) { const c = pol(r, q.b), k = 14 * s; tree(V(c.x + k * Math.cos(q.b * D), 0, c.z + k * Math.sin(q.b * D)), rnd(.9, 1.3)); }
-  for (let b = 0; b < 360; b += 2) if (!nearRoad(b, 3, 'inner')) { leaf.ring(R.lawn - 1.4, R.lawn - .4, b, b + 2, .9, b % 4 ? '#4f7d38' : '#46722f', .8); }
+  for (let b = 0; b < 360; b += 2) if (!nearRoad(b, 3, 'inner')) { leaf.ring(R.lawn - 1.25, R.lawn - .55, b, b + 2, .8, '#3c5a28', .7); for (let k = 0; k < 26; k++) { const c = pol(R.lawn - .9 + rnd(-.4, .4), b + rnd(2), rnd(.3, .95)); out_leaf.card(c, .75, new T.Euler(rnd(6), rnd(6), rnd(6)), pick(['#7d9c48', '#8fae52', '#698a3e']), pol(R.lawn - .9, b + 1, 0)); } }
   for (let b = 6; b < 360; b += 12) for (const r of [55.8, 98]) if (!nearRoad(b, 4, 'inner') && !(out.amph(b) && r < 80)) {
     const c = pol(r, b); wood.at(c.x, .16, c.z, -b * D); for (const z of [-.18, 0, .18]) wood.box(0, .45, z, 1.9, .06, .14, '#8a5a35'); wood.box(0, .65, .26, 1.9, .3, .05, '#8a5a35'); for (const x of [-.8, .8]) wood.box(x, 0, 0, .08, .46, .5, '#2d2d2d'); solid(c, .7);
   } wood.at(0, 0, 0);
@@ -162,6 +160,30 @@ export function buildCity(scene) {
     for (let e = a + g + st; e < b - g - st / 2; e += st) { const c = pol(face, e), ry = ring === 'in' ? Math.PI - e * D : -e * D; win.at(c.x, 0, c.z, ry).box(0, 6.2, 0, 1.4, 1.7, .16); p.at(c.x, 0, c.z, ry); p.box(0, 6, .1, 1.7, .12, .3, '#f3ecdf'); const col = pick(['#8a938f', '#6d5f4c', '#7b3b2a', '#3f5a6b', '#9a8f7c']); p.box(0, .1, .06, 2.7, 2.8, .1, col); if (rnd() < .55) p.box(0, 3.1, .12, 3, .7, .12, pick(['#c8452f', '#2f6f8f', '#e0b23c', '#f3ecdf', '#3f7d58'])); if (rnd() < .4) p.box(1.3, 5, .35, .9, .65, .5, '#dedbd2'); }
   }
   p.at(0, 0, 0); city.add(win.mesh(mats.window, false));
+
+  // three broadleaf shapes and a palm, repeated with their own size, turn and shade
+  for (let v = 0; v < 3; v++) {
+    const t = new Batch(.6), f = new Batch(), H = [3.4, 2.9, 4.1][v], up = V(0, H + 1, 0), greens = [['#7d9c48', '#9ab458', '#648538'], ['#88a24a', '#a8b862', '#6f8c3e'], ['#6b9150', '#86aa5c', '#547c40']][v];
+    t.loft([[0, .42, .4], [.5, .27, .27], [H * .6, .22, .21, .08], [H, .19, .18, .16]], '#6d5a47', 0, 0, 9);
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + v, l = rnd(1.6, 2.6), d = V(Math.sin(a) * .8, rnd(.7, 1.1), Math.cos(a) * .8).normalize(), m = new T.Matrix4().compose(V(0, H - .3, .15).addScaledVector(d, l / 2), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d), V(1, l, 1)); t.add(new T.CylinderGeometry(.05, .13, 1, 6), m, '#66533f'); }
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + v, rr = i ? rnd(1.1, 2) : 0, c = V(Math.sin(a) * rr, H + 1.3 + rnd(-.5, 1.7), Math.cos(a) * rr), s = rnd(.9, 1.35); for (let k = 0; k < 15; k++) { const u = rnd(6.28), q = Math.acos(rnd(-.75, 1)), n = V(Math.sin(q) * Math.sin(u), Math.cos(q) * .8, Math.sin(q) * Math.cos(u)); f.card(c.clone().addScaledVector(n, s), rnd(1.1, 1.6), new T.Euler(rnd(6.28), rnd(6.28), rnd(6.28)), pick(greens), up); } }
+    city.add(instanced(t.geo(), mats.plain, spotsFor[v]), instanced(f.geo(), mats.foliage, spotsFor[v]));
+  }
+  { const t = new Batch(.6), f = new Batch(), H = 7.4; t.loft([[0, .34, .34], [.4, .22, .22], [H * .6, .17, .17, .1], [H, .15, .15, .22]], '#8b7c68', 0, 0, 9); for (let i = 0; i < 15; i++) t.cyl(0, .5 + i * .45, .02 + i * .013, .205 - i * .003, .19 - i * .003, .07, '#75664f', 9);
+    for (let i = 0; i < 15; i++) { const a = i * .84, e = rnd(-.1, .75); let q = V(0, H, .22); for (let k = 0; k < 3; k++) { const pitch = e - k * .55, d = V(Math.sin(a) * Math.cos(pitch), Math.sin(pitch), Math.cos(a) * Math.cos(pitch)), L = 1.15, c = q.clone().addScaledVector(d, L / 2); const b0 = f.p.length; f.card(V(0, 0, 0), L * 3, new T.Euler(0, 0, 0), pick(['#84a04c', '#97ad58', '#6f8e42']), V(0, -4, 0), 1.7);
+      const side = V(Math.cos(a), 0, -Math.sin(a)); for (let n = 0; n < 4; n++) { const X = [-1, 1, 1, -1][n], Y = [-1, -1, 1, 1][n], z = c.clone().addScaledVector(d, X * L / 2).addScaledVector(side, Y * .85 * (k === 2 ? .8 : 1)); z.y -= .12; f.p.splice(b0 + n * 3, 3, z.x, z.y, z.z); f.n.splice(b0 + n * 3, 3, d.x * .3, .95, d.z * .3); f.u.splice(b0 / 3 * 2 + n * 2, 2, (k + (X + 1) / 2) / 3, (Y + 1) / 2); } q.addScaledVector(d, L); } }
+    city.add(instanced(t.geo(), mats.plain, spotsFor[3]), instanced(f.geo(), mats.frond, spotsFor[3])); }
+
+  // lived-in clutter: air conditioners, water tanks, plants, cables, standees
+  for (const u of units) {
+    const on = (x, z) => toWorld(u, x, z);
+    if (rnd() < .6) { const c = on(rnd(-3.5, 3.5), 2.25); p.at(c.x, 0, c.z, u.ry); p.box(0, 7.6, 0, .95, .62, .4, '#d9d6cd'); p.cyl(-.15, 7.72, .19, .22, .22, .02, '#77756f', 12); metal.at(c.x, 0, c.z, u.ry).box(.42, 6.6, .05, .03, 1.1, .03, '#444'); }
+    if (rnd() < .4) { const c = on(rnd(-3, 3), rnd(-11, -4)); p.at(c.x, 0, c.z, u.ry); p.cyl(0, 10.9, 0, .75, .72, 1.5, '#1f2224', 16); p.cyl(0, 12.4, 0, .7, .3, .25, '#1f2224', 16); }
+    if (rnd() < .3) { const c = on(rnd(-3, 3), rnd(-12, -3)); p.at(c.x, 0, c.z, u.ry + rnd(1)); p.box(0, 10.9, 0, rnd(1.6, 3), rnd(1.6, 2.4), 2.2, pick(['#cfc3ae', '#b9ae9b', '#d9cfbd'])); }
+    if (rnd() < .35) { const c = on(pick([-3.1, 3.1]), 4.55); p.at(c.x, .3, c.z); p.loft([[0, .2, .2], [.42, .3, .3], [.45, .24, .24]], '#a5583a'); for (let k = 0; k < 16; k++) out_leaf.card(V(c.x + rnd(-.3, .3), 1 + rnd(.8), c.z + rnd(-.3, .3)), .6, new T.Euler(rnd(6), rnd(6), rnd(6)), pick(['#7d9c48', '#8fae52']), V(c.x, .6, c.z)); }
+    if (u.shop && rnd() < .3) { const c = on(2.6, 3.4); p.at(c.x, .3, c.z, u.ry + rnd(-.4, .4)); p.box(0, 0, 0, .7, 1.15, .06, '#2b2622', 0, -.16); p.box(0, .16, .05, .58, .85, .03, u.shop.bg, 0, -.16); p.box(0, .62, .09, .4, .1, .03, u.shop.ink, 0, -.16); p.box(0, .42, .11, .3, .05, .03, u.shop.ink, 0, -.16); solid(c, .3); }
+  }
+  p.at(0, 0, 0); metal.at(0, 0, 0); city.add(out_leaf.mesh(mats.foliage));
 
   // road name boards, bollards, bins
   const plates = [];
@@ -222,7 +244,7 @@ function landmarks(p, water, leaf, city, metal) {
   // Jantar Mantar
   const red = '#b5532f'; at(480, 218); block(0); const S = (x, z, r) => solids.push([frame.c.x + Math.cos(frame.ry) * x + Math.sin(frame.ry) * z, frame.c.z - Math.sin(frame.ry) * x + Math.cos(frame.ry) * z, r]);
   for (let i = 0; i < 26; i++) p.box(0, 0, -12 + i, 3.4, .5 + i * .78, 1, red); for (const s of [-1, 1]) { for (let k = 0; k <= 10; k++) { const a = k / 10 * 1.35; p.box(s * (2 + 11 * Math.sin(a)), 0, 1, 1.5, .8 + 11 * (1 - Math.cos(a)), 2.4, red); } } p.cyl(0, 20.5, 13, 1.2, 1.2, 1.6, red, 10); S(0, 0, 4); S(0, 9, 5); S(9, 1, 4.5); S(-9, 1, 4.5);
-  for (const x of [-26, -44]) { for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; p.box(x + 7.5 * Math.cos(a), 0, 4 + 7.5 * Math.sin(a), 1.1, 7, 1.1, red, -a); } p.cyl(x, 0, 4, .5, .5, 7, red, 12); S(x, 4, 8.4); } for (const s of [-1, 1]) for (let k = 0; k < 9; k++) { const a = k / 8 * Math.PI; p.box(28 + s * 6 + 5 * Math.cos(a), 1 + 5.4 * Math.sin(a) - .4, 4, 1.7, 1.5, 1.6, red); } S(28, 4, 10); label('जंतर मंतर', 'Jantar Mantar', 3.4, 20, 8);
+  for (const x of [-26, -44]) { for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; p.box(x + 7.5 * Math.cos(a), 0, 4 + 7.5 * Math.sin(a), 1.1, 7, 1.1, red, -a); } p.cyl(x, 0, 4, .5, .5, 7, red, 12); S(x, 4, 8.4); } for (const s of [-1, 1]) { for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI; p.box(28 + s * 6 + 5 * Math.cos(a), 1 + 5.4 * Math.sin(a) - .4, 4, 1.3, 1.3, 1.6, red); } for (const q of [-5, 5]) p.box(28 + s * 6 + q, 0, 4, 1.3, 1.2, 1.6, red); } S(28, 4, 10); label('जंतर मंतर', 'Jantar Mantar', 3.4, 20, 8);
   // Janpath market
   for (let r = 362; r < 415; r += 4.4) for (const s of [-1, 1]) { const c = pol(r, 184), A = 184 * D, x = c.x + s * 13.8 * Math.cos(A), z = c.z + s * 13.8 * Math.sin(A); for (const k of [p, leaf]) k.at(x, .16, z, -A - s * Math.PI / 2); const col = pick(['#c8452f', '#2f6f8f', '#d89a2b', '#5b8a4a', '#8a3a6a']); p.box(0, 2.6, .4, 4.2, .1, 3.2, col, 0, .12); for (const q of [-2, 2]) p.box(q, 0, 1.6, .07, 2.5, .07, '#7b6a55'); p.box(0, 0, -1.1, 4.2, 2.6, .1, '#e8dcc6'); p.box(0, 0, .2, 3.4, .75, 1, '#8b6a48'); for (let i = 0; i < 9; i++) p.box(-1.8 + i * .45, 1.1, -.9, .34, 1.1, .12, pick(['#d1495b', '#edae49', '#00798c', '#f3e9d2', '#7b2d57', '#30638e', '#66a182'])); for (let i = 0; i < 8; i++) p.box(-1.4 + i * .4, .75, .2 + rnd(-.3, .3), .26, .12, .3, pick(['#d9a441', '#c0392b', '#1f7a8c', '#f2e2c4'])); solids.push([x, z, 1.9]); spots.push({ x: x - s * 2.2 * Math.cos(A), z: z - s * 2.2 * Math.sin(A), r: 2.1, type: 'cart', name: 'जनपथ मार्केट', items: ['ऑक्सीडाइज़्ड झुमके', 'कॉटन कुर्ती', 'Tote bag', 'कढ़ाई वाली जूती'], label: 'जनपथ मार्केट: मोल-भाव करें' }); }
   for (const k of [p, metal, leaf]) k.at(0, 0, 0);
