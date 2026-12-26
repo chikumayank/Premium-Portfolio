@@ -50,6 +50,12 @@ A text dossier (December 2026) supplied by the owner is the source for: Snow Whi
 
 `main.js` keeps a wallet, bargaining, held food (E to eat), replies while talking (1-3), a direction arrow, photos (P) and fourteen goals (G). In a shop E takes an article off the shelf to turn, try on in front of a mirror, buy or put back; in a restaurant E sits the player at an empty chair and a waiter brings the order. The last shirt bought is remembered. Finished goals are remembered in the browser. `people.js` dyes each person's clothes so few look alike.
 
+## Vehicles and the first mission
+
+- `ride.js`: F or the yellow button offers six vehicles and sets the chosen one on the road in front of you. Left alone, the steering follows the ring road (`follow`). It also holds the first driving lesson, the arrows painted along the way (`way`), the mark at the goal and the round map that turns with you (`radar`). R puts a stuck vehicle back on the road.
+- `story.js`: the opening. A friend rings, an auto is waiting, you fetch the friend from Odeon and drive to Wenger's. Its lines are `STORY` in `talk.js`.
+- Driving camera, wider view and blur with speed, engine sound and collisions are in `main.js` (`drive`, `engine`, `fast`).
+
 ## Talk, feelings, work and clothes
 
 - `talk.js` holds every spoken line: `TALKS` (branching conversations with a feeling, a gesture and the player's answers), `SAYS` (reactions, shop and work remarks), `ORDERS`, `CRIES`. `{a|b}` is the wording for a man or a woman.

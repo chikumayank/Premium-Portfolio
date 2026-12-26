@@ -146,13 +146,15 @@ export const ORDERS = [['एक चाय और दो समोसे।', [1,
 // things the player says outside a talk
 export const MINE = { sorry: 'सॉरी सॉरी, गलती हो गई।', hello: 'नमस्ते!', work: 'भैया, कोई काम मिलेगा?', less: 'थोड़ा कम कीजिए ना।', take: 'ठीक है, दे दीजिए।', go: 'रहने दो, आगे देख लेंगे।', show: 'दूसरा दिखाइए ना।', here: 'ये लीजिए, आपका पैकेट।', get: 'आइए, बैठिए।' };
 /** the feeling behind each kind of remark */
+/** the first mission: your friend Bunty */
+export const STORY = { call: 'हैलो! अरे भाई, कहाँ है तू? मैं ओडियन के सामने खड़ा हूँ, कब से!', coming: 'आ रहा हूँ यार, बस पाँच मिनट!', uncle: 'पाँच मिनट नहीं, अभी आ! मेरे मामा की ऑटो वहीं खड़ी है, चाबी लगी हुई है। उठा और आ जा!', in: 'आ गया मेरा शेर! चल, अब वेंगर्स चलते हैं। भूख से जान जा रही है।', chat: ['वो देख, तिरंगा! रात को ना, पूरा पार्क चमकता है इसके नीचे।', 'सुन, पैसे की ज़रूरत है ना तुझे? ऑटो चला, पैकेट पहुँचा, यहाँ काम की कोई कमी नहीं है।', 'यार, दिल्ली की शाम की बात ही अलग है। कहीं और मन ही नहीं लगता।'], crash: 'अरे धीरे चला यार! मामा की ऑटो है, मेरी नहीं!', here: 'बस बस, यहीं रोक दे। मज़ा आ गया! ये ले, तेल के पैसे।', free: 'अब ये पूरा शहर तेरा है। घूम, कमा, और मज़े कर! मिलते हैं।' };
 export const FEEL = { bump: 'worry', bump2: 'angry', sorry: 'smile', car: 'scared', horn: 'angry', run: 'surprise', stare: 'surprise', hello: 'happy', dress: 'happy', suit: 'happy', kurta: 'laugh', camera: 'happy', rain: 'worry', busy: 'worry', friend: 'happy', grudge: 'angry', forgive: 'smile', seat: 'smile', work: 'smile', welcome: 'happy', table: 'happy', order: 'smile', wait: 'smile', served: 'happy', show: 'smile', suits: 'happy', sold: 'happy', poor: 'sad', leave: 'smile', ask: 'smile', ask2: 'worry', ask3: 'smile', back: 'surprise', deal: 'laugh', jobyes: 'happy', parcel: 'smile', arrive: 'happy', late: 'angry', shift: 'worry', right: 'happy', wrong: 'angry', wages: 'happy', sloppy: 'worry', hail: 'smile', ride: 'smile', riding: 'smile', jerk: 'angry', there: 'happy', there2: 'worry', best: 'happy', pose: 'smile', paidpic: 'happy' };
 export const said = (t, fem) => t.replace(/\{([^|}]*)\|([^}]*)\}/g, fem ? '$2' : '$1');
 /** every line that needs a voice: [words, 'm' | 'f' | 'p'], p the player */
 export function lines() {
   const L = new Map(), put = (t, who, by = '', feel = '') => { const s = said(t, who === 'f'); if (!L.has(who + s)) L.set(who + s, [s, who, by, feel]); }, both = (t, by, feel) => { put(t, 'm', by, feel); put(t, 'f', by, feel); };
   for (const q of TALKS) for (const k in q.n) { const s = q.n[k]; if (!q.fem) put(s.say, 'm', q.id, s.feel); if (q.id !== 'uncle' && q.id !== 'earn') put(s.say, 'f', q.id, s.feel); for (const o of s.opts) put(o[0], 'p'); }
-  for (const k in SAYS) for (const t of SAYS[k]) both(t, 'say', FEEL[k]); for (const [t] of ORDERS) both(t); for (const k in MINE) put(MINE[k], 'p');
+  for (const k in SAYS) for (const t of SAYS[k]) both(t, 'say', FEEL[k]); for (const [t] of ORDERS) both(t); for (const k in MINE) put(MINE[k], 'p'); for (const k in STORY) for (const t of [STORY[k]].flat()) put(t, k === 'coming' ? 'p' : 'm', 'bunty', 'happy');
   return [...L.values()];
 }
 // the calls of the street sellers, and the platform
