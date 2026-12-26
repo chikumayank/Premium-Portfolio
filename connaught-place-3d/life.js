@@ -24,11 +24,13 @@ export function traffic(city, touch) {
   for (let b = 0; b < 360; b += 1.25) if (!near.some(q => Math.abs(diff(b, q.b)) < 4.5) && rnd() < .8) { const c = pol(145.6, b), k = rnd() < .72 ? 'car' : rnd() < .5 ? 'auto' : rnd() < .4 ? 'taxi' : 'moto', m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4().makeRotationY(-b * D + .5 + (rnd() < .3 ? Math.PI : 0)).setPosition(c)); parked.push(e); }
   // Middle Circle: scooters in rows, cars along the kerb, wherever no hawker or crossing is
   for (const [r, s] of [[226.3, 0], [243.8, 1]]) for (let b = s * .6; b < 360;) { const two = rnd() < .5, n = two ? 3 + Math.floor(rnd(4)) : 1, slant = !two && rnd() < .8, w = two ? n * .22 + .3 : slant ? .82 : 1.45; if (rnd() < .82 && inMiddle(b + w / 2, 5) && !LANE.some(q => Math.abs(q[1] - r) < 4 && Math.abs(diff(b + w / 2, q[2])) < 1 + w / 2) && !LANE_CARTS.some(q => Math.abs(diff(b + w / 2, q)) < 1 + w / 2)) for (let i = 0; i < n; i++) { const e = b + (two ? .25 + i * .22 : w / 2), k = two ? 'moto' : rnd() < .8 ? 'car' : 'auto', m = model(k); parked.push(fleet.add(m, paint(k, m), new T.Matrix4().makeRotationY(-e * D + (two ? (s ? 0 : Math.PI) + rnd(-.12, .12) : slant ? (s ? .62 : Math.PI + .62) + rnd(-.05, .05) : Math.PI / 2 + (rnd() < .5 ? Math.PI : 0) + rnd(-.03, .03))).setPosition(pol(two ? r + (s ? .3 : -.3) : slant ? r + (s ? -.5 : .5) : r, e)))); } b += w + (rnd() < .3 ? rnd(.6, 2) : .15); }
-  return { fleet, list, parked, tick(dt, px, pz, me = 0) {
-    const pr = Math.hypot(px, pz), pb = Math.atan2(px, -pz) / D; let horn = 0;
+  return { fleet, list, parked, honks: [], tick(dt, px, pz, me = 0, cross = []) {
+    const pr = Math.hypot(px, pz), pb = Math.atan2(px, -pz) / D; let horn = 0; this.honks.length = 0;
     for (const c of list) {
       let room = 99; for (const o of list) if (o !== c && o.r === c.r) { const g = ((o.a - c.a + 720) % 360) * D * c.r - o.h - c.h; if (g < room) room = g; }
       if (Math.abs(pr - c.r) < 2.4 + me * .4) { const g = ((pb - c.a + 720) % 360) * D * c.r - c.h - 1 - me; if (g < room) { room = g; if (g < 5 && g > -2 && c.v < 1.5) horn = c.r; } }
+      if (c.ring === 'in') for (const q of cross) { const g0 = (c.r - q.r) * q.dir; if (g0 > -1.3 && g0 < 3.8) { const g = ((q.a - c.a + 720) % 360) * D * c.r - c.h - 1.2; if (g < room) room = g; } } // people on the crossing go first
+      if (c.v < .7) { c.held = (c.held || 0) + dt; if (c.held > 2.2 && Math.random() < dt * .1) { const q = c.e.m.elements; this.honks.push({ k: c.e.k, x: q[12], z: q[14] }); } } else c.held = 0;
       const v = c.v; c.v += (Math.min(c.v0, Math.max(0, (room - 1.6) * .9)) - c.v) * Math.min(1, dt * 2.5); c.a = (c.a + c.v * dt / c.r / D) % 360;
       const e = c.e, two = e.k === 'moto' || e.k === 'scooter', acc = (c.v - v) / Math.max(dt, .001), p = pol(c.r, c.a, .01); e.spin += c.v * dt; e.steer = (fleet.G[e.k].L || 4) * .6 / c.r;
       e.m.makeRotationFromEuler(new T.Euler(-Math.max(-.02, Math.min(.02, acc * .004)), Math.PI / 2 - c.a * D, two ? Math.sin(performance.now() / 900 + c.sway) * .025 : 0, 'YXZ')).setPosition(p); carry(e);
@@ -44,8 +46,8 @@ export const CHAT = [
 ];
 export const lineFor = e => pick(['sit', 'eat', 'chat', 'grass'].includes(e.kind) ? SEAT : ['serve', 'cook', 'till', 'fold', 'wipe'].includes(e.kind) ? WORK : LINES);
 
-export function crowd(city, vendors) {
-  const N = 250, P = [], sc = new T.Matrix4(), lift = r => r < 97 ? .16 : r > 162.7 && r < 169 || r > 292 && r < 298.3 ? .31 : r > 223.7 && r < 246.3 ? .02 : .16;
+export function crowd(city, vendors, touch) {
+  const N = touch ? 230 : 330, P = [], sc = new T.Matrix4(), lift = r => r < 97 ? .16 : r > 162.7 && r < 169 || r > 292 && r < 298.3 ? .31 : r > 223.7 && r < 246.3 ? .02 : .16;
   const walker = (r, a, dir, kind = 'walk', who = Math.floor(rnd(15))) => { const e = folk.add(new T.Matrix4(), kind, who, 'city'), c = clips[e.c], p = { r, r0: r, a, dir, e, s: rnd(.95, 1.04), f: rnd(.9, 1.08), rest: 0, face: 0 }; e.led = 1; e.walker = p; if (kind === 'walk' && rnd() < .42) { e.holds = e.i > 8 && e.i < 14 && rnd() < .6 ? 'purse' : 'bag'; e.tone = pick(['#efe4cb', '#c8452f', '#f4f2ec', '#2f6f8f', '#c4161c', '#e0a030', '#1d1d1d', '#3f7d58']); } p.v = e.stride / c.sec; P.push(p); return p; };
   for (let i = 0; i < N; i++) { const z = rnd(), r = z < .5 ? (rnd() < .5 ? rnd(160.6, 162) : rnd(165.1, 166.9)) : z < .8 ? (rnd() < .5 ? rnd(294.3, 296) : rnd(299.4, 301.5)) : z < .89 ? rnd(105, 106) : rnd(60, 82), a = rnd(360), dir = rnd() < .5 ? 1 : -1; walker(r, a, dir); if (rnd() < .28) { const q = walker(r + (r > 160 && r < 167 ? .75 : .8), a + .1 * 160 / r, dir), o = P.at(-2); q.v = o.v; q.f = o.f; } } // some walk in twos
   for (let i = 0; i < 64; i++) walker(pick([rnd(222.7, 223.4), rnd(230.2, 231.6), rnd(238.4, 239.9), rnd(246.6, 247.3)]), rnd(360), rnd() < .5 ? 1 : -1);
@@ -59,9 +61,9 @@ export function crowd(city, vendors) {
   for (const [r, b] of [[161, 262], [107, 60], [161, 312], [302, 70], [66, 285]]) { const c = pol(r, b); st.at(c.x, .16, c.z, rnd(6)); const k = pick(['#a77a4a', '#3a2a20', '#cdb48c']); // street dogs
     hull(st, [[-.36, .07, .42, .56, .9], [-.28, .12, .35, .59, .9], [-.05, .12, .32, .57, .9], [.16, .14, .3, .6, .9], [.27, .11, .38, .66, .9], [.38, .075, .56, .76, 1], [.44, .08, .62, .82, 1], [.52, .075, .64, .82, 1], [.58, .045, .64, .75, 1], [.69, .035, .645, .72, 1], [.72, .012, .665, .7, 1]], k, 14); for (const s of [-1, 1]) { st.loft([[.8, .03, .02, .46], [.86, .025, .012, .465], [.9, .004, .004, .47]], k, s * .055, 0, 8); st.ball(s * .035, .745, .585, .011, '#0c0a09'); for (const z of [-.25, .2]) st.loft([[0, .032, .045, .012], [.04, .026, .03], [.22, .024, .028, z < 0 ? -.03 : 0], [.42, .05, .07]], k, s * .075, z, 8); } st.ball(0, .69, .715, .018, '#0c0a09'); st.loft([[.5, .025, .025, -.35], [.6, .02, .02, -.45], [.72, .016, .016, -.48], [.8, .005, .005, -.44]], k, 0, 0, 7); }
   city.add(st.mesh(mats.plain)); for (const q of st.people) folk.add(q.m, q.kind, q.i, 'city');
-  return { P, tick(dt, t, px, pz) {
-    for (const p of P) {
-      const e = p.e, c = pol(p.r, p.a), dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz), tx = Math.cos(p.a * D) * p.dir, tz = Math.sin(p.a * D) * p.dir, ahead = -(dx * tx + dz * tz); let side = 0, go = p.rest <= 0;
+  return { P, busy: 1, tick(dt, t, px, pz) {
+    for (let i = 0; i < P.length; i++) { const p = P[i];
+      const e = p.e, c = pol(p.r, p.a), dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz), tx = Math.cos(p.a * D) * p.dir, tz = Math.sin(p.a * D) * p.dir, ahead = -(dx * tx + dz * tz); let side = 0, go = p.rest <= 0; if (d > 45 || !e.hide === (i * .618 % 1 > this.busy) && d > 28) e.hide = i * .618 % 1 > this.busy ? 1 : 0; if (e.hide && d > 60) continue;
       if (p.rest > 0) p.rest -= dt; else if (d < 3.4 && ahead > -.3) { const pr = Math.hypot(px, pz); side = pr > p.r ? -1 : 1; if (d < .75) go = false; } // step round whoever is in the way
       const want = p.r0 + side * .95; p.r += Math.max(-.9 * dt, Math.min(.9 * dt, want - p.r));
       if (go) { if (e.kind === 'wait' || e.kind === 'talk') { e.play(p.run || 'walk'); } const v = p.v * p.f; p.a += p.dir * v * dt / p.r / D; e.t = (e.t + v * dt / (e.stride * p.s)) % 1; e.led = 1; p.face = Math.PI / 2 - p.a * D + (p.dir < 0 ? Math.PI : 0) + side * -.0; }

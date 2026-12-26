@@ -26,6 +26,12 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 - `kit.js` replaces three.js' fog with haze that brightens towards the sun. `Fleet.beams` in `vehicles.js` adds headlight pools and glare to vehicles with `run` set; `DUST` dirties the paint, differently on each one.
 - `stout` in `people.js` varies the build of people who share a figure.
 
+## Sound and errands
+
+- `sound.js` computes every sound once when sound is switched on (`RECIPES`) and plays it from where it happens; there are no recordings. `CRIES` holds what sellers shout. Speech uses the device's own Hindi voice; without one, hawkers call wordlessly.
+- `goers.js` moves people between shops, metro gates and the zebra crossings (`ZEBRA`). Traffic in the inner road stops for them. They restart near the player, so a few dozen are enough.
+- `bustle` in `main.js` sets how busy it is by the hour.
+
 ## Guided tour and rendering
 
 - `tour.js` lists the tour shots (camera from/to, what it looks at, Hindi caption). "सैर शुरू करें" plays them in a loop; the viewer can skip, go back or take over on foot.

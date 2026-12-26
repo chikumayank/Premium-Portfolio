@@ -85,7 +85,7 @@ function shopParts() {
 const floorOf = { cafe: 'wood', bar: 'wood', books: 'wood', shoes: 'wood', khadi: 'wood', art: 'wood', sport: 'wood', bakery: 'terrazzo', shake: 'terrazzo', south: 'terrazzo', fast: 'terrazzo', toys: 'terrazzo', sweets: 'terrazzo', cinema: 'terrazzo' };
 const tint = { cafe: '#dcc3a0', bakery: '#f3e2c4', shake: '#eef0ea', resto: '#eadcc0', south: '#f0dcae', sweets: '#fbeed6', fast: '#f4e3cf', bar: '#8a6248', cloth: '#f7f5f0', sport: '#e6e9ec', shoes: '#efe5d6', khadi: '#ecd9b6', watch: '#cdd3d8', jewel: '#ecd8dc', books: '#d8b98a', beauty: '#fbe9ec', tech: '#e3e9ee', toys: '#fdf3d0', art: '#ffffff', cinema: '#5a1c24' };
 
-export const FENCE = 152.45, fenced = b => { b = (b + 360) % 360; const k = b % 15; return k > 2.2 && k < 11 && !nearRoad(b, 4.6, 'inner') && !(b > 184 && b < 243) && !gates.some(q => Math.abs(diff(b, q[1])) < 2.4) && !carts.some(q => q[1] > 150 && q[1] < 160 && Math.abs(diff(b, q[2])) < 1.6); };
+export const FENCE = 152.45, fenced = b => { b = (b + 360) % 360; const k = b % 15; return k > 2.2 && k < 11 && !nearRoad(b, 6.6, 'inner') && !(b > 184 && b < 243) && !gates.some(q => Math.abs(diff(b, q[1])) < 2.4) && !carts.some(q => q[1] > 150 && q[1] < 160 && Math.abs(diff(b, q[2])) < 1.6); };
 export const solids = []; // round obstacles: x, z, radius
 export const spots = [];  // things that answer to E: {x,z,r,label,...}
 export const potted = (b, x, y, z, s = 1.3) => { b.prop('pot', x, y, z, rnd(6), s); for (let i = 0; i < 3; i++) b.prop('shrub', x + rnd(-.08, .08) * s, y + .24 * s, z + rnd(-.08, .08) * s, rnd(6), s * rnd(1.5, 2.1)); };
@@ -122,6 +122,7 @@ export function buildCity(scene) {
   pave.ring(R.inRoad + 3, R.outKerb, 187.1, 239.4, .15, '#cbbda5', .15); grass.ring(172, 296, 190, 200, .24, '#6f9448', .1); grass.ring(172, 296, 212, 236, .24, '#6f9448', .1);
   for (const [r, n] of [[126.5, 72], [322, 180]]) for (let i = 0; i < n; i++) paint.ring(r - .08, r + .08, i * 360 / n, i * 360 / n + 180 / n, .015, '#f2efe4');
   for (const q of roads) for (const r of [...(q.inner ? [R.parkEdge + 1.5, R.outKerb + 1] : []), ...(q.out ? [R.outRoad - 5] : [])]) for (let i = -5; i <= 5; i++) { const c = pol(r + 1.4, q.b + (i * 1.15 / r) / D); paint.at(c.x, 0, c.z, -q.b * D).box(0, .012, 0, .55, .012, 3.4, '#f4f1e8'); }
+  for (const q of roads.filter(q => q.inner)) for (let r = R.parkEdge + 1.4; r < R.inRoad - .8; r += 1.25) { const c = pol(r, q.b + 5); paint.at(c.x, 0, c.z, -(q.b + 5) * D).box(0, .013, 0, 5.2, .012, .58, '#f4f1e8'); } // zebra crossings from the arcade to the park
   paint.at(0, 0, 0);
 
   // Central Park
