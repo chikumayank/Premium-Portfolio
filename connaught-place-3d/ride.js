@@ -2,7 +2,7 @@
 import { T, D, pol, bearing, diff, tex, canvas } from './kit.js';
 import { roads } from './data.js';
 const $ = i => document.getElementById(i);
-export const RIDES = [['auto', 'Auto', 'दिल्ली की शान'], ['scooter', 'Scooter', 'आराम से निकल जाए'], ['moto', 'Bike', 'सबसे फुर्तीली'], ['sedan', 'Car', 'तेज़ और आरामदायक'], ['suv', 'SUV', 'ऊँची और भारी'], ['taxi', 'Taxi', 'आरामदायक सवारी']];
+export const RIDES = [['auto', 'Auto', 'दिल्ली की शान'], ['scooter', 'Scooter', 'आराम से निकल जाए'], ['moto', 'Bike', 'सबसे फुर्तीली'], ['sedan', 'Car', 'तेज़ और आरामदायक'], ['suv', 'SUV', 'ऊँची और भारी'], ['taxi', 'Taxi', 'आरामदायक सवारी'], ['hatch', 'छोटी कार', 'तंग जगह में आसान'], ['muv', 'बड़ी गाड़ी', 'पूरे परिवार के लिए']];
 const IN = 137, OUT = 322, WALK_IN = 156, WALK_OUT = 302, inner = roads.filter(q => q.inner);
 
 /** c: P, cars, group, ground, hits, car(), level(), go(p, x, z), getIn(e), leave(), toast, now(), target(), keys */

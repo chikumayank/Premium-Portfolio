@@ -6,7 +6,7 @@ import { folk, clips } from './people.js';
 import { Fleet, hull } from './vehicles.js';
 const LANE_CARTS = [14, 48, 88, 135, 160, 262, 288, 318, 22, 97, 268, 331];
 const COLS = { auto: ['#fff'], taxi: ['#f4f4f2'], car: ['#f4f4f2', '#f4f4f2', '#c3c8cc', '#8d949a', '#7b1a22', '#1d2226', '#27476f', '#d9d2c2', '#5c3a25'], bus: ['#2f8a4a', '#2f8a4a', '#b3342a', '#2a6fae'], moto: ['#a81d26', '#1d2226', '#1f4f7a', '#55595c'], scooter: ['#c9ced2', '#f1efe8', '#7a1f2b', '#2d6a78', '#d8a531'] };
-const model = k => k === 'car' ? pick(['sedan', 'hatch', 'hatch', 'suv']) : k === 'moto' ? pick(['moto', 'scooter']) : k, paint = (k, m) => pick(COLS[m] || COLS[k] || COLS.car);
+let turn = 0; const kin = k => k === 'hatch' && ++turn % 5 < 2 ? 'tall' : k === 'suv' && ++turn % 2 ? 'muv' : k, model = k => k === 'car' ? kin(pick(['sedan', 'hatch', 'hatch', 'suv'])) : k === 'moto' ? pick(['moto', 'scooter']) : k, paint = (k, m) => pick(COLS[m] || COLS[k] || COLS.car);
 /** put the people who belong on a vehicle onto it; they follow its matrix */
 export function mount(fleet, e, all) {
   const def = fleet.G[e.k]; e.on = []; for (const [x, z, kind, sc, y] of def.rider) { const s = sc || 1, f = folk.add(new T.Matrix4(), kind, pick(e.k === 'auto' ? [0, 1, 3] : [0, 1, 3, 5, 6, 8]), 'city', e); if (e.k === 'auto') f.dye = [...pick([[.30, .22, .12], [.26, .27, .28], [.33, .26, .16]]), 1]; e.on.push([f, new T.Matrix4().makeScale(s, s, s).setPosition(x, y - .62 * s, z)]); }
