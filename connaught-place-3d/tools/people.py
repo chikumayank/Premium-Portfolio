@@ -117,7 +117,12 @@ C = [
  ('female', 0, -.2, .2, 'young_caucasian_female2', (.88, .79, .70), 'female_casualsuit01', K((.40, .48, .58), .42, (.84, .80, .72)), .95, 'long01', .45, 'shoes04'),
  ('female', .6, .5, -.2, 'middleage_asian_female', S3, 'female_casualsuit01', K((.30, .48, .42), .42, (.30, .48, .42)), 1, 'rehmanpolanski_hair_bun_brown', .5, 'shoes03'),
  ('male', .45, .4, 0, 'middleage_caucasian_male', S3, 'male_casualsuit02', K((.36, .44, .56), .41, (.92, .90, .86)), .9, 'short02', .5, 'shoes02'),
+ # the player (figure 1) in other clothes: suit, kurta, T-shirt
+ ('male', .5, .55, -.1, 'middleage_caucasian_male', S2, 'male_elegantsuit01', None, 0, 'short04', .5, 'shoes02'),
+ ('male', .5, .55, -.1, 'middleage_caucasian_male', S2, 'male_casualsuit02', K((.93, .90, .84), .41, (.90, .88, .82)), .9, 'short04', .5, 'shoes02'),
+ ('male', .5, .55, -.1, 'middleage_caucasian_male', S2, 'male_casualsuit04', K((.80, .80, .80)), 0, 'short04', .5, 'shoes01'),
 ]
+SAME = {15: 1, 16: 1, 17: 1} # whose face
 # ---- cloth: folds, prints and borders are worked out in space, so they run on across the seams of the picture
 _G = np.random.default_rng(11).random((32, 32, 32))
 def noise(x, y, z):
@@ -284,13 +289,14 @@ def turban(P, col):
 KIND_V = np.unique(B['faceVerts'].reshape(-1, 4)[KIND[B['faceUVs'].reshape(-1, 4)[:, 0]] == 'head'])
 BLK, GRY = (.07, .055, .05), (.50, .48, .46)
 FACE = [('stubble', BLK), ('tash', (.16, .13, .12)), ('full', BLK), ('shave', BLK), ('stubble', BLK), ('full', BLK), ('shave', BLK), ('tash', (.62, .60, .58)), ('shave', BLK), None, None, None, None, None, ('tash', BLK)]
-WEAR = {7: ('mkurta', 0), 9: ('kurta', 0), 11: ('saree', 1), 12: ('kurta', 1), 13: ('saree', 1), 14: ('mkurta', 0)}
-LOOK = {7: None, 9: dict(print='flower', n=2.6, ink=CREAM), 11: dict(print='leaf', n=1.9, ink=ZARI, edge=ZARI), 12: dict(print='flower', n=3.2, ink=CREAM, edge=ZARI), 13: dict(print='dot', n=3.0, ink=ZARI, edge=ZARI), 14: None}
+WEAR = {7: ('mkurta', 0), 9: ('kurta', 0), 11: ('saree', 1), 12: ('kurta', 1), 13: ('saree', 1), 14: ('mkurta', 0), 16: ('mkurta', 0)}
+LOOK = {7: None, 9: dict(print='flower', n=2.6, ink=CREAM), 11: dict(print='leaf', n=1.9, ink=ZARI, edge=ZARI), 12: dict(print='flower', n=3.2, ink=CREAM, edge=ZARI), 13: dict(print='dot', n=3.0, ink=ZARI, edge=ZARI), 14: None, 16: None}
 GLASS = (1, 4, 7, 10, 13)
 def moods(P):
-    """the same head blinking, speaking and smiling"""
-    U = 'expression/units/caucasian/'; out = []
-    for L in ((('eye-left-closure', 1), ('eye-right-closure', 1)), (('mouth-open', .55), ('mouth-part-later', .25)), (('mouth-corner-puller', .8), ('eye-left-slit', .25), ('eye-right-slit', .25))):
+    """the same head blinking, speaking, smiling, frowning and sad"""
+    U = 'expression/units/caucasian/'; out = []; two = lambda k, w: ((f'eye-left-{k}', w), (f'eye-right-{k}', w)); br = lambda k, w: ((f'eyebrows-left-{k}', w), (f'eyebrows-right-{k}', w))
+    # shut eyes, open mouth, smile, frown (taken backwards: raised brows), sorrow
+    for L in (two('closure', 1), (('mouth-open', .55), ('mouth-part-later', .25)), (('mouth-corner-puller', .95), ('mouth-elevation', .15), *two('slit', .3)), (*br('down', 1), ('nose-compression', .5), *two('slit', .3)), (('mouth-depression', .8), ('mouth-depression-retraction', .35), *br('inner-up', .9))):
         Q = P.copy()
         for n, w in L: target(Q, U + n, w)
         out.append(Q)
@@ -298,11 +304,11 @@ def moods(P):
 BROW = [8, 1, 2, 4, 12, 8, 1, 8, 4, 10, 2, 1, 11, 12, 4]
 PICK = [int(i) for i in sys.argv[3].split(',')] if len(sys.argv) > 3 else range(len(C))
 def one(job):
-    n, (sex, age, wt, ht, skin, tone, outfit, wear, drop, hair, htint, shoes) = job
-    P = features(shape(sex, age, wt, ht), n, sex); parts = []; O = item('outfits', outfit); H = item('hair', hair); Sh = item('shoes', shoes); sikh = n == 5
+    n, (sex, age, wt, ht, skin, tone, outfit, wear, drop, hair, htint, shoes) = job; who = SAME.get(n, n)
+    P = features(shape(sex, age, wt, ht), who, sex); parts = []; O = item('outfits', outfit); H = item('hair', hair); Sh = item('shoes', shoes); sikh = n == 5
     o = fit(P, O['file']); s = fit(P, Sh['file']); h = fit(P, H['file']); dead = np.concatenate([o[5], s[5]])
-    b = bare(P, dead); e = fit(P, 'proxies/eyes_low-poly.pack'); e[1][:, 2] -= .035; br = fit(P, f'proxies/eyebrows_eyebrow{BROW[n]:03d}.pack'); el = fit(P, f'proxies/eyelashes_eyelashes0{1 if sex == "male" else 3}.pack')
-    te = fit(P, 'proxies/teeth_teeth_base.pack'); MO = moods(P); same = [lambda Q, f=f: fit(Q, f)[1] for f in ('proxies/eyes_low-poly.pack', f'proxies/eyebrows_eyebrow{BROW[n]:03d}.pack', f'proxies/eyelashes_eyelashes0{1 if sex == "male" else 3}.pack', 'proxies/teeth_teeth_base.pack')]; still = [f(P) for f in same]; MD = [[Q - P for Q in MO]] + [[f(Q) - v for Q in MO] for f, v in zip(same, still)]
+    b = bare(P, dead); e = fit(P, 'proxies/eyes_low-poly.pack'); e[1][:, 2] -= .035; br = fit(P, f'proxies/eyebrows_eyebrow{BROW[who]:03d}.pack'); el = fit(P, f'proxies/eyelashes_eyelashes0{1 if sex == "male" else 3}.pack')
+    te = fit(P, 'proxies/teeth_teeth_base.pack'); MO = moods(P); same = [lambda Q, f=f: fit(Q, f)[1] for f in ('proxies/eyes_low-poly.pack', f'proxies/eyebrows_eyebrow{BROW[who]:03d}.pack', f'proxies/eyelashes_eyelashes0{1 if sex == "male" else 3}.pack', 'proxies/teeth_teeth_base.pack')]; still = [f(P) for f in same]; MD = [[Q - P for Q in MO]] + [[f(Q) - v for Q in MO] for f, v in zip(same, still)]
     arm = [i for i, k in enumerate(KEEP) if 'upperarm' in k or 'lowerarm' in k]; J = dict(hip=JY(P, 'upperleg01.L')[1], knee=JY(P, 'lowerleg01.L')[1], chest=JY(P, 'spine01')[1]); M = spread(o[1], o[2], o[3], o[4])
     # looser clothes: sleeves stand off the arm, a shirt hangs from the chest instead of hugging the waist
     if outfit != 'male_elegantsuit01':
@@ -327,22 +333,22 @@ def one(job):
     def put(i, c): x, y, w, h_ = CELL[c]; im.paste(i.resize((w, h_), Image.LANCZOS), (x, y))
     skin_ = tint(tex(f'skin_{skin}.jpg'), tone)
     gr = np.asarray(skin_.convert('RGB')).astype(float); gr = (gr * .80 + gr.mean(2, keepdims=True) * .20) * np.array([1, 1, 1.03]); toned = Image.fromarray(np.clip(gr, 0, 255).astype(np.uint8)).convert('RGBA') # the same tone as the face
-    for c in ('body', 'hands', 'head'): u0, u1, v0, v1 = [q * 2048 for q in CUT[c]]; q = (skin_ if c == 'head' else toned).crop((round(u0), round(2048 - v1), round(u1), round(2048 - v0))); put(paint(q.resize((1024, 1024), Image.LANCZOS), n, sex, age, FACE[n], n in (9, 11, 13)) if c == 'head' else q, c)
+    for c in ('body', 'hands', 'head'): u0, u1, v0, v1 = [q * 2048 for q in CUT[c]]; q = (skin_ if c == 'head' else toned).crop((round(u0), round(2048 - v1), round(u1), round(2048 - v0))); put(paint(q.resize((1024, 1024), Image.LANCZOS), who, sex, age, FACE[who], who in (9, 11, 13)) if c == 'head' else q, c)
     om = O['material']; put(cloth(om, wear, M, J, n, look), 'cloth'); im.paste((14, 13, 13, 255), (1664, 1408, 1792, 1500))
     if kind: put(panel(wear[0], look, kind), 'skirt')
     if dr: put(panel(tuple(np.array(wear[0]) * (1 if kind == 'saree' else 1.15)), look, 'drape'), 'drape')
     put(wrap if sikh else bleed(tint(tex(H['material']['diffuse']), (htint,) * 3)), 'hair')
-    put(tex(Sh['material']['diffuse']) if sex == 'male' else Image.fromarray(np.clip(np.asarray(tex(Sh['material']['diffuse']).convert('L')).astype(float)[..., None] * np.array([1.5, 1.05, .75]) + np.array([92, 58, 38]), 0, 255).astype(np.uint8)).convert('RGBA'), 'shoes'); put(tint(tex('eyes_darkbrown.png'), (1.12, 1.06, 1.02)), 'eyes'); put(bleed(tint(tex(f'eyelashes_eyelashes0{1 if sex == "male" else 3}.png'), (.3,) * 3)), 'lashes'); put(bleed(tint(tex(item('eyebrows', f'eyebrow{BROW[n]:03d}')['material']['diffuse']), (.45,) * 3)), 'brows'); put(tint(tex('teeth_teeth_base.png'), (.72, .68, .6)), 'teeth')
+    put(tex(Sh['material']['diffuse']) if sex == 'male' else Image.fromarray(np.clip(np.asarray(tex(Sh['material']['diffuse']).convert('L')).astype(float)[..., None] * np.array([1.5, 1.05, .75]) + np.array([92, 58, 38]), 0, 255).astype(np.uint8)).convert('RGBA'), 'shoes'); put(tint(tex('eyes_darkbrown.png'), (1.12, 1.06, 1.02)), 'eyes'); put(bleed(tint(tex(f'eyelashes_eyelashes0{1 if sex == "male" else 3}.png'), (.3,) * 3)), 'lashes'); put(bleed(tint(tex(item('eyebrows', f'eyebrow{BROW[who]:03d}')['material']['diffuse']), (.45,) * 3)), 'brows'); put(tint(tex('teeth_teeth_base.png'), (.72, .68, .6)), 'teeth')
     im.save(f'{W}/{n}.webp', quality=80, method=6, exact=True)
     ft = b[4].reshape(-1, 3, 2); hd = KIND[ft[:, 0, 1]] == 'head'; bh, bb = b[:4] + (ft[hd].reshape(-1, 2), None), b[:4] + (ft[~hd].reshape(-1, 2), None)
-    cells = [(bh, None, 0), (bb, None, 0), (o, 'cloth', None), (h, 'hair', None), (s, 'shoes', None), (e, 'eyes', 1), (br, 'brows', 2), (el, 'lashes', 3), (te, 'teeth', 4), (sk, 'skirt', None), (dr, 'drape', None), (specs(e[1]) if n in GLASS else None, 'dark', None)]
+    cells = [(bh, None, 0), (bb, None, 0), (o, 'cloth', None), (h, 'hair', None), (s, 'shoes', None), (e, 'eyes', 1), (br, 'brows', 2), (el, 'lashes', 3), (te, 'teeth', 4), (sk, 'skirt', None), (dr, 'drape', None), (specs(e[1]) if who in GLASS else None, 'dark', None)]
     V, N, U, K, I, F, prio = [], [], [], [], [], [], []; base = 0; mid = {}
     for cell_ in cells:
         q, c, md = cell_
         if q is None: prio.append(0); continue
         if c in ('skirt', 'drape'): v, k, uv, t = q[:4]; a = part(v, k, uv, t, CELL[c])
         else: _, v, k, uv, t, _ = q; a = part(v, k, uv, t, c and CELL[c])
-        V.append(a[0]); N.append(a[1]); U.append(a[2]); K.append(a[3]); I.append(a[4] + base); prio.append(len(a[4])); base += len(a[0]); F.append(np.concatenate([d[a[5]] for d in MD[md]], 1) if md is not None else np.zeros((len(a[0]), 9)))
+        V.append(a[0]); N.append(a[1]); U.append(a[2]); K.append(a[3]); I.append(a[4] + base); prio.append(len(a[4])); base += len(a[0]); F.append(np.concatenate([d[a[5]] for d in MD[md]], 1) if md is not None else np.zeros((len(a[0]), 15)))
     # one smooth skin across the cut between head and neck
     p0 = {tuple(np.round(q, 4)): i for i, q in enumerate(V[0])}
     for i, q in enumerate(V[1]):

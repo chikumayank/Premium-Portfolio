@@ -1,5 +1,6 @@
-// Everything you hear. Nothing is recorded: each sound is computed here once, then played from where it happens (cars, stalls, doors, trains).
-// Spoken Hindi uses the voice the phone or computer already has; without one, hawkers further off still call wordlessly.
+// Everything you hear. No noise is recorded: each sound is computed here once, then played from where it happens (cars, stalls, doors, trains).
+// Only spoken Hindi is recorded (voices/, made by tools/voices.py); hawkers further off call wordlessly.
+import { CRIES, METRO } from './talk.js';
 import { pol } from './kit.js';
 
 const SR = 22050, TAU = Math.PI * 2, R = Math.random, r2 = (a, b) => a + R() * (b - a), any = a => a[Math.floor(R() * a.length)];
@@ -69,24 +70,22 @@ export const RECIPES = {
 };
 
 // what sellers shout, by trade or by the name on the cart
-export const CRIES = {
-  chashma: ['चश्मे ले लो, चश्मे!', 'सौ-डेढ़ सौ में चश्मा!'], kitab: ['किताबें, novel, सब आधे दाम में!'], belt: ['बेल्ट, पर्स, असली चमड़ा!'], jhumka: ['झुमके, चूड़ियाँ, दीदी देखिए तो!'], cover: ['Mobile cover, charger, earphone!'], moza: ['सौ के तीन! सौ के तीन!'], mehndi: ['मेहंदी लगवा लो, मेहंदी!'], polish: ['पॉलिश! जूता पॉलिश!'], bhel: ['भेलपूरी, चटपटी भेलपूरी!'], chai: ['चाय गरम! गरम चाय!', 'चाय, अदरक वाली चाय!'], phool: ['गुलाब ले लो, ताज़ा गुलाब!'], gubbare: ['गुब्बारे! रंग-बिरंगे गुब्बारे!'], sharbat: ['ठंडा पानी, ठंडी शिकंजी!'],
-  'मोमोज़': ['गरमा गरम मोमोज़!'], 'चाट': ['गोलगप्पे, पापड़ी चाट!'], 'कुल्फ़ी': ['कुल्फ़ी! मलाई कुल्फ़ी!'], 'पान': ['मीठा पान, सादा पान!'], 'नारियल पानी': ['नारियल पानी, ठंडा नारियल पानी!'], 'भुट्टा': ['भुट्टा गरम! नींबू मसाला भुट्टा!'], 'शिकंजी': ['ठंडी ठंडी शिकंजी!'], 'पुरानी किताबें': ['किताब, magazine, ले जाओ!'], 'छोले कुलचे': ['छोले कुलचे! गरम छोले कुलचे!'], 'आइसक्रीम': ['Ice cream! ठंडी ice cream!'],
-  palika: ['आइए madam, jeans देखिए!', 'दो सौ में t-shirt, दो सौ में!', 'भैया, एक बार देख तो लो!', 'खिलौने, घड़ी, सब मिलेगा!', 'साइज़ सब है, अंदर आइए!']
-};
 const HOT = { chai: 'boil', bhel: 'sizzle', 'मोमोज़': 'boil', 'चाट': 'sizzle', 'छोले कुलचे': 'sizzle', 'भुट्टा': 'sizzle' };
 
-/** the voice of the device. Hindi only: another language would read it wrongly */
-export const speaker = {
-  synth: typeof speechSynthesis === 'undefined' ? null : speechSynthesis, on: false, busy: 0,
-  voices() { try { return (this.synth?.getVoices() || []).filter(v => /^hi([-_]|$)/i.test(v.lang)); } catch { return []; } },
-  /** first: interrupts a passing cry */
-  speak(text, { fem = 0, vol = 1, first = 0, rate = 1, seed = 0 } = {}) {
-    const L = this.voices(); if (!this.on || !L.length || vol < .05) return false; if (this.synth.speaking || this.synth.pending) { if (!first) return false; this.synth.cancel(); }
-    const F = /female|swara|kalpana|lekha|ananya|kavya|aarti|google/i, M = /(^|[^e])male|madhur|hemant|aarav|kunal|rehaan|arjun|neel/i, own = L.filter(v => fem ? F.test(v.name) : M.test(v.name) && !/female/i.test(v.name)), v = (own.length ? own : L)[seed % (own.length || L.length)];
-    const u = new SpeechSynthesisUtterance(text.replace(/[“”"]/g, '').replace(/₹\s?(\d+)/g, '$1 रुपये')); u.voice = v; u.lang = 'hi-IN'; u.volume = Math.min(1, vol); u.rate = rate; u.pitch = own.length ? .92 + seed % 5 * .05 : fem ? 1.25 : .62 + seed % 4 * .05; this.synth.speak(u); return true;
+/** recorded lines (made by tools/voices.py). A pack holds clips one after another in base64; only the piece needed is unpacked */
+export const vox = {
+  packs: {}, ac: null, out: null, main: null, played: 0,
+  async load() { await Promise.all(['men', 'women', 'player'].map(async k => { try { this.packs[k] = await fetch(new URL(`voices/${k}.json`, import.meta.url)).then(r => r.json()); } catch (e) { console.warn('voices', k, e); } })); },
+  /** text exactly as written in talk.js. at: [x, y, z] or nothing for the player's own voice. main: replaces the main speaker. Returns { on, dur, loud(), stop() } or null when there is no sound */
+  play(text, who, { at = null, rate = 1, vol = 1, main = 0, ref = 2.2 } = {}) {
+    const p = this.packs[who], q = p?.at[text], ac = this.ac; if (!q || !ac || ac.state !== 'running' || !this.on) return null; if (main) this.main?.stop();
+    const s = atob(p.data.slice(q[0] / 3 * 4, (q[0] + q[1]) / 3 * 4)), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i);
+    const n = ac.createAnalyser(), g = ac.createGain(), src = ac.createBufferSource(), d = new Float32Array(512); n.fftSize = 512; g.gain.value = vol * 1.5; let dead = 0, end = n;
+    if (at) { const o = ac.createPanner(); o.panningModel = 'equalpower'; o.distanceModel = 'inverse'; o.refDistance = ref; o.rolloffFactor = 1.2; if (o.positionX) { o.positionX.value = at[0]; o.positionY.value = at[1]; o.positionZ.value = at[2]; } else o.setPosition(...at); n.connect(o); end = o; }
+    src.connect(g).connect(n); end.connect(this.out); const h = { on: true, dur: q[1] / 4000 / rate, loud() { n.getFloatTimeDomainData(d); let e = 0; for (const v of d) e += v * v; return Math.min(.95, Math.sqrt(e / d.length) * 2.6 / vol); }, stop() { dead = 1; h.on = false; try { src.stop(); } catch { } } };
+    ac.decodeAudioData(a.buffer).then(b => { if (dead) return; src.buffer = b; src.playbackRate.value = rate; src.onended = () => { h.on = false; end.disconnect(); }; src.start(); this.played++; }).catch(e => { h.on = false; console.warn('voice', e.message); }); if (main) this.main = h; return h;
   },
-  stop() { try { this.synth?.cancel(); } catch { } }
+  stop() { this.main?.stop(); }
 };
 
 export async function soundscape(ac, out, { stalls = [], carts = [], touch = 0 } = {}) {
@@ -128,12 +127,12 @@ export async function soundscape(ac, out, { stalls = [], carts = [], touch = 0 }
         if (due('bell', 14, 45)) { const c = pol(442, 249); if (Math.hypot(c.x - s.x, c.z - s.z) < 330) hit('bell', c.x, 6, c.z, { g: .7, ref: 34 }); } if (s.rain && due('thunder', 18, 55)) flat('thunder', .3 + R() * .25, r2(.8, 1.1), wall);
       } else if (below === 'metro') s.trains.forEach((q, i) => { const z = q.z, d = Math.abs(z), was = trains[i], moving = Math.abs(d - (was.d ?? d)) / Math.max(dt, .02), x = q.s * 13; list.push({ id: q, k: 'train', bus: near, x, y: s.y - 1, z: Math.max(-46, Math.min(46, z + (z > 0 ? -1 : 1) * Math.min(d, 40))), g: Math.min(1, moving / 9) * .9 * Math.max(0, 1 - d / 175), ref: 9, loud: moving > .1 ? 1 : 0, rate: .7 + Math.min(.5, moving / 40) }); const o = q.open; if (was.d !== undefined) { if (d < 34 && was.d >= 34 && moving > 2 && z * q.s < 0) hit('squeal', x, s.y, 0, { g: .22, ref: 9, bus: near }); if (o > 0 && !was.o || o < 1 && was.o === 1) hit('doors', x, s.y, s.z, { g: .5, ref: 6, bus: near }); } trains[i] = { d, o }; });
       if (below !== was) { was = below; at.announce = t + 4; } loops(list, dt);
-      if (below === 'metro' && due('announce', 24, 34)) { flat('dingdong', .5); const line = any(['कृपया पीली रेखा के पीछे खड़े रहें।', 'कृपया यात्रियों को पहले उतरने दें।', 'यह राजीव चौक स्टेशन है। येलो लाइन और ब्लू लाइन के लिए यहाँ बदलें।', 'कृपया अपने सामान का ध्यान रखें।']); setTimeout(() => { if (speaker.speak(line, { fem: 1, vol: .8, rate: .92 })) stat.spoken++; }, 1700); } if (below === 'metro' && due('gate', 1.5, 5)) hit('gate', r2(-8, 8), s.y - .5, 26, { g: .3, ref: 4, bus: near });
+      if (below === 'metro' && due('announce', 24, 34)) { flat('dingdong', .5); const line = any(METRO); setTimeout(() => { if (vox.play(line, 'women', { vol: .7, rate: .97 })) stat.spoken++; }, 1700); } if (below === 'metro' && due('gate', 1.5, 5)) hit('gate', r2(-8, 8), s.y - .5, 26, { g: .3, ref: 4, bus: near });
       if (s.food && inside && due('clink', .7, 3.2)) hit('clink', s.x + r2(-4, 4), s.y - .6, s.z + r2(-4, 4), { g: r2(.05, .16), ref: 2, rate: r2(.8, 1.3), bus: near });
       // sellers: words close by, a call without words from further off
       if (s.play && !s.quiet && !inside && due('cry', 2.6, 6.5)) {
-        if (below === 'palika') { const a = R() * 6.28, seed = Math.floor(R() * 9); stat.cries++; if (R() < .6 && speaker.speak(any(CRIES.palika), { vol: r2(.25, .6), rate: 1.12, seed })) stat.spoken++; else hit(any(['cry0', 'cry1', 'cry2']), s.x + Math.sin(a) * 14, s.y, s.z + Math.cos(a) * 14, { g: .3, ref: 4, rate: r2(.9, 1.15), bus: near }); }
-        else if (!below) { const near_ = sellers.map(q => [q, Math.hypot(q.x - s.x, q.z - s.z)]).filter(q => q[1] < 48).sort((a, b) => a[1] - b[1]); const c = near_[0]?.[1] < 11 && R() < .55 ? near_[0] : any(near_); if (c) { const [q, d] = c; stat.cries++; if (d < 13 && speaker.speak(any(CRIES[q.k] || CRIES.gubbare), { fem: q.fem, vol: Math.min(.9, 3.2 / Math.max(2.5, d)), rate: 1.08, seed: q.seed })) { stat.spoken++; if (q.e) q.e.say = 2.2; } else if (!q.fem) { hit('cry' + q.seed % 3, q.x, 1.5, q.z, { g: .34, ref: 3.5, rate: .88 + q.seed * .13 % .26 }); if (q.e) q.e.say = 1.8; } } }
+        if (below === 'palika') { const a = R() * 6.28, seed = Math.floor(R() * 9); stat.cries++; if (R() < .7 && vox.play(any(CRIES.palika), seed % 3 ? 'men' : 'women', { at: [s.x + Math.sin(a) * 5, s.y, s.z + Math.cos(a) * 5], vol: r2(.6, .9), rate: .94 + seed * .015 })) stat.spoken++; else hit(any(['cry0', 'cry1', 'cry2']), s.x + Math.sin(a) * 14, s.y, s.z + Math.cos(a) * 14, { g: .3, ref: 4, rate: r2(.9, 1.15), bus: near }); }
+        else if (!below) { const near_ = sellers.map(q => [q, Math.hypot(q.x - s.x, q.z - s.z)]).filter(q => q[1] < 48).sort((a, b) => a[1] - b[1]); const c = near_[0]?.[1] < 11 && R() < .55 ? near_[0] : any(near_); if (c) { const [q, d] = c; stat.cries++; const v = d < 16 && vox.play(any(CRIES[q.k] || CRIES.gubbare), q.fem ? 'women' : 'men', { at: [q.x, 1.5, q.z], vol: .9, ref: 3, rate: .93 + q.seed * .17 % .13 }); if (v) { stat.spoken++; if (q.e) { q.e.voice = v; q.e.say = v.dur; } } else if (!q.fem) { hit('cry' + q.seed % 3, q.x, 1.5, q.z, { g: .34, ref: 3.5, rate: .88 + q.seed * .13 % .26 }); if (q.e) q.e.say = 1.8; } } }
       }
       if (first) { px = s.x; pz = s.z; first = 0; } const went = Math.hypot(s.x - px, s.z - pz); px = s.x; pz = s.z; if (s.foot && went < 3) { walked += went; const pace = went / Math.max(dt, .02) > 3.4 ? 1.15 : .74; if (walked > pace) { walked = 0; stat.steps++; const soaked = s.wet > .4 && !below && !inside && !(r > 162.5 && r < 169); flat(soaked ? 'splash' : 'step', soaked ? .12 : .17, r2(.88, 1.14)); } }
     }

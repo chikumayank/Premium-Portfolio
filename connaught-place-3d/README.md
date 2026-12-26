@@ -36,7 +36,7 @@ A text dossier (December 2026) supplied by the owner is the source for: Snow Whi
 
 ## Sound and errands
 
-- `sound.js` computes every sound once when sound is switched on (`RECIPES`) and plays it from where it happens; there are no recordings. `CRIES` holds what sellers shout. Speech uses the device's own Hindi voice; without one, hawkers call wordlessly.
+- `sound.js` computes every sound once when sound is switched on (`RECIPES`) and plays it from where it happens; `CRIES` holds what sellers shout. Hawkers further off call wordlessly; everything spoken nearby is a recorded line (`vox`, see below).
 - `goers.js` moves people between shops, metro gates and the zebra crossings (`ZEBRA`). Traffic in the inner road stops for them. They restart near the player, so a few dozen are enough.
 - `bustle` in `main.js` sets how busy it is by the hour.
 
@@ -49,6 +49,14 @@ A text dossier (December 2026) supplied by the owner is the source for: Snow Whi
 ## Things to do
 
 `main.js` keeps a wallet, bargaining, held food (E to eat), replies while talking (1-3), a direction arrow, photos (P) and fourteen goals (G). In a shop E takes an article off the shelf to turn, try on in front of a mirror, buy or put back; in a restaurant E sits the player at an empty chair and a waiter brings the order. The last shirt bought is remembered. Finished goals are remembered in the browser. `people.js` dyes each person's clothes so few look alike.
+
+## Talk, feelings, work and clothes
+
+- `talk.js` holds every spoken line: `TALKS` (branching conversations with a feeling, a gesture and the player's answers), `SAYS` (reactions, shop and work remarks), `ORDERS`, `CRIES`. `{a|b}` is the wording for a man or a woman.
+- `tools/voices.py` records all of it with Kokoro-82M (Apache-2.0, by hexgrad) and packs it into `voices/*.json` (32 kbit/s mp3 in base64). After changing a line, run it again, or that line is only shown. The voices are synthetic; no real person was recorded.
+- `mind.js` runs talks and reactions: bumping, running past, staring, horns, cars, rain, photographs, folded hands (N), new clothes. People remember being pushed or helped. Nobody can be hit by a car; they jump aside.
+- Faces: `people.py` makes five shifts (blink, open mouth, smile, frown, sorrow); `FEELS` in `people.js` mixes them, and the loudness of the recording opens the mouth. While you talk the camera moves in.
+- `jobs.js`: parcels, auto rides, café orders from memory, photographs at the flag. Money, bought outfits and what is worn are kept in the browser (`cp-money`, `cp-cupboard`, `cp-wear`). Figures 15 to 17 are the player in a suit, kurta and T-shirt.
 
 ## People, trees and surfaces
 
