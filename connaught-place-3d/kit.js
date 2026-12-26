@@ -81,7 +81,7 @@ export const night = { value: 0 }, spill = { value: null }; // how dark it is; c
 T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   float far_ = max(0., vFogDepth - fogNear * .15) / fogFar, fogFactor = max(1. - exp(-pow(far_ * 1.75, 1.35)), smoothstep(.8, 1., vFogDepth / fogFar)); vec3 fogC_ = fogColor;
   #if defined( STANDARD ) && NUM_DIR_LIGHTS > 0
-    float to_ = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); fogC_ += directionalLights[0].color * (pow(to_, 6.) * .055 + pow(to_, 40.) * .07);
+    float to_ = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); fogC_ += directionalLights[0].color * (pow(to_, 3.) * .06 + pow(to_, 8.) * .07 + pow(to_, 40.) * .07);
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogC_, fogFactor);
 #endif`;
@@ -101,7 +101,7 @@ export const EVENING = `
         float on = texture2D(uSpill, vec2(a, 9.5 / 16.)).r; L += on * vec3(1., .80, .56) * .20 * (1. - smoothstep(5., 9.6, vW.y) * .8); }
       for (int i = 0; i < 4; i++) { float lr = i == 0 ? 109.8 : i == 1 ? 153. : i == 2 ? 305. : 54.5, n = i == 0 ? 30. : i == 1 ? 40. : i == 2 ? 60. : 14.; if (abs(r - lr) > 34.) continue;
         float s = 6.2831853 / n, b = a * 6.2831853 - .0349066, q = (b / s - floor(b / s + .5)) * s, on = texture2D(uSpill, vec2((floor(b / s + .5) * s + .0349066) / 6.2831853, (float(i) + 3.5) / 16.)).r; vec3 to = vec3(lr * sin(a * 6.2831853 - q), 4.6, -lr * cos(a * 6.2831853 - q)) - vW; float k = dot(to, to); L += on * vec3(1., .66, .34) * max(0., dot(normalize(to), vWn)) * 20. / (8. + k) * (1. + smoothstep(60., 500., k) * 1.6); }
-      if (r > 111. && r < 372. && vWn.y > .5) L += vec3(1., .74, .48) * .15;
+      if (r > 111. && r < 372. && vWn.y > .5) L += vec3(1., .76, .52) * .26;
       totalEmissiveRadiance += diffuseColor.rgb * L * uNight * EVE; }`;
 // Granite slabs laid along the curve, cream bands, and the ribbed strip for blind walkers; polished, so it takes the light.
 // rain water: a film everywhere, puddles in the hollows. At night the lit shops are mirrored: the view ray is followed to the ring of shops it would hit.

@@ -15,6 +15,12 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 - `fronts.js` dresses the shops: six kinds of front, name boards over the columns, wires, blinds and notices. By night it writes the light of every shop and street lamp into a small texture that the shaders in `kit.js` read, so pavement, columns and ceilings glow without extra lamps.
 - The granite pavement, its cream bands and the ribbed guiding strip are drawn in the `paving` shader in `kit.js`.
 
+- The hours of the day are the table `K` in `main.js`; towards dusk the haze turns mauve away from the sun, stars wait for full dark, and the flag is floodlit.
+
+## The owner's dossier
+
+A text dossier (December 2026) supplied by the owner is the source for: Snow White and Rivoli shown shut, Cafe High5, Nizam's Kathi Kabab and The Big Chill, paired columns on the Outer Circle, betel stains and the "No spitting" notices, morning yoga, guards at the flag. The dossier itself calls its dimensions and the paired columns unverified. In `data.js` the kind `closed` gives a shutter with the old name over it.
+
 ## Middle Circle
 
 - `middle.js` builds the ring behind the shops: open small trades, shutters, back doors, stairways, wires, lamps and carts, in 24 sections that are drawn only when they can be seen. There is no photograph behind it; all its shops, tenants and prices are invented.
@@ -23,7 +29,7 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 ## Weather, lamps and haze
 
 - `ground.js` wears the ground: `ROAD` (tyre tracks, patches, cracks, oil, manholes, dust, leaves), `PAINT` (flaking markings), `LAWN` (dry places), `officeGlass` (blinds and lit rooms in far towers) and blades of grass round the camera. All of it is worked out per pixel from world position.
-- `CABIN` in `vehicles.js` follows the look through a car or bus window to seats, driver, passengers and the far windows. `plateSheet` holds 128 invented number plates; each vehicle picks one.
+- `CABIN` in `vehicles.js` follows the look through a car or bus window to seats, driver, passengers and the far windows. The people there are the street's own figures: `portraits` in `people.js` photographs fourteen of them seated, from eight sides, while the page loads. `plateSheet` holds 128 invented number plates; each vehicle picks one.
 - `rain.js` draws the shower and hands umbrellas to walkers. `WET` in `kit.js` makes puddles and, at night, mirrors the lit shops by following the view ray to the ring of shops.
 - `kit.js` replaces three.js' fog with haze that brightens towards the sun. `Fleet.beams` in `vehicles.js` adds headlight pools and glare to vehicles with `run` set; `DUST` dirties the paint, differently on each one.
 - `stout` in `people.js` varies the build of people who share a figure.

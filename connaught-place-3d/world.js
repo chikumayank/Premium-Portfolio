@@ -20,6 +20,7 @@ for (const [id] of blocks) { const L = units.filter(u => u.block === id); L[0].e
 for (const s of shops) { // each shop takes the free bay closest to its mapped bearing
   const home = blocks.find(k => k[1] === s.ring && (s.b >= k[2] && s.b < k[3] || s.b + 360 >= k[2] && s.b + 360 < k[3]))[0], u = units.filter(u => u.ring === s.ring && u.block === home && !u.shop).sort((a, b) => Math.abs(diff(a.b, s.b)) - Math.abs(diff(b.b, s.b)))[0];
   if (!u) { console.warn('no free bay for', s.name); continue; }
+  if (s.kind === 'closed') { u.was = s; continue; }
   u.shop = s; s.addr ||= (u.block === 'Regal' ? 'Regal Building' : u.block + ' Block') + (s.ring === 'in' ? ', Inner Circle' : ', Outer Circle');
 }
 export const warp = ring => z => ring === 'out' ? (R.outWall + z) / R.outWall : (WALL[ring] - z) / WALL[ring];
@@ -48,7 +49,7 @@ function bay(ring, end) {
   p.box(0, 5, 4.65 + D2 / 2, 10 * E, .16, .74 + D2, W); p.box(0, 5.16, 4.65 + D2 / 2, 10 * E, .14, .8 + D2, W); p.box(0, 5.3, 4.6 + D2 / 2, 10 * E, .95, .74 + D2, W); p.box(0, 6.25, 4.66 + D2 / 2, 10 * E, .1, 1.05 + D2, W); p.box(0, 6.35, 4.7 + D2 / 2, 10 * E, .16, 1.4 + D2, W); p.box(0, 6.2, 2.2, 10 * E, .3, 4.6, S);
   p.box(0, 6.51, 4.2, 10 * E, end ? 4.6 : 3.5, .3, W);
   if (!end) {
-    for (const x of [-5, -1.667, 1.667]) { column(x, FLOOR, 4.7, .33); p.box(x, 6.51, 4.52, .5, 3.42, .42, W); p.box(x, 6.51, 4.56, .62, .2, .5, W); p.box(x, 9.72, 4.56, .62, .18, .5, W); }
+    for (const x of [-5, -1.667, 1.667]) { if (ring === 'out') for (const s of [-.31, .31]) column(x + s, FLOOR, 4.7, .225); else column(x, FLOOR, 4.7, .33); p.box(x, 6.51, 4.52, .5, 3.42, .42, W); p.box(x, 6.51, 4.56, .62, .2, .5, W); p.box(x, 9.72, 4.56, .62, .18, .5, W); }
     for (const x of [-3.333, 0, 3.333]) { face(w, x, 6.62, 4.39, 2.45, 2.62, 0); p.box(x, 7.2, 4.42, 2.6, .09, .24, W); p.box(x, 9.24, 4.42, 2.7, .07, .22, W); for (const s of [-1, 1]) p.box(x + s * 1.27, 6.55, 4.4, .1, 2.7, .16, W); p.box(x, 9.34, 4.37, 2.5, .48, .06, S); }
     p.box(0, 9.92, 4.45, 10 * E, .34, .74, W); p.box(0, 10.26, 4.55, 10 * E, .14, 1.15, W); p.box(0, 10.4, 4.5, 10 * E, .16, .5, W);
     for (const y of [10.86, 11.42]) p.box(0, y, 4.5, 10 * E, .035, .035, IRON); for (let i = 0; i < 28; i++) p.box(-4.9 + i * .357, 10.56, 4.5, .022, .9, .022, IRON); for (const x of [-5, -1.667, 1.667]) p.box(x, 10.5, 4.5, .06, 1, .06, IRON);
@@ -166,6 +167,8 @@ export function buildCity(scene) {
 
   for (const u of units) out.lamps.push(toWorld(u, 0, 2.6, 4.3));
 
+  // places that have shut: the old name over a shutter, and a notice
+  for (const u of units) if (u.was) { const s = u.was, a = plate(board(s.name, s.bg, s.ink, s.font, 768, 110), 8.4, .95, .02), n = plate(canvas(256, 340, g => { g.fillStyle = '#f1ecdc'; g.fillRect(0, 0, 256, 340); g.fillStyle = '#a3122a'; g.textAlign = 'center'; g.font = '700 54px Mukta'; g.fillText('सूचना', 128, 70); g.fillStyle = '#2a2a2a'; g.font = '600 34px Mukta'; ['यह प्रतिष्ठान', 'बंद है', 'CLOSED'].forEach((t, i) => g.fillText(t, 128, 140 + i * 58)); }), .6, .8, .02); for (const [m, x, y, z] of [[a, 0, 4.3, .07], [n, -1.2, 2, -.09]]) { m.position.copy(toWorld(u, x, z, y)); m.rotation.y = u.ry; city.add(m); } }
   // closed ends of every block, with windows and a painted panel
   for (const [id] of blocks) { const L = units.filter(u => u.block === id); for (const [u, dir] of [[L[0], -1], [L.at(-1), 1]]) endWalls.push([u, dir * (u.ring === 'out' ? -1 : 1), u.b + dir * u.step / 2]); }
   const win = new Batch();
@@ -276,5 +279,5 @@ export function flag(pole) {
   const c = canvas(900, 600, g => { ['#ff8f1f', '#ffffff', '#0b7a2b'].forEach((k, i) => { g.fillStyle = k; g.fillRect(0, i * 200, 900, 200); }); g.strokeStyle = g.fillStyle = '#06038d'; g.lineWidth = 9; g.beginPath(); g.arc(450, 300, 84, 0, 7); g.stroke(); g.beginPath(); g.arc(450, 300, 16, 0, 7); g.fill(); g.lineWidth = 3.5; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; g.beginPath(); g.moveTo(450, 300); g.lineTo(450 + 82 * Math.cos(a), 300 + 82 * Math.sin(a)); g.stroke(); g.beginPath(); g.arc(450 + 78 * Math.cos(a + .13), 300 + 78 * Math.sin(a + .13), 3.6, 0, 7); g.fill(); } });
   const g = new T.PlaneGeometry(27, 18, 48, 16); g.translate(13.7, 0, 0); const time = { value: 0 }, m = new T.MeshStandardMaterial({ map: tex(c, false), side: T.DoubleSide, roughness: .8 });
   m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position; float k=position.x/27.; float a=position.x*.42-uT*3.1; transformed.z+=sin(a+position.y*.12)*1.5*k; transformed.y+=sin(a*.6)*.7*k-k*k*1.6;`).replace('#include <beginnormal_vertex>', `vec3 objectNormal=normalize(vec3(-cos(position.x*.42-uT*3.1+position.y*.12)*.6*(position.x/27.),0.,1.));`); };
-  const f = new T.Mesh(g, m); f.position.set(pole.x, 52.5, pole.z); f.castShadow = true; f.frustumCulled = false; return { mesh: f, time };
+  m.emissiveMap = m.map; m.emissive.set('#fff'); m.emissiveIntensity = 0; const f = new T.Mesh(g, m); f.position.set(pole.x, 52.5, pole.z); f.castShadow = true; f.frustumCulled = false; const pm = new T.MeshStandardMaterial({ color: '#d9dde0', roughness: .4, metalness: .5, emissive: '#fff1d8', emissiveIntensity: 0 }), rod = new T.Mesh(new T.CylinderGeometry(.235, .515, 63, 14), pm); rod.position.set(0, 31.5 - 52.5, 0); f.add(rod); return { mesh: f, time, lights(k) { m.emissiveIntensity = k * .42; pm.emissiveIntensity = k * .3; } }; // floodlit after dark
 }

@@ -30,7 +30,7 @@ in|27|Johnson Watch Co.|watch|#0f2740|#f0dfb0|Playfair Display|घड़िय�
 in|37|Khan Chacha|fast|#8a1f1a|#ffe6a6|Mukta|कबाब और रूमाली रोल
 in|39|Odeon|cinema|#7d1021|#ffe6a6|Limelight|पुराना सिनेमा, अब multiplex|D Block
 in|41|Bata|shoes|#ffffff|#c8102e|Lobster|जूते-चप्पल
-in|47|Snow White|cloth|#dfeefa|#16386b|Playfair Display|पुराना कपड़ों का showroom
+in|47|Snow White|closed|#dfeefa|#16386b|Playfair Display|1945 से; 2026 में बंद हुआ|D-8
 in|52|Warehouse Café|bar|#2a2a2a|#f39a2b|Rye|Café bar, live music|D Block
 in|55|The Embassy|resto|#4a1320|#f5d98e|Playfair Display|दशकों पुराना restaurant|D Block
 in|66|The Body Shop|beauty|#1f4a35|#ffffff|Mukta
@@ -103,6 +103,7 @@ out|56.5|Haldiram's|sweets|#b5161d|#ffffff|Lobster|मिठाई, चाट, �
 out|74|Kalsang|resto|#2a4a6b|#f2c14e|Kalam|Tibetan और Asian खाना
 out|77|Ministry of Beer|bar|#20160f|#f0a830|Rye|Microbrewery
 out|80|Domino's|fast|#0f4c81|#ffffff|Archivo Black|Pizza
+out|82.5|The Big Chill Café|cafe|#f4ead8|#a3122a|Lobster|Pasta, cake और पुरानी film के posters|M-38
 out|85|The G.T. Road|resto|#3a2a18|#f0b43c|Rye
 out|88|38 Barracks|bar|#3f4a2a|#f1e4c3|Rye
 out|101|Chido|resto|#2f7d5a|#ffffff|Kalam
@@ -124,11 +125,14 @@ out|172|Ardor 2.1|bar|#1a1430|#ff9d5c|Limelight|Rooftop lounge
 out|174.5|McDonald's|fast|#a51618|#ffd23f|Mukta|Burger और fries
 out|179|Café Sandoz|resto|#f6ead2|#26456e|Lobster
 out|248|Lord of the Drinks|bar|#171210|#e9b949|Rye|Bar और restaurant
+out|245|PVR Rivoli|closed|#17181c|#f2c14e|Limelight|पुराना Rivoli सिनेमा, अभी बंद|G Block
+out|263|Cafe High5|cafe|#20303f|#f0b43c|Archivo Black||G-68
 out|251|Hidesign|shoes|#4a2a18|#f1e4c3|Playfair Display|चमड़े के बैग
 out|272|Army Equippers|cloth|#3f4a2a|#ffffff|Anton||G-20
 out|281|People's Publishing House|books|#a3122a|#ffffff|Mukta
 out|291|Rikhi Ram|art|#7a4a24|#ffe9b0|Playfair Display|सितार और वाद्य यंत्रों की मशहूर दुकान
 out|296|Radisson Blu Marina|cafe|#1b2b4b|#ffffff|Playfair Display|1934 का Marina Hotel; यहाँ उसका lounge|G-59
+out|306|Nizam's Kathi Kabab|fast|#b5161d|#fff1cf|Mukta|काठी रोल और कबाब|H-5
 out|311|Flavours of China|resto|#a3122a|#f2c14e|Playfair Display
 out|317|Dasaprakash|south|#f3e2c0|#7a1a24|Playfair Display|South Indian थाली
 out|328|Véda|resto|#3a0b12|#d9a441|Playfair Display|लाल और सुनहरी सजावट, North Indian|H Block

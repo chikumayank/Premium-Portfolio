@@ -1,6 +1,6 @@
 import { T, D, V, pol, diff, rnd, pick, Batch, mats, instanced } from './kit.js';
 import { LANE, inMiddle } from './middle.js';
-import { R, roads } from './data.js';
+import { R, roads, blocks } from './data.js';
 import { person } from './interiors.js';
 import { folk, clips } from './people.js';
 import { Fleet, hull } from './vehicles.js';
@@ -9,7 +9,7 @@ const COLS = { auto: ['#fff'], taxi: ['#f4f4f2'], car: ['#f4f4f2', '#f4f4f2', '#
 const model = k => k === 'car' ? pick(['sedan', 'hatch', 'hatch', 'suv']) : k === 'moto' ? pick(['moto', 'scooter']) : k, paint = (k, m) => pick(COLS[m] || COLS[k] || COLS.car);
 /** put the people who belong on a vehicle onto it; they follow its matrix */
 export function mount(fleet, e, all) {
-  const def = fleet.G[e.k]; e.on = []; for (const [x, z, kind, sc, y] of def.rider) { const s = sc || 1; e.on.push([folk.add(new T.Matrix4(), kind, pick([0, 1, 3, 5, 6, 8]), 'city', e), new T.Matrix4().makeScale(s, s, s).setPosition(x, y - .62 * s, z)]); }
+  const def = fleet.G[e.k]; e.on = []; for (const [x, z, kind, sc, y] of def.rider) { const s = sc || 1, f = folk.add(new T.Matrix4(), kind, pick(e.k === 'auto' ? [0, 1, 3] : [0, 1, 3, 5, 6, 8]), 'city', e); if (e.k === 'auto') f.dye = [...pick([[.30, .22, .12], [.26, .27, .28], [.33, .26, .16]]), 1]; e.on.push([f, new T.Matrix4().makeScale(s, s, s).setPosition(x, y - .62 * s, z)]); }
   if (all) for (const [x, z] of def.seats || []) if (rnd() < .6) e.on.push([folk.add(new T.Matrix4(), pick(['sit', 'chat']), Math.floor(rnd(15)), 'city', e), new T.Matrix4().makeScale(.92, .92, .92).setPosition(x, .3, z)]);
 }
 export const carry = e => { if (e.on) for (const [p, m] of e.on) p.m.multiplyMatrices(e.m, m); };
@@ -47,28 +47,33 @@ export const CHAT = [
 export const lineFor = e => pick(['sit', 'eat', 'chat', 'grass'].includes(e.kind) ? SEAT : ['serve', 'cook', 'till', 'fold', 'wipe'].includes(e.kind) ? WORK : LINES);
 
 export function crowd(city, vendors, touch) {
-  const N = touch ? 230 : 330, P = [], sc = new T.Matrix4(), lift = r => r < 97 ? .16 : r > 162.7 && r < 169 || r > 292 && r < 298.3 ? .31 : r > 223.7 && r < 246.3 ? .02 : .16;
+  const N = touch ? 230 : 330, P = [], sc = new T.Matrix4(), high = r => r < 97 ? .16 : r > 162.7 && r < 169 || r > 292 && r < 298.3 ? .31 : r > 223.7 && r < 246.3 ? .02 : .16;
+  // pavements stop where a radial road passes between two blocks: people step down to the road there
+  const lift = (r, a) => { const ring = r > 150 && r < 170 ? 'in' : r > 291 && r < 307 ? 'out' : 0, h = high(r); if (!ring) return h; a = (a % 360 + 360) % 360; const g = ring === 'in' ? 3.1 : 2; let k = 0; for (const q of blocks) if (q[1] === ring) for (const o of [0, 360]) { const e = Math.min(a + o - q[2] - g, q[3] - g - a - o) * D * r; if (e > -.2) k = Math.max(k, Math.min(1, (e + .2) / .4)); } const low = a > 187.1 && a < 239.4 ? .16 : .01; return low + (h - low) * k; };
   const walker = (r, a, dir, kind = 'walk', who = Math.floor(rnd(15))) => { const e = folk.add(new T.Matrix4(), kind, who, 'city'), c = clips[e.c], p = { r, r0: r, a, dir, e, s: rnd(.95, 1.04), f: rnd(.9, 1.08), rest: 0, face: 0 }; e.led = 1; e.walker = p; if (kind === 'walk' && rnd() < .42) { e.holds = e.i > 8 && e.i < 14 && rnd() < .6 ? 'purse' : 'bag'; e.tone = pick(['#efe4cb', '#c8452f', '#f4f2ec', '#2f6f8f', '#c4161c', '#e0a030', '#1d1d1d', '#3f7d58']); } p.v = e.stride / c.sec; P.push(p); return p; };
   for (let i = 0; i < N; i++) { const z = rnd(), r = z < .5 ? (rnd() < .5 ? rnd(160.6, 162) : rnd(165.1, 166.9)) : z < .8 ? (rnd() < .5 ? rnd(294.3, 296) : rnd(299.4, 301.5)) : z < .89 ? rnd(105, 106) : rnd(60, 82), a = rnd(360), dir = rnd() < .5 ? 1 : -1; walker(r, a, dir); if (rnd() < .28) { const q = walker(r + (r > 160 && r < 167 ? .75 : .8), a + .1 * 160 / r, dir), o = P.at(-2); q.v = o.v; q.f = o.f; } } // some walk in twos
   for (let i = 0; i < 64; i++) walker(pick([rnd(222.7, 223.4), rnd(230.2, 231.6), rnd(238.4, 239.9), rnd(246.6, 247.3)]), rnd(360), rnd() < .5 ? 1 : -1);
   for (let i = 0; i < 5; i++) walker(rnd(84, 90), rnd(360), 1, 'run', pick([1, 3, 6, 9, 10]));
   // small groups standing and talking, people on the phone, people waiting
-  const stand = (r, a, ry, kind) => { const c = pol(r, a, lift(r)); return folk.add(new T.Matrix4().makeRotationY(ry).setPosition(c), kind, Math.floor(rnd(15)), 'city'); };
-  for (let i = 0; i < 26; i++) { const r = pick([160.9, 165.6, 295.4, 300.6, 105.6, 74]), a = rnd(360), c = pol(r, a, lift(r)), n = pick([2, 2, 3]), t0 = rnd(6.28); if (r < 110 && roads.some(q => q.inner && Math.abs(diff(a, q.b)) < 6)) continue; for (let k = 0; k < n; k++) { const t = t0 + k / n * 6.283, d = n === 2 ? .5 : .62; folk.add(new T.Matrix4().makeRotationY(t + Math.PI).setPosition(c.x + Math.sin(t) * d, c.y, c.z + Math.cos(t) * d), k === 0 || rnd() < .4 ? 'talk' : pick(['wait', 'wait', 'bite']), Math.floor(rnd(15)), 'city'); } }
+  const stand = (r, a, ry, kind) => { const c = pol(r, a, lift(r, a)); return folk.add(new T.Matrix4().makeRotationY(ry).setPosition(c), kind, Math.floor(rnd(15)), 'city'); };
+  for (let i = 0; i < 26; i++) { const r = pick([160.9, 165.6, 295.4, 300.6, 105.6, 74]), a = rnd(360), c = pol(r, a, lift(r, a)), n = pick([2, 2, 3]), t0 = rnd(6.28); if (r < 110 && roads.some(q => q.inner && Math.abs(diff(a, q.b)) < 6)) continue; for (let k = 0; k < n; k++) { const t = t0 + k / n * 6.283, d = n === 2 ? .5 : .62; folk.add(new T.Matrix4().makeRotationY(t + Math.PI).setPosition(c.x + Math.sin(t) * d, c.y, c.z + Math.cos(t) * d), k === 0 || rnd() < .4 ? 'talk' : pick(['wait', 'wait', 'bite']), Math.floor(rnd(15)), 'city'); } }
   for (let i = 0; i < 34; i++) stand(pick([162.2, 166.9, 294, 299.2]), rnd(360), rnd(6.28), pick(['phone', 'phone', 'wait', 'bite', 'snap']));
   const st = new Batch(); vendors.forEach((v, i) => { st.at(v.x, v.y, v.z, 0); const b = Math.atan2(v.x, -v.z) / D, ry = Math.PI - b * D; person(st, 0, 0, ry, { staff: 1, do: pick(['cook', 'serve', 'cook']) }); const d = 2.15; for (const s of i % 2 ? [-.4, .45] : [.1]) person(st, Math.sin(ry) * d + Math.cos(ry) * s, Math.cos(ry) * d - Math.sin(ry) * s, ry + Math.PI, { do: pick(['wait', 'talk', 'phone']) }); });
   for (let i = 0; i < 74; i++) { const b = rnd(360), c = pol(i % 3 ? rnd(63, 85) : rnd(31, 48), b); if (roads.some(q => q.inner && Math.abs(diff(b, q.b)) < 5) || [47, 92, 214, 272].some(q => Math.abs(diff(b, q)) < 7) || Math.abs(diff(b, 348)) < 29 || Math.abs(diff(b, 184)) < 9 && i % 3 === 0) continue; st.at(c.x, .1, c.z, rnd(6)); person(st, 0, 0, 0, { grass: 1 }); if (rnd() < .45) { const k = pick(['#8f2f2a', '#2f5a7a', '#c98a2e', '#5a6b3a', '#6a3f6a']); st.box(.35, .005, .3, 1.9, .012, 1.6, k); for (let q = -3; q <= 3; q++) st.box(.35, .012, .3 + q * .24, 1.9, .008, .05, '#eadfc6'); st.box(.5, .02, .35, .22, .1, .16, '#f4ead4'); st.cyl(.15, .02, .45, .035, .03, .22, '#3f8a9a', 8); } if (rnd() < .6) person(st, .95, .5, -.9, { grass: 1 }); } // on the grass
   for (const [r, b] of [[161, 262], [107, 60], [161, 312], [302, 70], [66, 285]]) { const c = pol(r, b); st.at(c.x, .16, c.z, rnd(6)); const k = pick(['#a77a4a', '#3a2a20', '#cdb48c']); // street dogs
     hull(st, [[-.36, .07, .42, .56, .9], [-.28, .12, .35, .59, .9], [-.05, .12, .32, .57, .9], [.16, .14, .3, .6, .9], [.27, .11, .38, .66, .9], [.38, .075, .56, .76, 1], [.44, .08, .62, .82, 1], [.52, .075, .64, .82, 1], [.58, .045, .64, .75, 1], [.69, .035, .645, .72, 1], [.72, .012, .665, .7, 1]], k, 14); for (const s of [-1, 1]) { st.loft([[.8, .03, .02, .46], [.86, .025, .012, .465], [.9, .004, .004, .47]], k, s * .055, 0, 8); st.ball(s * .035, .745, .585, .011, '#0c0a09'); for (const z of [-.25, .2]) st.loft([[0, .032, .045, .012], [.04, .026, .03], [.22, .024, .028, z < 0 ? -.03 : 0], [.42, .05, .07]], k, s * .075, z, 8); } st.ball(0, .69, .715, .018, '#0c0a09'); st.loft([[.5, .025, .025, -.35], [.6, .02, .02, -.45], [.72, .016, .016, -.48], [.8, .005, .005, -.44]], k, 0, 0, 7); }
-  city.add(st.mesh(mats.plain)); for (const q of st.people) folk.add(q.m, q.kind, q.i, 'city');
-  return { P, busy: 1, tick(dt, t, px, pz) {
+  for (const s of [-1, 1]) { const c = pol(38, 184); st.at(0, 0, 0); st.at(c.x + s * 5.3, .16, c.z + 1.2, s * .5); person(st, 0, 0, 0, { who: 0, do: 'stand' }); st.people.at(-1).uniform = 1; } // guards at the flag
+  // early morning: yoga on the lawn, a teacher in front
+  const yoga = [], Y0 = pol(72, 112); for (let i = 0; i < 25; i++) { const lead = i === 24, x = Y0.x + (lead ? 0 : (i % 6 - 2.5) * 2.1), z = Y0.z + (lead ? 4.2 : -Math.floor(i / 6) * 2.3); const e = folk.add(new T.Matrix4().makeRotationY(lead ? Math.PI : 0).setPosition(x, .11, z), 'grass', [9, 1, 10, 4, 11, 7, 2, 12, 5, 13][i % 10], 'city'); e.t = .3; e.hide = 1; yoga.push(e); }
+  city.add(st.mesh(mats.plain)); for (const q of st.people) { const e = folk.add(q.m, q.kind, q.i, 'city'); if (q.uniform) e.dye = [.27, .20, .11, 1]; }
+  return { P, yoga, busy: 1, tick(dt, t, px, pz) {
     for (let i = 0; i < P.length; i++) { const p = P[i];
       const e = p.e, c = pol(p.r, p.a), dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz), tx = Math.cos(p.a * D) * p.dir, tz = Math.sin(p.a * D) * p.dir, ahead = -(dx * tx + dz * tz); let side = 0, go = p.rest <= 0; if (d > 45 || !e.hide === (i * .618 % 1 > this.busy) && d > 28) e.hide = i * .618 % 1 > this.busy ? 1 : 0; if (e.hide && d > 60) continue;
       if (p.rest > 0) p.rest -= dt; else if (d < 3.4 && ahead > -.3) { const pr = Math.hypot(px, pz); side = pr > p.r ? -1 : 1; if (d < .75) go = false; } // step round whoever is in the way
       const want = p.r0 + side * .95; p.r += Math.max(-.9 * dt, Math.min(.9 * dt, want - p.r));
       if (go) { if (e.kind === 'wait' || e.kind === 'talk') { e.play(p.run || 'walk'); } const v = p.v * p.f; p.a += p.dir * v * dt / p.r / D; e.t = (e.t + v * dt / (e.stride * p.s)) % 1; e.led = 1; p.face = Math.PI / 2 - p.a * D + (p.dir < 0 ? Math.PI : 0) + side * -.0; }
       else { if (e.kind === 'walk' || e.kind === 'run') { p.run = e.kind; e.play('wait'); } e.led = 0; if (p.to !== undefined && p.rest > 0) { const w = ((p.to - p.face + 9.42478) % 6.28319 + 6.28319) % 6.28319 - Math.PI; p.face += w * Math.min(1, dt * 6); } }
-      e.m.makeRotationY(p.face).setPosition(c.x, lift(p.r), c.z).multiply(sc.makeScale(p.s, p.s, p.s));
+      e.m.makeRotationY(p.face).setPosition(c.x, lift(p.r, p.a), c.z).multiply(sc.makeScale(p.s, p.s, p.s));
     }
   } };
 }

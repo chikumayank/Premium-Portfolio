@@ -130,3 +130,14 @@ export const folk = {
     close.forEach((e, k) => { put(e, k < this.near ? 0 : 1); hold(e); }); for (const k in this.held) { const h = this.held[k]; h.m.count = h.n; h.m.visible = h.n > 0; h.m.instanceMatrix.needsUpdate = true; if (h.m.instanceColor) h.m.instanceColor.needsUpdate = true; } for (const e of rest) put(e, 1); this.sets.forEach((s, i) => { s[0].done(n[i][0]); s[1].done(n[i][1]); });
   }
 };
+
+/** the figures seated, seen from eight sides, in one picture: what vehicles show behind their glass. Rows 0-5 drive, the rest ride along */
+export const SITTERS = 14;
+export function portraits(gl, touch) {
+  const w = touch ? 64 : 128, h = w * 1.25, W = w * 8, H = h * SITTERS, rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: touch ? 0 : 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), sc = new T.Scene(), cam = new T.OrthographicCamera(-.42, .42, 1.05, 0, .1, 10), clear = gl.getClearColor(new T.Color()), alpha = gl.getClearAlpha(), was = night.value, auto = gl.autoClear;
+  sc.add(new T.HemisphereLight('#f2f5f8', '#8d8072', 2.1)); const key = new T.DirectionalLight('#fff4e2', 1.3); sc.add(key, key.target); night.value = 0; gl.setClearColor(0, 0); gl.autoClear = false; gl.setRenderTarget(rt); gl.clear();
+  const who = [0, 3, 1, 5, 7, 2, 9, 4, 10, 8, 11, 13, 6, 12], M = new T.Matrix4();
+  who.forEach((i, row) => { const t = troupe(i, 0, 1), kind = kinds[row < 6 ? 'ride' : row % 2 ? 'chat' : 'sit'], c = clips[kind[0]], f = c.at + (row * 13) % c.n, hip = row < 6 ? .62 : .585; t.castShadow = t.receiveShadow = false; t.put(0, M, f, f, 0, [...rgb((i > 8 && i < 14 ? BRIGHT : DYES)[(row * 5 + 2) % 12]), 1], [0, 0, .25, 0]); t.done(1); sc.add(t);
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; cam.position.set(Math.sin(a) * 4, hip - .06, Math.cos(a) * 4); cam.lookAt(0, hip - .06, 0); key.position.set(Math.sin(a + .7) * 3, 4, Math.cos(a + .7) * 3); rt.viewport.set(k * w, row * h, w, h); rt.scissor.set(k * w, row * h, w, h); rt.scissorTest = true; gl.setRenderTarget(rt); gl.render(sc, cam); } sc.remove(t); t.geometry.dispose(); });
+  rt.viewport.set(0, 0, W, H); rt.scissorTest = false; gl.setRenderTarget(null); gl.setClearColor(clear, alpha); gl.autoClear = auto; night.value = was; return rt.texture;
+}
