@@ -12,6 +12,9 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 ## Buildings and evening light
 
 - `world.js` `bay()` builds a ten metre stretch: smooth white columns, lattice windows, railed roof terrace; `end` gives the taller pavilion with paired columns and an arched window that closes each block. The form follows photographs supplied by the owner; none of them is in the repository.
+- `facade.js` makes the blocks look lived in: `rooms` is window glass with a room behind it (the shader follows the view ray to walls, cupboards and tube lights, with curtains, blinds, papered panes or files in front, different for every window), `clutter` adds rain pipes, cables, meter boxes, awnings and dishes, `gate` builds a metro entrance and `town` the plain blocks of flats behind the ring. It has its own dice, so nothing placed elsewhere moves.
+- `OLD` and `RAISED` in `kit.js` age the lime-washed walls: runs below ledges, black mould on copings, flaked paint, hairline cracks, rising damp. `leafy` drops leaf cards seen from their edge.
+- `RELIEF` in `people.js` adds creases and weave to cloth, pores to skin and strands to hair near the camera; `LEGS` says where the trousers lie in each outfit's picture, so dye stops at the waist. `sloped` in `tools/people.py` keeps the shoulders from standing up like pads.
 - `fronts.js` dresses the shops: six kinds of front, name boards over the columns, wires, blinds and notices. By night it writes the light of every shop and street lamp into a small texture that the shaders in `kit.js` read, so pavement, columns and ceilings glow without extra lamps.
 - The granite pavement, its cream bands and the ribbed guiding strip are drawn in the `paving` shader in `kit.js`.
 

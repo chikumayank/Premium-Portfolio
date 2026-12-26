@@ -3,7 +3,7 @@ import fs from 'fs'; import { pathToFileURL } from 'url';
 const [W, O, MO] = process.argv.slice(2), { MeshoptSimplifier: S } = await import(pathToFileURL(MO)); await S.ready;
 const meta = JSON.parse(fs.readFileSync(`${W}/meta.json`)), chunks = [], out = []; let off = 0;
 const push = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - b.length % 4) % 4, at = off; chunks.push(b, Buffer.alloc(pad)); off += b.length + pad; return at; };
-const BUDGET = [[6300, 1900, 3300, 2500, 300, 300, 300, 400, 1100, 1900, 1100, 320], [220, 130, 420, 330, 60, 0, 0, 0, 0, 190, 120, 0]];
+const BUDGET = [[6300, 1900, 5000, 3300, 300, 300, 300, 400, 1100, 1900, 1100, 320], [220, 130, 420, 330, 60, 0, 0, 0, 0, 190, 120, 0]];
 meta.forEach((m, n) => {
   const f = fs.readFileSync(`${W}/${n}.raw`), ab = f.buffer.slice(f.byteOffset, f.byteOffset + f.length), v = m.verts; let o = 0; const F = (T, l) => { const a = new T(ab, o, l); o += l * 4; return a; };
   const pos = F(Float32Array, v * 3), nor = F(Float32Array, v * 3), uv = F(Float32Array, v * 2), ji = F(Uint32Array, v * 4), jw = F(Float32Array, v * 4), idx = F(Uint32Array, m.index), mood = F(Float32Array, v * 15);

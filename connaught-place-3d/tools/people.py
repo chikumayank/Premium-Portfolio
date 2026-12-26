@@ -27,11 +27,19 @@ def shape(sex, age, weight, height, muscle=.35):
                 target(P, f'macrodetails/height/{sex}-{a}-{m}-{w}-{"max" if height > 0 else "min"}height', k * abs(height)); target(P, f'macrodetails/proportions/{sex}-{a}-{m}-{w}-idealproportions', k * (.4 if sex == 'male' else .35))
     return P
 
+def sloped(P, sex):
+    """the body is modelled with its arms out; hanging down, the muscle over the joint would stand up like a pad"""
+    J = lambda k: P[BM['joints'][next(x for x in BM['bones'] if x['name'] == k)['head']]].mean(0)
+    for s in 'LR':
+        a, e = J('upperarm01.' + s), J('lowerarm01.' + s); ax = (e - a) / np.linalg.norm(e - a); up = np.array([abs(ax[1]) * np.sign(ax[0]), abs(ax[0]), 0]); up /= np.linalg.norm(up)
+        r = P - a; al = r @ ax; h = r @ up; near = np.linalg.norm(r, axis=1) < 3.2; k = np.where(al < .5, np.exp(-((al - .5) / .75) ** 2), np.exp(-((al - .5) / 1.15) ** 2)) * np.clip(h / .75, 0, 1.2) * near; P -= up * (k * (.30 if sex == 'male' else .20))[:, None]
+    return P
+
 def features(P, n, sex):
     """give every figure a face of its own, with the corners of the mouth slightly up"""
     g = np.random.default_rng(40 + n); both = lambda a, b, k: target(P, a if (r := g.uniform(-1, 1)) > 0 else b, abs(r) * k * (1 if sex == 'male' else .5))
     for k in ('nose/nose-scale-vert', 'nose/nose-scale-depth', 'nose/nose-hump', 'nose/nose-flaring', 'nose/nose-width2', 'nose/nose-volume', 'mouth/mouth-scale-horiz', 'mouth/mouth-lowerlip-volume', 'mouth/mouth-upperlip-volume', 'chin/chin-width', 'chin/chin-height', 'chin/chin-prominent', 'head/head-fat', 'head/head-scale-horiz', 'head/head-scale-vert', 'forehead/forehead-scale-vert'): both(k + '-incr', k + '-decr', .45)
-    target(P, 'head/' + g.choice(['head-oval', 'head-round', 'head-square', 'head-rectangular', 'head-diamond'] if sex == 'male' else ['head-oval', 'head-round']), .45); target(P, 'mouth/mouth-angles-up', g.uniform(.45, .8)); target(P, 'eyebrows/eyebrows-angle-up', g.uniform(.1, .4))
+    target(P, 'head/' + g.choice(['head-oval', 'head-round', 'head-square', 'head-rectangular', 'head-diamond'] if sex == 'male' else ['head-oval', 'head-round']), .45); target(P, 'mouth/mouth-angles-up', g.uniform(.45, .8) * (.8 if sex == 'male' else .5)); target(P, 'eyebrows/eyebrows-angle-up', g.uniform(.1, .4))
     target(P, 'torso/torso-scale-horiz-decr', .30 if sex == 'male' else .22); target(P, 'torso/torso-muscle-dorsi-decr', .5); target(P, 'torso/torso-vshape-decr', .35); target(P, 'buttocks/buttocks-volume-decr', .3); return P
 
 # main skeleton; every other bone follows its nearest kept ancestor
@@ -272,7 +280,7 @@ def paint(im, n, sex, age, beard, bindi):
         cheek = 7.02 - .37 * sm(.55, 1.4, z) # upper edge, from the sideburns to the corners of the mouth
         jaw = sm(cheek + .05, cheek - .07, y) * sm(6.02, 6.2, y) * sm(.30, .52, z); tash = sm(6.655, 6.70, y + .12 * x) * sm(6.865, 6.81, y + .22 * np.maximum(0, x - .1)) * sm(.38, .30, x) * (z > 1.2); mouth = sm(1.35, .9, np.sqrt((x / .30) ** 2 + ((y - 6.61) / .085) ** 2)) * (z > 1.1)
         k, col = beard; m = {'full': np.maximum(jaw, tash), 'tash': tash, 'stubble': np.maximum(jaw, tash) * .42, 'shave': np.maximum(jaw, tash) * .24}[k] * (1 - mouth * (1 - tash)); m = m * on
-        thick = np.clip(m * 1.16 - .13 + nz * .24 * (m > .03), 0, .93) if k in ('full', 'tash') else np.clip(m * (1 + .55 * nz), 0, .8); c = (np.array(col) + .045 * np.clip(nz, 0, 3)[..., None]) * (1 + .4 * nz[..., None]); a = a * (1 - thick[..., None]) + np.clip(c, 0, 1) * thick[..., None]
+        thick = np.clip(m * (1.02 + .5 * mid) - .12 + nz * .17 * sm(.02, .4, m), 0, .86) if k in ('full', 'tash') else np.clip(m * (1 + .5 * nz + .9 * mid), 0, .7); c = (np.array(col) + .010 * np.clip(nz, 0, 2)[..., None]) * (1 + .22 * nz[..., None]); a = a * (1 - thick[..., None]) + np.clip(c, 0, 1) * thick[..., None]
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).convert('RGBA')
 
 def turban(P, col):
@@ -305,7 +313,7 @@ BROW = [8, 1, 2, 4, 12, 8, 1, 8, 4, 10, 2, 1, 11, 12, 4]
 PICK = [int(i) for i in sys.argv[3].split(',')] if len(sys.argv) > 3 else range(len(C))
 def one(job):
     n, (sex, age, wt, ht, skin, tone, outfit, wear, drop, hair, htint, shoes) = job; who = SAME.get(n, n)
-    P = features(shape(sex, age, wt, ht), who, sex); parts = []; O = item('outfits', outfit); H = item('hair', hair); Sh = item('shoes', shoes); sikh = n == 5
+    P = sloped(features(shape(sex, age, wt, ht), who, sex), sex); parts = []; O = item('outfits', outfit); H = item('hair', hair); Sh = item('shoes', shoes); sikh = n == 5
     o = fit(P, O['file']); s = fit(P, Sh['file']); h = fit(P, H['file']); dead = np.concatenate([o[5], s[5]])
     b = bare(P, dead); e = fit(P, 'proxies/eyes_low-poly.pack'); e[1][:, 2] -= .035; br = fit(P, f'proxies/eyebrows_eyebrow{BROW[who]:03d}.pack'); el = fit(P, f'proxies/eyelashes_eyelashes0{1 if sex == "male" else 3}.pack')
     te = fit(P, 'proxies/teeth_teeth_base.pack'); MO = moods(P); same = [lambda Q, f=f: fit(Q, f)[1] for f in ('proxies/eyes_low-poly.pack', f'proxies/eyebrows_eyebrow{BROW[who]:03d}.pack', f'proxies/eyelashes_eyelashes0{1 if sex == "male" else 3}.pack', 'proxies/teeth_teeth_base.pack')]; still = [f(P) for f in same]; MD = [[Q - P for Q in MO]] + [[f(Q) - v for Q in MO] for f, v in zip(same, still)]
@@ -317,7 +325,9 @@ def one(job):
         o[1][:] += N * (.07 * a + (.10 if sex == 'male' else .16) * belly + .05 * leg)[:, None]
     # skin under trousers is never seen and only shows through
     ft_ = b[4].reshape(-1, 3, 2); lw_ = BW[:, [i for i, k in enumerate(KEEP) if 'leg' in k]].sum(1); hem = o[1][:, 1].min(); b = b[:4] + (ft_[~((lw_[ft_[..., 0]].min(1) > .5) & (b[1][ft_[..., 0]][..., 1].min(1) > hem + .1))].reshape(-1, 2),) + b[5:]
-    kind, over = WEAR.get(n, (None, 0)); look = LOOK.get(n); sk = dr = None
+    kind, over = WEAR.get(n, (None, 0))
+    if kind == 'saree': t_ = s[4].reshape(-1, 3, 2); s = s[:4] + (t_[s[1][t_[..., 0]][..., 1].min(1) < s[1][:, 1].min() + .85].reshape(-1, 2),) + s[5:] # the shafts of the shoes would stand out beside the hem
+    look = LOOK.get(n); sk = dr = None
     if kind:
         sk = skirt(P, o[1], o[2], kind, drop); bot = sk[0][:, 1].min(); hi = J['hip'] + (.7 if kind != 'saree' else .9)
         def under(q): t = q[4].reshape(-1, 3, 2); y = q[1][t[:, :, 0]][..., 1]; x = abs(q[1][t[:, :, 0]][..., 0]); return q[:4] + (t[~((y.min(1) > bot + .3) & (y.max(1) < hi) & (x.max(1) < 2.4))].reshape(-1, 2),) + q[5:]
@@ -338,7 +348,7 @@ def one(job):
     if kind: put(panel(wear[0], look, kind), 'skirt')
     if dr: put(panel(tuple(np.array(wear[0]) * (1 if kind == 'saree' else 1.15)), look, 'drape'), 'drape')
     put(wrap if sikh else bleed(tint(tex(H['material']['diffuse']), (htint,) * 3)), 'hair')
-    put(tex(Sh['material']['diffuse']) if sex == 'male' else Image.fromarray(np.clip(np.asarray(tex(Sh['material']['diffuse']).convert('L')).astype(float)[..., None] * np.array([1.5, 1.05, .75]) + np.array([92, 58, 38]), 0, 255).astype(np.uint8)).convert('RGBA'), 'shoes'); put(tint(tex('eyes_darkbrown.png'), (1.12, 1.06, 1.02)), 'eyes'); put(bleed(tint(tex(f'eyelashes_eyelashes0{1 if sex == "male" else 3}.png'), (.3,) * 3)), 'lashes'); put(bleed(tint(tex(item('eyebrows', f'eyebrow{BROW[who]:03d}')['material']['diffuse']), (.45,) * 3)), 'brows'); put(tint(tex('teeth_teeth_base.png'), (.72, .68, .6)), 'teeth')
+    put(tex(Sh['material']['diffuse']) if sex == 'male' else Image.fromarray(np.clip(np.asarray(tex(Sh['material']['diffuse']).convert('L')).astype(float)[..., None] * np.array([1.5, 1.05, .75]) + np.array([92, 58, 38]), 0, 255).astype(np.uint8)).convert('RGBA'), 'shoes'); put(tint(tex('eyes_darkbrown.png'), (1.12, 1.06, 1.02)), 'eyes'); put(bleed(tint(tex(f'eyelashes_eyelashes0{1 if sex == "male" else 3}.png'), (.3,) * 3)), 'lashes'); put(bleed(tint(tex(item('eyebrows', f'eyebrow{BROW[who]:03d}')['material']['diffuse']), (.85, .78, .72))), 'brows'); put(tint(tex('teeth_teeth_base.png'), (.72, .68, .6)), 'teeth')
     im.save(f'{W}/{n}.webp', quality=80, method=6, exact=True)
     ft = b[4].reshape(-1, 3, 2); hd = KIND[ft[:, 0, 1]] == 'head'; bh, bb = b[:4] + (ft[hd].reshape(-1, 2), None), b[:4] + (ft[~hd].reshape(-1, 2), None)
     cells = [(bh, None, 0), (bb, None, 0), (o, 'cloth', None), (h, 'hair', None), (s, 'shoes', None), (e, 'eyes', 1), (br, 'brows', 2), (el, 'lashes', 3), (te, 'teeth', 4), (sk, 'skirt', None), (dr, 'drape', None), (specs(e[1]) if who in GLASS else None, 'dark', None)]

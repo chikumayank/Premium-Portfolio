@@ -1,5 +1,6 @@
 import { T, D, V, pol, diff, rnd, pick, Batch, mats, sliced as instanced, place, plate, board, tex, canvas } from './kit.js';
 import { cards, props, settle } from './props.js';
+import { rooms, panes, clutter, town, gate } from './facade.js';
 import { buildMiddle } from './middle.js';
 import { buildFronts, throwLight, LAMPS } from './fronts.js';
 import { R, roads, blocks, shops, gates, carts } from './data.js';
@@ -37,7 +38,7 @@ export const PIERS = u => u.end ? [-4.5, -3.4, 3.4, 4.5] : [-5, -1.667, 1.667, 5
 const face = (b, x, y, z, w, h, tile) => b.card(V(x, y + h / 2, z), w, new T.Euler(0, 0, 0), '#fff', V(x, y + h / 2, z - 60), h, tile);
 // end: the taller corner piece that closes each block, with paired columns and an arched window
 function bay(ring, end) {
-  const p = new Batch(.22), w = new Batch(), f = new Batch(.5), l = new Batch(), W = '#fffdf8', S = '#ece7dc', E = 1.001, IRON = '#2a2b2d';
+  const p = new Batch(.22), w = new Batch(), f = new Batch(.5), l = new Batch(), G = [], W = '#fffdf8', S = '#ece7dc', E = 1.001, IRON = '#2a2b2d';
   f.box(0, 0, 2.6, 10, FLOOR, 5.4, '#d8cbb5'); f.box(0, FLOOR, 5.1, 10, .02, .35, '#a89880');
   const column = (x, y, h, r, z = 4.65) => {
     p.box(x, y, z, r * 2.75, .14, r * 2.75, W); p.cyl(x, y + .14, z, r * 1.32, r * 1.32, .09, W, 20); p.cyl(x, y + .23, z, r * 1.18, r * 1.04, .08, W, 20);
@@ -50,12 +51,12 @@ function bay(ring, end) {
   p.box(0, 6.51, 4.2, 10 * E, end ? 4.6 : 3.5, .3, W);
   if (!end) {
     for (const x of [-5, -1.667, 1.667]) { if (ring === 'out') for (const s of [-.31, .31]) column(x + s, FLOOR, 4.7, .225); else column(x, FLOOR, 4.7, .33); p.box(x, 6.51, 4.52, .5, 3.42, .42, W); p.box(x, 6.51, 4.56, .62, .2, .5, W); p.box(x, 9.72, 4.56, .62, .18, .5, W); }
-    for (const x of [-3.333, 0, 3.333]) { face(w, x, 6.62, 4.39, 2.45, 2.62, 0); p.box(x, 7.2, 4.42, 2.6, .09, .24, W); p.box(x, 9.24, 4.42, 2.7, .07, .22, W); for (const s of [-1, 1]) p.box(x + s * 1.27, 6.55, 4.4, .1, 2.7, .16, W); p.box(x, 9.34, 4.37, 2.5, .48, .06, S); }
+    for (const x of [-3.333, 0, 3.333]) { face(w, x, 6.62, 4.47, 2.45, 2.62, 0); G.push([x, 7.26, 4.36, 2.42, 1.95]); p.box(x, 7.2, 4.42, 2.6, .09, .24, W); p.box(x, 9.24, 4.42, 2.7, .07, .22, W); for (const s of [-1, 1]) p.box(x + s * 1.27, 6.55, 4.4, .1, 2.7, .16, W); p.box(x, 9.34, 4.37, 2.5, .48, .06, S); }
     p.box(0, 9.92, 4.45, 10 * E, .34, .74, W); p.box(0, 10.26, 4.55, 10 * E, .14, 1.15, W); p.box(0, 10.4, 4.5, 10 * E, .16, .5, W);
     for (const y of [10.86, 11.42]) p.box(0, y, 4.5, 10 * E, .035, .035, IRON); for (let i = 0; i < 28; i++) p.box(-4.9 + i * .357, 10.56, 4.5, .022, .9, .022, IRON); for (const x of [-5, -1.667, 1.667]) p.box(x, 10.5, 4.5, .06, 1, .06, IRON);
   } else {
     for (const x of [-4.5, -3.4, 3.4, 4.5]) { column(x, FLOOR, 4.7, .36, 4.72); column(x, 7.35, 3.7, .27, 4.78); } for (const s of [-1, 1]) { p.box(s * 3.95, 6.51, 4.72, 1.95, .76, .92, W); p.box(s * 3.95, 7.24, 4.72, 2.06, .11, 1.02, W); p.box(s * 2.45, 6.51, 4.4, .5, 4.5, .25, W); }
-    face(w, 0, 6.9, 4.4, 2.9, 3.9, 1); p.add(new T.TorusGeometry(1.52, .12, 6, 26, Math.PI), p.mat(0, 9.35, 4.4, 1, 1, 1), W); for (const s of [-1, 1]) { p.box(s * 1.52, 6.7, 4.42, .24, 2.66, .22, W); p.box(s * 1.52, 9.28, 4.44, .34, .13, .3, W); } p.box(0, 10.74, 4.46, .34, .42, .3, W); p.box(0, 6.72, 4.46, 3.5, .16, .34, W);
+    face(w, 0, 6.9, 4.47, 2.9, 3.9, 1); G.push([0, 6.9, 4.37, 2.9, 3.9]); p.add(new T.TorusGeometry(1.52, .12, 6, 26, Math.PI), p.mat(0, 9.35, 4.4, 1, 1, 1), W); for (const s of [-1, 1]) { p.box(s * 1.52, 6.7, 4.42, .24, 2.66, .22, W); p.box(s * 1.52, 9.28, 4.44, .34, .13, .3, W); } p.box(0, 10.74, 4.46, .34, .42, .3, W); p.box(0, 6.72, 4.46, 3.5, .16, .34, W);
     p.box(0, 11.05, 4.7, 10 * E, .22, 1, W); p.box(0, 11.27, 4.6, 10 * E, .4, .9, W); p.box(0, 11.67, 4.7, 10 * E, .1, 1.35, W); p.box(0, 11.77, 4.75, 10 * E, .14, 1.65, W); p.box(0, 11.9, 4.5, 10 * E, .8, .4, W); p.box(0, 12.7, 4.5, 10 * E, .1, .56, W); for (const s of [-1, 1]) { p.box(s * 3.95, 11.9, 4.55, 1.9, 1.05, .7, W); p.box(s * 3.95, 12.95, 4.55, 2.1, .12, .9, W); }
     p.box(0, 10.2, 2.1, 10 * E, 1.75, 4.1, S);
   }
@@ -63,7 +64,7 @@ function bay(ring, end) {
   p.box(0, 0, -14.85, 10 * E, 10.9, .3, '#d9cfba');            // rear wall to Middle Circle
   for (const x of [-5, 5]) p.box(x * .998, 0, -7.4, .05, 6.4, 14.8, '#e8dfcd');
   p.box(0, 5.02, -7.4, 10, .3, 14.8, '#efe9dc');
-  const z = warp(ring); return { plaster: p.geo(z), sash: w.geo(z), paving: f.geo(z), lamp: l.geo(z) };
+  const z = warp(ring); return { plaster: p.geo(z), sash: w.geo(z), paving: f.geo(z), lamp: l.geo(z), rooms: panes(G, z) };
 }
 // the boards shops stand by their doors: name, and a line or two in chalk colours (invented)
 const EATS = ['cafe', 'bakery', 'shake', 'resto', 'south', 'sweets', 'fast', 'bar'], SAY = [[['अंदर आइए', 'पहली मंज़िल भी', 'खुला है'], ['नया माल', 'आ गया है', 'देखकर जाइए'], ['SALE', 'आख़िरी 3 दिन', 'अंदर देखें'], ['आइए', 'AC चालू है', '10:30 से 8:30']], [['आज का ख़ास', 'थाली गरमागरम', 'बैठने की जगह है'], ['चाय · Coffee', 'ताज़ा नाश्ता', 'Family के लिए भी'], ['भूख लगी है?', 'अंदर आइए', 'Pack भी करते हैं']]];
@@ -97,7 +98,7 @@ export function buildCity(scene) {
   const city = new T.Group(); scene.add(city); const out = { city };
   for (const ring of ['in', 'out', 'far']) {
     for (const end of [0, 1]) { const g = bay(ring, end), W = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
-    for (const b of blocks.filter(q => q[1] === ring)) { const L = units.filter(u => u.block === b[0] && !!u.end === !!end).map(u => ({ m: W(u), c: new T.Color().setHSL(rnd(.09, .13), rnd(0, .1), rnd(.93, 1)) })); for (const k in g) city.add(instanced(g[k], mats[k], k === 'plaster' ? L : k === 'sash' ? L.map(q => ({ m: q.m, c: rnd() < .62 ? '#ffffff' : '#dfe3e6' })) : L.map(q => q.m), k !== 'sash' && k !== 'lamp')); } }
+    for (const b of blocks.filter(q => q[1] === ring)) { const L = units.filter(u => u.block === b[0] && !!u.end === !!end).map(u => ({ m: W(u), c: new T.Color().setHSL(rnd(.09, .13), rnd(0, .1), rnd(.93, 1)) })); for (const k in g) city.add(instanced(g[k], k === 'rooms' ? rooms : mats[k], k === 'plaster' ? L : k === 'sash' ? L.map(q => ({ m: q.m, c: rnd() < .62 ? '#ffffff' : '#dfe3e6' })) : L.map(q => q.m), k !== 'sash' && k !== 'lamp' && k !== 'rooms')); } }
   }
   const s = shopParts(), open = units.filter(u => u.shop), shut = units.filter(u => !u.shop), at = u => place(u.o, u.ry, V(u.w / INW, 1, 1));
   out.fronts = buildFronts(city, open, shut, at, tint); city.add(instanced(s.sh, mats.wall, open.map(u => ({ m: at(u), c: tint[u.shop.kind] })), false), instanced(s.cl, mats.front, shut.map(u => ({ m: at(u), c: pick(['#ffffff', '#f0e6d2', '#dfe6e0', '#e8d4c4', '#d6dce0']) }))), instanced(s.rs, mats.shutter, shut.map(u => ({ m: at(u), c: pick(['#ffffff', '#cfd8d4', '#b7c6cf', '#d8cdb8', '#c9d4c0']) }))));
@@ -221,9 +222,7 @@ export function buildCity(scene) {
 
   // metro gates
   for (const [n, b, to] of gates) {
-    const c = pol(156.6, b), ry = Math.PI - b * D; p.at(c.x, .15, c.z, ry); p.box(-1.9, 0, 0, .3, 1.1, 5, '#b9a58a'); p.box(1.9, 0, 0, .3, 1.1, 5, '#b9a58a'); p.box(0, 0, -2.4, 4, 2.8, .3, '#b9a58a'); for (let i = 0; i < 9; i++) p.box(0, 0, 2 - i * .48, 3.5, .03, .4, i % 2 ? '#2a2a2a' : '#4b4b4b');
-    p.box(0, .01, -1.6, 3.5, .8, 1.4, '#101010');
-    metal.at(c.x, .15, c.z, ry); for (const x of [-1.9, 1.9]) for (const z of [-2.3, 2.3]) metal.box(x, 1.1, z, .1, 1.9, .1, '#c7ced2'); metal.box(0, 3, 0, 4.6, .14, 5.6, '#c7ced2');
+    const { c, ry } = gate(city, n, b);
     const m = plate(board(`मेट्रो  राजीव चौक  ·  गेट ${n}`, '#12356b', '#ffffff', 'Mukta', 512, 96, to), 4.4, .82, .6); m.position.set(c.x + Math.sin(ry) * 2.86, 2.65, c.z + Math.cos(ry) * 2.86); m.rotation.y = ry; city.add(m);
     const f = pol(160, b); spots.push({ x: f.x, z: f.z, r: 3, type: 'metro', label: `मेट्रो गेट ${n} से नीचे जाएँ`, n }); for (const k of [-1.5, 0, 1.5]) solids.push([c.x + Math.cos(ry) * k, c.z - Math.sin(ry) * k, 1.4]);
   } p.at(0, 0, 0); metal.at(0, 0, 0);
@@ -241,7 +240,7 @@ export function buildCity(scene) {
     spots.push({ x: c.x, z: c.z, r: 2.6, type: 'cart', name, items, label: `${name}: ठेले से कुछ लें` });
   } p.at(0, 0, 0); metal.at(0, 0, 0);
 
-  const jm = new Batch(.4); landmarks(p, water, leaf, city, metal, jm); settle(p, city, true); city.add(jm.mesh(mats.stone));
+  const jm = new Batch(.4); landmarks(p, water, leaf, city, metal, jm); city.add(clutter(units, toWorld), town(roads.filter(q => q.out), solids)); settle(p, city, true); city.add(jm.mesh(mats.stone));
   city.add(road.mesh(mats.asphalt), pave.mesh(mats.paving), grass.mesh(mats.grass), paint.mesh(mats.marking, false), p.mesh(mats.plaster), out.water = water.mesh(mats.water, false), lamp.mesh(mats.lamp, false), leaf.mesh(mats.leaf), wood.mesh(mats.plain), metal.mesh(mats.metal));
   return out;
 }

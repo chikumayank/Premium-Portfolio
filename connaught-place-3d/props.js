@@ -18,7 +18,7 @@ export async function loadProps() {
   // surfaces
   const S = async (key, m, name, rep, nrm, amt = 1) => { m.map = await pic('t_' + name, { rep }); if (nrm) { m.normalMap = await pic('n_' + name, { rep, srgb: false }); m.normalScale.set(amt, amt); } m.needsUpdate = true; };
   await Promise.all([S('plaster', mats.plaster, 'plaster', 1, 1, .7), mats.shell.map = await pic('t_terrazzo'), mats.wall.map = await pic('t_plaster'), S('road', mats.asphalt, 'road', 2.6, 1, .9), S('paving', mats.paving, 'paving', .8, 1, .8), S('grass', mats.grass, 'grass', 2.4, 1, 1.2), S('', mats.marble, 'marble', .7), S('', mats.terrazzo, 'terrazzo', 1), S('', mats.wood, 'wood', .8), S('', mats.shutter, 'shutter', 1, 1, 1), S('', mats.stone, 'stone', 1, 1, 1),
-    ...[0, 1, 2].map(async i => { mats['leaves' + i].map = await pic('leaves' + i, { wrap: false }); }), ...['day', 'dusk'].map(async n => { const t = photo[n] = await pic('sky_' + n, { wrap: false }); t.wrapS = T.RepeatWrapping; t.generateMipmaps = false; t.minFilter = T.LinearFilter; })]);
+    ...[0, 1, 2].map(async i => { mats['leaves' + i].map = await pic('leaves' + (i || 1), { wrap: false }); }), ...['day', 'dusk'].map(async n => { const t = photo[n] = await pic('sky_' + n, { wrap: false }); t.wrapS = T.RepeatWrapping; t.generateMipmaps = false; t.minFilter = T.LinearFilter; })]);
 }
 /** instanced copies: list of matrices, already in the group's own frame */
 export function scatter(group, name, list, shadow = true) {

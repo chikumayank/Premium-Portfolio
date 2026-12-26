@@ -12,7 +12,7 @@ const SKIN = `
   mat4 poseAt(float f){ return boneAt(aBone.x, f) * aWt.x + boneAt(aBone.y, f) * aWt.y + boneAt(aBone.z, f) * aWt.z + boneAt(aBone.w, f) * aWt.w; }
   // the face: lids, mouth and cheeks move by small shifts; the head turns to look at somebody
   // no two people of one figure are equally stout (heights are measured from the hips): the trunk grows along its normals, the belly forwards
-  vec3 stout(vec3 p){ if (aTint.a < .5) return p; float k = fract(aTint.r * 13.7 + aTint.g * 29.3 + aTint.b * 7.9), t = smoothstep(-.12, .1, p.y) * smoothstep(.62, .42, p.y) * smoothstep(.25, .17, abs(p.x)); float b = max(0., k - .45) * 1.8; p += normal * (k - .4) * .034 * t; p.z += b * b * .075 * smoothstep(.02, .10, p.z) * exp(-pow((p.y - .24) / .15, 2.)) * t; return p; }
+  vec3 stout(vec3 p){ if (aTint.a < .5) return p; float k = fract(aTint.r * 13.7 + aTint.g * 29.3 + aTint.b * 7.9), t = smoothstep(-.12, .1, p.y) * smoothstep(.62, .42, p.y) * smoothstep(.25, .17, abs(p.x)); float b = max(0., k - .45) * 1.8; p += normal * (k - .45) * .024 * t; p.z += b * b * .075 * smoothstep(.02, .10, p.z) * exp(-pow((p.y - .24) / .15, 2.)) * t; return p; }
   vec3 headUp(vec3 p, bool dir){ if (!dir) p = stout(p);
     #ifdef FACE
     if (!dir) p += (aBlink.xyz * fract(aFace.x) + aTalk.xyz * aFace.y + aSmile.xyz * fract(aFace.z) * 1.3 + aFrown * (floor(aFace.x) / 50. - 1.) * 1.6 + vec3(aBlink.w, aTalk.w, aSmile.w) * floor(aFace.z) / 100.) * .04;
@@ -21,13 +21,42 @@ const SKIN = `
     return p; }
   mat4 bodyPose(){ mat4 a = poseAt(aPose.x); return aPose.z < .01 ? a : a * (1. - aPose.z) + poseAt(aPose.y) * aPose.z; }
 `;
+// Relief worked out on the body itself (vRest, in metres): small creases and weave in cloth, pores in skin, single strands in hair.
+const NOISE = `
+  float n1(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(n1(i), n1(i + vec3(1,0,0)), f.x), mix(n1(i + vec3(0,1,0)), n1(i + vec3(1,1,0)), f.x), f.y), mix(mix(n1(i + vec3(0,0,1)), n1(i + vec3(1,0,1)), f.x), mix(n1(i + vec3(0,1,1)), n1(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float crease(vec3 p){ return pow(1. - abs(2. * n3(p) - 1.), 1.8); }
+`, RELIEF = `
+  #ifdef USE_MAP
+  bool hair_ = vMapUv.x < .5 && vMapUv.y > .125 && vMapUv.y < .5, cloth_ = vMapUv.x > .5 && vMapUv.y > .5 || vMapUv.x < .5 && vMapUv.y < .125, bare_ = !hair_ && !cloth_ && !(vMapUv.x > .75 && vMapUv.y < .3125);
+  #ifdef FACE
+  { float fw_ = length(fwidth(vRest)), hg_ = 0.; vec3 q_ = vRest + vec3(0., 0., vTint.r * 3.);
+    if (cloth_) { float w_ = n3(q_ * 5.) * 1.2; hg_ = .0060 * crease(vec3(q_.x * 9. + w_, q_.y * 4.2 - abs(vRest.x) * 5., q_.z * 9.) + w_) + .0014 * crease(q_ * vec3(17., 11., 17.) + w_ * 2.); hg_ += (n3(vRest * vec3(900., 240., 900.)) + n3(vRest * vec3(240., 900., 240.))) * .00022 * smoothstep(.0016, .0004, fw_); }
+    else if (bare_) hg_ = (n3(vRest * 640.) * .00016 + n3(vRest * 260.) * .00022) * smoothstep(.0028, .0007, fw_);
+    if (hg_ > 0.) { vec3 a_ = dFdx(-vViewPosition), b_ = dFdy(-vViewPosition), c_ = cross(b_, normal), d_ = cross(normal, a_); float e_ = dot(a_, c_) * faceDirection; float lim_ = fw_ * .8; normal = normalize(abs(e_) * normal - sign(e_) * (clamp(dFdx(hg_), -lim_, lim_) * c_ + clamp(dFdy(hg_), -lim_, lim_) * d_)); } }
+  #endif
+  if (hair_ && diffuseColor.b - diffuseColor.r < .03) { float st_ = n1(vec3(floor(vMapUv.x * 900.), floor(vMapUv.y * 14.), 1.)); vec3 sd_ = normalize(cross(normal, normalize((viewMatrix * vec4(0., 1., .3, 0.)).xyz))); normal = normalize(normal + sd_ * (st_ - .5) * .7); }
+  #endif
+`;
 const patch = (m, tex, depth) => { m.onBeforeCompile = s => { s.uniforms.uPose = { value: tex }; s.uniforms.uNeck = { value: m.userData.neck };  s.uniforms.uCloth = { value: m.userData.cloth }; s.uniforms.uNight = night; s.uniforms.uSpill = spill; s.vertexShader = (depth ? '' : 'varying vec3 vW, vWn;\n') + SKIN + s.vertexShader.replace('#include <project_vertex>', depth ? '#include <project_vertex>' : `#include <project_vertex>
  vW = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz; vWn = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);`).replace('#include <beginnormal_vertex>', 'vTint = aTint; vRest = position * 2.5; mat4 body = bodyPose(); vec3 objectNormal = mat3(body) * headUp(normal, true);').replace('#include <begin_vertex>', `${depth ? 'mat4 body = bodyPose();' : ''} vec3 transformed = (body * vec4(headUp(position * 2.5, false), 1.)).xyz;`);
   // light passing the rim of skin and cloth keeps bodies from looking like plastic
   // each person's own clothes: the cloth part of the picture is dyed, sometimes checked or striped, keeping folds and seams
-  if (!depth) s.fragmentShader = 'varying vec4 vTint; varying vec3 vRest, vW, vWn; uniform vec4 uCloth; uniform float uNight; uniform sampler2D uSpill;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + EVENING.replace('EVE;', '.95;') + ' totalEmissiveRadiance += diffuseColor.rgb * uNight * vec3(.085, .07, .055);').replace('#include <map_fragment>', `#include <map_fragment>
+  if (!depth) s.fragmentShader = NOISE + 'varying vec4 vTint; varying vec3 vRest, vW, vWn; uniform vec4 uCloth; uniform float uNight; uniform sampler2D uSpill;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + EVENING.replace('EVE;', '.95;') + ' totalEmissiveRadiance += diffuseColor.rgb * uNight * vec3(.085, .07, .055);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF).replace('#include <alphatest_fragment>', `
+    #ifdef USE_MAP
+    if (vMapUv.x < .5 && vMapUv.y > .125 && vMapUv.y < .5 && diffuseColor.b - diffuseColor.r < .03) { // the outline of the hair breaks up into strands
+      diffuseColor.rgb *= vec3(.80, .74, .72); float e_ = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), s_ = n1(vec3(floor(vMapUv.x * 760.), floor(vMapUv.y * 9.), 3.)); diffuseColor.a *= 1. - smoothstep(.55, 1., e_) * step(.35, s_) * .95; }
+    #endif
+    #include <alphatest_fragment>`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    #if NUM_DIR_LIGHTS > 0
+    // light thrown back by sunlit paving and white walls: without it faces in the shade go black
+    reflectedLight.indirectDiffuse *= 1.28; reflectedLight.indirectDiffuse += material.diffuseColor * directionalLights[0].color * vec3(.034, .030, .025) * (1.15 - .75 * normalize(vWn).y);
+    #endif`).replace('#include <map_fragment>', `#include <map_fragment>
+    if (vMapUv.x > .5 && vMapUv.x < .75 && vMapUv.y > .25 && vMapUv.y < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.4, .4, .2))), diffuseColor.rgb, .6) * .55; // shoe leather, worn and dusty
     { bool hang = vMapUv.x < .5 && vMapUv.y < .125, shawl = hang && vMapUv.x > .25, coat = vMapUv.x > .5 && vMapUv.y > .5;
-    if (vTint.a > .5 && (coat || hang)) { float up = hang ? 1. : smoothstep(uCloth.y - .012, uCloth.y + .012, vRest.y), g = dot(diffuseColor.rgb, vec3(.25, .6, .15)) / uCloth.x; vec3 dye = vTint.rgb;
+    if (vTint.a > .5 && (coat || hang)) { vec2 at_ = vec2(vMapUv.x * 2. - 1., 2. - vMapUv.y * 2.); // where the trousers lie in the picture of each outfit
+      bool legs_ = uCloth.y < .5 ? at_.y > .409 && (at_.x < .745 || at_.x < .782 && at_.y < .58) : uCloth.y < 1.5 ? at_.y < .592 && at_.x > .055 && at_.x < .825 && !(at_.x < .146 && at_.y > .25) && !(at_.x > .43 && at_.x < .476 && at_.y > .28) && !(at_.x > .785 && at_.y > .2) : uCloth.y < 2.5 ? at_.x > .345 && at_.x < .715 : uCloth.y < 3.5 ? at_.x < .595 && at_.y > .543 : true;
+      float up = hang || !legs_ ? 1. : 0., g = dot(diffuseColor.rgb, vec3(.25, .6, .15)) / uCloth.x; vec3 dye = vTint.rgb;
       if (shawl && uCloth.z > .5 && uCloth.z < 1.5) dye = mix(dye.gbr, vec3(.8, .72, .55), .35); // a dupatta in another colour
       if (coat && uCloth.z > 1.5) { dye = mix(dye.brg * .7, dye, .25); up = 1.; } // and the blouse under a saree
       if (uCloth.z < .25) { float a = atan(vRest.x, vRest.z) * .17; if (vTint.a > 2.5) dye *= mix(.55, 1.12, step(.5, fract(vRest.y * 11.))); else if (vTint.a > 1.5) dye *= .62 + .3 * step(.3, fract(vRest.y * 17.)) + .3 * step(.3, fract(a * 17.)); }
@@ -38,7 +67,7 @@ const patch = (m, tex, depth) => { m.onBeforeCompile = s => { s.uniforms.uPose =
     if (vMapUv.x < .5 && vMapUv.y > .125 && vMapUv.y < .5) { // hair: strands, and the band of light that runs across them
       float s_ = fract(sin(dot(floor(vec2(vMapUv.x * 620., vMapUv.y * 26.)), vec2(12.9, 78.2))) * 43758.5); vec3 up_ = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz + normal * (s_ - .5) * .5), t_ = normalize(up_ - normal * dot(up_, normal)), h_ = normalize(directLight.direction + normalize(vViewPosition)); float d_ = dot(t_, h_), k_ = pow(sqrt(max(0., 1. - d_ * d_)), 38.) * max(0., dot(normal, directLight.direction) + .25);
       float real_ = step(diffuseColor.b - diffuseColor.r, .03); k_ *= real_; outgoingLight *= mix(1., .82 + .5 * s_, real_); outgoingLight += (vec3(.16, .13, .11) + diffuseColor.rgb) * k_ * (.4 + s_) * directLight.color * .16; }
-    { float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim * .16; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'people11' + !!depth + !!m.defines?.FACE; return m; };
+    { float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim * .16; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'people12' + !!depth + !!m.defines?.FACE; return m; };
 
 const half = v => T.DataUtils.toHalfFloat(v);
 /** all clips on one figure: a row of 3x4 bone matrices per frame */
@@ -76,7 +105,7 @@ export async function loadPeople(touch) {
     const img = await createImageBitmap(await fetch(new URL(i + '.webp', base)).then(r => r.blob()), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(touch || i > 14 ? { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'high' } : {}) });
     const map = new T.Texture(img); map.flipY = false; map.needsUpdate = true; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; const { pose, leg, rows, hands, n } = rigs[i > 14 ? 1 : i] ||= rig(meta.people[i > 14 ? 1 : i], M); // the player's other clothes move like the player
     const small = new OffscreenCanvas(32, 32).getContext('2d', { willReadFrequently: true }); small.drawImage(img, img.width / 2, img.height / 2, img.width / 2, img.height / 2, 0, 0, 32, 32); let lum = 0; const wear = { kurta: 1, mkurta: .5, saree: 2 }[p.wear] || 0; if (wear) { small.clearRect(0, 0, 32, 32); small.drawImage(img, 8 * img.width / 2048, img.height * (8 / 2048), img.width * .22, img.height * .1, 0, 0, 32, 32); } const px = small.getImageData(0, 0, 32, 32).data; for (let q = 0; q < px.length; q += 4) lum += (.25 * (px[q] / 255) ** 2.2 + .6 * (px[q + 1] / 255) ** 2.2 + .15 * (px[q + 2] / 255) ** 2.2) / 1024;
-    const mat = patch(new T.MeshStandardMaterial({ map, roughness: .72, alphaTest: .3, alphaToCoverage: true, side: T.DoubleSide, userData: { neck: V(...p.joints[5]), cloth: new T.Vector4(Math.max(.02, lum), HEM[i], wear, 1) } }), pose), normal = patch(new T.MeshNormalMaterial({ side: T.DoubleSide }), pose), depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: .42, userData: { neck: mat.userData.neck } }), pose, 1); normal.userData.neck = mat.userData.neck;
+    const mat = patch(new T.MeshStandardMaterial({ map, roughness: .72, alphaTest: .3, alphaToCoverage: true, side: T.DoubleSide, userData: { neck: V(...p.joints[5]), cloth: new T.Vector4(Math.max(.02, lum), LEGS[i], wear, 1) } }), pose), normal = patch(new T.MeshNormalMaterial({ side: T.DoubleSide }), pose), depth = patch(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: .42, userData: { neck: mat.userData.neck } }), pose, 1); normal.userData.neck = mat.userData.neck;
     // the near body also carries the face shifts
     const near = [mat, normal, depth].map((m, k) => { const q = m.clone(); q.defines = { ...q.defines, FACE: 1 }; if (!k && !touch) { q.bumpMap = map; q.bumpScale = .7; } q.userData = m.userData; return patch(q, pose, k === 2); });
     const geos = p.lods.map(l => { const g = new T.BufferGeometry(), at = (A, o, c, sz, nm) => new T.BufferAttribute(new A(bin, o, l.v * c), sz ?? c, nm); g.setAttribute('position', at(Int16Array, l.pos, 4, 4, true)); g.setAttribute('normal', at(Int8Array, l.nor, 4, 4, true)); g.setAttribute('uv', at(Uint16Array, l.uv, 2, 2, true)); g.setAttribute('aBone', at(Uint8Array, l.bone, 4, 4, false)); g.setAttribute('aWt', at(Uint8Array, l.wt, 4, 4, true)); l.mood?.forEach((o, k) => g.setAttribute(['aBlink', 'aTalk', 'aSmile', 'aFrown'][k], at(Int8Array, o, 4, 4, true))); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, l.idx, l.i), 1)); return g; });
@@ -91,7 +120,7 @@ export function troupe(i, lod, max) {
   m.twin = new T.InstancedMesh(g, M3[1], 1); m.twin.instanceMatrix = m.instanceMatrix; m.twin.frustumCulled = false;
   m.put = (k, mtx, a, b, w, d, f) => { if (face) { const q = f || CALM, F = face.array, o = k * 4, c = (v, a, b) => v < a ? a : v > b ? b : v; F[o] = Math.round((c(q[4], -1, 1) + 1) * 50) + c(q[0], 0, .99); F[o + 1] = q[1]; F[o + 2] = Math.round(c(q[5], 0, 1) * 100) + c(q[2] / 1.3, 0, .99); F[o + 3] = Math.round((c(q[6], -.45, .45) + .5) * 400) + .5 + c(q[3], -1.9, 1.9) / 4; } dye.array.set(d || PLAIN, k * 4); m.setMatrixAt(k, mtx); pose.array[k * 3] = a; pose.array[k * 3 + 1] = b; pose.array[k * 3 + 2] = w; }; m.done = n => { m.count = m.twin.count = n; m.visible = m.twin.visible = n > 0; dye.needsUpdate = true; if (face) face.needsUpdate = true; m.instanceMatrix.needsUpdate = true; pose.needsUpdate = true; }; return m;
 }
-const BROLLY = ['#17181c', '#17181c', '#1f2f52', '#7a1f2b', '#2f6b52', '#c43a5c', '#d8a531'], FADE = .38, HEM = [.09, .02, .02, .02, .02, .02, 9, .02, .02, .02, .02, .02, .02, .02, .02, 9, .02, .02], PLAIN = [0, 0, 0, 0], CALM = [0, 0, 0, 0, 0, 0, 0], DYES = ['#2f5d8a', '#7a1f2b', '#e9e4d6', '#3f6b4a', '#c98a2e', '#a9c4da', '#5a3a6a', '#d98a7a', '#1f2a3a', '#b8b0a0', '#8a4a2a', '#4a7f8a', '#f2efe8', '#6b6f3a'], BRIGHT = ['#a83a5c', '#c98233', '#1f7a6a', '#6a4474', '#f0c8d2', '#2a5fa8', '#d9d2a0', '#b3342a', '#f4efe2', '#3f8a4a', '#e26a4a', '#5ab0b8'], rgb = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
+const BROLLY = ['#17181c', '#17181c', '#1f2f52', '#7a1f2b', '#2f6b52', '#c43a5c', '#d8a531'], FADE = .38, LEGS = [2, 0, 1, 0, 3, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0], PLAIN = [0, 0, 0, 0], CALM = [0, 0, 0, 0, 0, 0, 0], DYES = ['#2f5d8a', '#7a1f2b', '#e9e4d6', '#3f6b4a', '#c98a2e', '#a9c4da', '#5a3a6a', '#d98a7a', '#1f2a3a', '#b8b0a0', '#8a4a2a', '#4a7f8a', '#f2efe8', '#6b6f3a'], BRIGHT = ['#a83a5c', '#c98233', '#1f7a6a', '#6a4474', '#f0c8d2', '#2a5fa8', '#d9d2a0', '#b3342a', '#f4efe2', '#3f8a4a', '#e26a4a', '#5ab0b8'], rgb = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 /** what a feeling does to a face: smile, brow (1 drawn down, -1 raised), sorrow, lids, open mouth, head down */
 export const FEELS = { smile: { smile: .55, brow: -.08, sad: 0 }, happy: { smile: .8, brow: -.2, sad: 0 }, laugh: { smile: .95, brow: -.12, sad: 0, open: .3, lid: .15, pitch: -.08 }, angry: { smile: 0, brow: 1, sad: .35 }, sad: { smile: 0, brow: -.1, sad: 1, lid: .25, pitch: .16 }, worry: { smile: .1, brow: -.25, sad: .6 }, surprise: { smile: .15, brow: -.95, sad: 0, open: .2 }, scared: { smile: 0, brow: -.9, sad: .4, open: .35, pitch: -.06 } };
 const CHATTER = ['smile', 'happy', 'surprise', 'smile', 'laugh', 'worry', 'happy', 'smile', 'laugh', 'surprise', 'happy'];
