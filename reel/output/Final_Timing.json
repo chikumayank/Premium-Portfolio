@@ -1,0 +1,1282 @@
+{
+ "fps": 30,
+ "totalFrames": 2192,
+ "duration": 73.067,
+ "modes": {
+  "A": "talking head",
+  "B": "document overlay with face",
+  "C": "full-screen evidence"
+ },
+ "scenes": [
+  {
+   "scene": "01",
+   "title": "Hook and audience",
+   "mode": "A",
+   "startFrame": 0,
+   "endFrame": 209,
+   "start": 0.0,
+   "end": 6.967
+  },
+  {
+   "scene": "02",
+   "title": "Presidential Memorandum signed",
+   "mode": "C then B",
+   "startFrame": 209,
+   "endFrame": 394,
+   "start": 6.967,
+   "end": 13.133
+  },
+  {
+   "scene": "03",
+   "title": "What does this mean",
+   "mode": "A",
+   "startFrame": 394,
+   "endFrame": 436,
+   "start": 13.133,
+   "end": 14.533
+  },
+  {
+   "scene": "04",
+   "title": "Offshoring and operating costs",
+   "mode": "A, C, B",
+   "startFrame": 436,
+   "endFrame": 654,
+   "start": 14.533,
+   "end": 21.8
+  },
+  {
+   "scene": "05",
+   "title": "Accounting, finance, engineering, auditors",
+   "mode": "A, B, C",
+   "startFrame": 654,
+   "endFrame": 922,
+   "start": 21.8,
+   "end": 30.733
+  },
+  {
+   "scene": "06",
+   "title": "Only outsourcing companies?",
+   "mode": "A",
+   "startFrame": 922,
+   "endFrame": 1028,
+   "start": 30.733,
+   "end": 34.267
+  },
+  {
+   "scene": "07",
+   "title": "GCCs under review",
+   "mode": "C then B",
+   "startFrame": 1028,
+   "endFrame": 1205,
+   "start": 34.267,
+   "end": 40.167
+  },
+  {
+   "scene": "08",
+   "title": "45 day economic assessment",
+   "mode": "A then C",
+   "startFrame": 1205,
+   "endFrame": 1324,
+   "start": 40.167,
+   "end": 44.133
+  },
+  {
+   "scene": "09",
+   "title": "90 day procurement review",
+   "mode": "B",
+   "startFrame": 1324,
+   "endFrame": 1456,
+   "start": 44.133,
+   "end": 48.533
+  },
+  {
+   "scene": "10",
+   "title": "What does this mean for India",
+   "mode": "A",
+   "startFrame": 1456,
+   "endFrame": 1541,
+   "start": 48.533,
+   "end": 51.367
+  },
+  {
+   "scene": "11",
+   "title": "My analysis",
+   "mode": "A then B",
+   "startFrame": 1541,
+   "endFrame": 1869,
+   "start": 51.367,
+   "end": 62.3
+  },
+  {
+   "scene": "12",
+   "title": "Immediate layoffs?",
+   "mode": "A",
+   "startFrame": 1869,
+   "endFrame": 1971,
+   "start": 62.3,
+   "end": 65.7
+  },
+  {
+   "scene": "13",
+   "title": "No immediate offshoring ban",
+   "mode": "C",
+   "startFrame": 1971,
+   "endFrame": 2047,
+   "start": 65.7,
+   "end": 68.233
+  },
+  {
+   "scene": "14",
+   "title": "Dates to watch and close",
+   "mode": "B then A",
+   "startFrame": 2047,
+   "endFrame": 2192,
+   "start": 68.233,
+   "end": 73.067
+  }
+ ],
+ "animationTriggers": {
+  "bigFour": {
+   "frame": 44,
+   "time": 1.467
+  },
+  "it": {
+   "frame": 59,
+   "time": 1.967
+  },
+  "gcc": {
+   "frame": 80,
+   "time": 2.667
+  },
+  "hook": {
+   "frame": 162,
+   "time": 5.4
+  },
+  "sign": {
+   "frame": 184,
+   "time": 6.133
+  },
+  "title": {
+   "frame": 209,
+   "time": 6.967
+  },
+  "date": {
+   "frame": 220,
+   "time": 7.333
+  },
+  "signed": {
+   "frame": 249,
+   "time": 8.3
+  },
+  "hlSigned": {
+   "frame": 256,
+   "time": 8.533
+  },
+  "whiteCollar": {
+   "frame": 337,
+   "time": 11.233
+  },
+  "talk3": {
+   "frame": 394,
+   "time": 13.133
+  },
+  "mean": {
+   "frame": 402,
+   "time": 13.4
+  },
+  "map": {
+   "frame": 470,
+   "time": 15.667
+  },
+  "india": {
+   "frame": 539,
+   "time": 17.967
+  },
+  "lower": {
+   "frame": 587,
+   "time": 19.567
+  },
+  "scope": {
+   "frame": 596,
+   "time": 19.867
+  },
+  "hlCheap": {
+   "frame": 615,
+   "time": 20.5
+  },
+  "talk5": {
+   "frame": 654,
+   "time": 21.8
+  },
+  "fn": {
+   "frame": 734,
+   "time": 24.467
+  },
+  "hlAcc": {
+   "frame": 800,
+   "time": 26.667
+  },
+  "hlFin": {
+   "frame": 836,
+   "time": 27.867
+  },
+  "hlEng": {
+   "frame": 853,
+   "time": 28.433
+  },
+  "aud": {
+   "frame": 869,
+   "time": 28.967
+  },
+  "hlAud": {
+   "frame": 877,
+   "time": 29.233
+  },
+  "talk6": {
+   "frame": 922,
+   "time": 30.733
+  },
+  "only": {
+   "frame": 940,
+   "time": 31.333
+  },
+  "review": {
+   "frame": 999,
+   "time": 33.3
+  },
+  "paths": {
+   "frame": 1028,
+   "time": 34.267
+  },
+  "path2": {
+   "frame": 1079,
+   "time": 35.967
+  },
+  "gccDoc": {
+   "frame": 1130,
+   "time": 37.667
+  },
+  "hlGcc": {
+   "frame": 1154,
+   "time": 38.467
+  },
+  "inhouse": {
+   "frame": 1171,
+   "time": 39.033
+  },
+  "talk8": {
+   "frame": 1205,
+   "time": 40.167
+  },
+  "d45": {
+   "frame": 1243,
+   "time": 41.433
+  },
+  "hl45": {
+   "frame": 1261,
+   "time": 42.033
+  },
+  "hlWage": {
+   "frame": 1293,
+   "time": 43.1
+  },
+  "d90": {
+   "frame": 1324,
+   "time": 44.133
+  },
+  "hl90": {
+   "frame": 1333,
+   "time": 44.433
+  },
+  "restrict": {
+   "frame": 1358,
+   "time": 45.267
+  },
+  "hlDisc": {
+   "frame": 1372,
+   "time": 45.733
+  },
+  "hlFed": {
+   "frame": 1399,
+   "time": 46.633
+  },
+  "talk10": {
+   "frame": 1456,
+   "time": 48.533
+  },
+  "indiaQ": {
+   "frame": 1471,
+   "time": 49.033
+  },
+  "talk11": {
+   "frame": 1541,
+   "time": 51.367
+  },
+  "concern": {
+   "frame": 1584,
+   "time": 52.8
+  },
+  "expand": {
+   "frame": 1679,
+   "time": 55.967
+  },
+  "hiring": {
+   "frame": 1734,
+   "time": 57.8
+  },
+  "ai": {
+   "frame": 1803,
+   "time": 60.1
+  },
+  "talk12": {
+   "frame": 1869,
+   "time": 62.3
+  },
+  "layoffs": {
+   "frame": 1915,
+   "time": 63.833
+  },
+  "noBan": {
+   "frame": 1971,
+   "time": 65.7
+  },
+  "talk14": {
+   "frame": 2035,
+   "time": 67.833
+  },
+  "dates": {
+   "frame": 2047,
+   "time": 68.233
+  },
+  "next": {
+   "frame": 2125,
+   "time": 70.833
+  }
+ },
+ "sourceCuts": [
+  {
+   "sourceIn": 0.25,
+   "sourceOut": 6.983,
+   "outIn": 0.0,
+   "outOut": 6.733
+  },
+  {
+   "sourceIn": 8.4,
+   "sourceOut": 14.8,
+   "outIn": 6.733,
+   "outOut": 13.133
+  },
+  {
+   "sourceIn": 14.95,
+   "sourceOut": 16.35,
+   "outIn": 13.133,
+   "outOut": 14.533
+  },
+  {
+   "sourceIn": 17.28,
+   "sourceOut": 24.547,
+   "outIn": 14.533,
+   "outOut": 21.8
+  },
+  {
+   "sourceIn": 25.08,
+   "sourceOut": 33.147,
+   "outIn": 21.8,
+   "outOut": 29.867
+  },
+  {
+   "sourceIn": 34.72,
+   "sourceOut": 38.853,
+   "outIn": 29.867,
+   "outOut": 34.0
+  },
+  {
+   "sourceIn": 39.33,
+   "sourceOut": 45.497,
+   "outIn": 34.0,
+   "outOut": 40.167
+  },
+  {
+   "sourceIn": 45.82,
+   "sourceOut": 57.02,
+   "outIn": 40.167,
+   "outOut": 51.367
+  },
+  {
+   "sourceIn": 57.85,
+   "sourceOut": 68.85,
+   "outIn": 51.367,
+   "outOut": 62.367
+  },
+  {
+   "sourceIn": 69.02,
+   "sourceOut": 74.453,
+   "outIn": 62.367,
+   "outOut": 67.8
+  },
+  {
+   "sourceIn": 74.98,
+   "sourceOut": 80.247,
+   "outIn": 67.8,
+   "outOut": 73.067
+  }
+ ],
+ "words": [
+  {
+   "text": "If",
+   "time": 0.1
+  },
+  {
+   "text": "you",
+   "time": 0.533
+  },
+  {
+   "text": "are",
+   "time": 0.8
+  },
+  {
+   "text": "working",
+   "time": 0.9
+  },
+  {
+   "text": "in",
+   "time": 1.2
+  },
+  {
+   "text": "a",
+   "time": 1.4
+  },
+  {
+   "text": "Big",
+   "time": 1.5
+  },
+  {
+   "text": "Four,",
+   "time": 1.633
+  },
+  {
+   "text": "IT",
+   "time": 1.9
+  },
+  {
+   "text": "company",
+   "time": 2.067
+  },
+  {
+   "text": "or",
+   "time": 2.333
+  },
+  {
+   "text": "a",
+   "time": 2.533
+  },
+  {
+   "text": "Global",
+   "time": 2.667
+  },
+  {
+   "text": "Capability",
+   "time": 2.9
+  },
+  {
+   "text": "Centre",
+   "time": 3.4
+  },
+  {
+   "text": "in",
+   "time": 3.733
+  },
+  {
+   "text": "India,",
+   "time": 3.9
+  },
+  {
+   "text": "you",
+   "time": 4.2
+  },
+  {
+   "text": "might",
+   "time": 4.2
+  },
+  {
+   "text": "want",
+   "time": 4.467
+  },
+  {
+   "text": "to",
+   "time": 4.667
+  },
+  {
+   "text": "pay",
+   "time": 4.8
+  },
+  {
+   "text": "attention",
+   "time": 4.867
+  },
+  {
+   "text": "to",
+   "time": 5.2
+  },
+  {
+   "text": "what",
+   "time": 5.4
+  },
+  {
+   "text": "Donald",
+   "time": 5.533
+  },
+  {
+   "text": "Trump",
+   "time": 5.767
+  },
+  {
+   "text": "just",
+   "time": 5.933
+  },
+  {
+   "text": "signed.",
+   "time": 6.2
+  },
+  {
+   "text": "So",
+   "time": 6.933
+  },
+  {
+   "text": "on",
+   "time": 7.067
+  },
+  {
+   "text": "December",
+   "time": 7.233
+  },
+  {
+   "text": "24th,",
+   "time": 7.533
+  },
+  {
+   "text": "Trump",
+   "time": 8.367
+  },
+  {
+   "text": "signed",
+   "time": 8.5
+  },
+  {
+   "text": "a",
+   "time": 8.733
+  },
+  {
+   "text": "Presidential",
+   "time": 8.967
+  },
+  {
+   "text": "Memorandum",
+   "time": 9.4
+  },
+  {
+   "text": "targeting",
+   "time": 10.0
+  },
+  {
+   "text": "the",
+   "time": 10.4
+  },
+  {
+   "text": "offshoring",
+   "time": 10.7
+  },
+  {
+   "text": "of",
+   "time": 11.133
+  },
+  {
+   "text": "American",
+   "time": 11.4
+  },
+  {
+   "text": "white-collar",
+   "time": 11.7
+  },
+  {
+   "text": "jobs.",
+   "time": 12.2
+  },
+  {
+   "text": "अब",
+   "time": 12.933
+  },
+  {
+   "text": "इसका",
+   "time": 13.367
+  },
+  {
+   "text": "मतलब",
+   "time": 13.533
+  },
+  {
+   "text": "समझते",
+   "time": 13.867
+  },
+  {
+   "text": "हैं।",
+   "time": 14.333
+  },
+  {
+   "text": "For",
+   "time": 14.633
+  },
+  {
+   "text": "years,",
+   "time": 14.967
+  },
+  {
+   "text": "American",
+   "time": 15.767
+  },
+  {
+   "text": "companies",
+   "time": 16.067
+  },
+  {
+   "text": "have",
+   "time": 16.433
+  },
+  {
+   "text": "been",
+   "time": 16.667
+  },
+  {
+   "text": "moving",
+   "time": 16.867
+  },
+  {
+   "text": "jobs",
+   "time": 17.1
+  },
+  {
+   "text": "to",
+   "time": 17.367
+  },
+  {
+   "text": "countries",
+   "time": 17.533
+  },
+  {
+   "text": "like",
+   "time": 17.867
+  },
+  {
+   "text": "India,",
+   "time": 18.067
+  },
+  {
+   "text": "primarily",
+   "time": 18.9
+  },
+  {
+   "text": "to",
+   "time": 19.533
+  },
+  {
+   "text": "reduce",
+   "time": 19.867
+  },
+  {
+   "text": "their",
+   "time": 20.3
+  },
+  {
+   "text": "operating",
+   "time": 20.567
+  },
+  {
+   "text": "costs.",
+   "time": 20.9
+  },
+  {
+   "text": "But",
+   "time": 21.933
+  },
+  {
+   "text": "what's",
+   "time": 22.233
+  },
+  {
+   "text": "particularly",
+   "time": 23.033
+  },
+  {
+   "text": "interesting",
+   "time": 23.4
+  },
+  {
+   "text": "is",
+   "time": 23.933
+  },
+  {
+   "text": "that",
+   "time": 24.233
+  },
+  {
+   "text": "the",
+   "time": 24.467
+  },
+  {
+   "text": "White",
+   "time": 24.633
+  },
+  {
+   "text": "House",
+   "time": 24.867
+  },
+  {
+   "text": "has",
+   "time": 25.1
+  },
+  {
+   "text": "specifically",
+   "time": 27.867
+  },
+  {
+   "text": "mentioned",
+   "time": 28.433
+  },
+  {
+   "text": "accounting,",
+   "time": 26.667
+  },
+  {
+   "text": "finance,",
+   "time": 28.133
+  },
+  {
+   "text": "engineering,",
+   "time": 28.667
+  },
+  {
+   "text": "and",
+   "time": 28.933
+  },
+  {
+   "text": "even",
+   "time": 29.0
+  },
+  {
+   "text": "auditors.",
+   "time": 29.167
+  },
+  {
+   "text": "और",
+   "time": 29.967
+  },
+  {
+   "text": "अगर",
+   "time": 30.333
+  },
+  {
+   "text": "आपको",
+   "time": 30.633
+  },
+  {
+   "text": "लगता",
+   "time": 30.9
+  },
+  {
+   "text": "है",
+   "time": 31.233
+  },
+  {
+   "text": "कि",
+   "time": 31.233
+  },
+  {
+   "text": "इसमें",
+   "time": 31.333
+  },
+  {
+   "text": "सिर्फ",
+   "time": 31.533
+  },
+  {
+   "text": "outsourcing",
+   "time": 31.767
+  },
+  {
+   "text": "companies",
+   "time": 32.2
+  },
+  {
+   "text": "पर",
+   "time": 32.533
+  },
+  {
+   "text": "असर",
+   "time": 32.8
+  },
+  {
+   "text": "पड़ेगा,",
+   "time": 32.933
+  },
+  {
+   "text": "तो",
+   "time": 33.3
+  },
+  {
+   "text": "ऐसा",
+   "time": 33.333
+  },
+  {
+   "text": "नहीं",
+   "time": 33.6
+  },
+  {
+   "text": "है।",
+   "time": 33.833
+  },
+  {
+   "text": "Even",
+   "time": 34.067
+  },
+  {
+   "text": "American",
+   "time": 34.4
+  },
+  {
+   "text": "companies",
+   "time": 35.1
+  },
+  {
+   "text": "setting",
+   "time": 35.5
+  },
+  {
+   "text": "up",
+   "time": 35.8
+  },
+  {
+   "text": "their",
+   "time": 35.967
+  },
+  {
+   "text": "own",
+   "time": 36.167
+  },
+  {
+   "text": "offices",
+   "time": 36.433
+  },
+  {
+   "text": "overseas,",
+   "time": 36.733
+  },
+  {
+   "text": "commonly",
+   "time": 38.0
+  },
+  {
+   "text": "known",
+   "time": 38.033
+  },
+  {
+   "text": "as",
+   "time": 38.267
+  },
+  {
+   "text": "GCCs,",
+   "time": 38.5
+  },
+  {
+   "text": "are",
+   "time": 39.0
+  },
+  {
+   "text": "under",
+   "time": 39.1
+  },
+  {
+   "text": "review.",
+   "time": 39.267
+  },
+  {
+   "text": "The",
+   "time": 40.233
+  },
+  {
+   "text": "administration",
+   "time": 40.733
+  },
+  {
+   "text": "has",
+   "time": 41.3
+  },
+  {
+   "text": "been",
+   "time": 41.533
+  },
+  {
+   "text": "given",
+   "time": 41.8
+  },
+  {
+   "text": "45",
+   "time": 41.967
+  },
+  {
+   "text": "days",
+   "time": 42.467
+  },
+  {
+   "text": "to",
+   "time": 42.733
+  },
+  {
+   "text": "assess",
+   "time": 42.9
+  },
+  {
+   "text": "the",
+   "time": 43.1
+  },
+  {
+   "text": "economic",
+   "time": 43.4
+  },
+  {
+   "text": "impact",
+   "time": 43.667
+  },
+  {
+   "text": "and",
+   "time": 44.033
+  },
+  {
+   "text": "90",
+   "time": 44.3
+  },
+  {
+   "text": "days",
+   "time": 44.533
+  },
+  {
+   "text": "to",
+   "time": 44.733
+  },
+  {
+   "text": "examine",
+   "time": 45.033
+  },
+  {
+   "text": "possible",
+   "time": 45.267
+  },
+  {
+   "text": "restrictions",
+   "time": 45.733
+  },
+  {
+   "text": "on",
+   "time": 46.3
+  },
+  {
+   "text": "federal",
+   "time": 46.567
+  },
+  {
+   "text": "contractors",
+   "time": 47.0
+  },
+  {
+   "text": "and",
+   "time": 47.433
+  },
+  {
+   "text": "subcontractors.",
+   "time": 47.7
+  },
+  {
+   "text": "Now,",
+   "time": 48.533
+  },
+  {
+   "text": "what",
+   "time": 49.333
+  },
+  {
+   "text": "does",
+   "time": 50.1
+  },
+  {
+   "text": "this",
+   "time": 50.3
+  },
+  {
+   "text": "mean",
+   "time": 50.5
+  },
+  {
+   "text": "for",
+   "time": 50.7
+  },
+  {
+   "text": "India?",
+   "time": 50.9
+  },
+  {
+   "text": "In",
+   "time": 51.467
+  },
+  {
+   "text": "my",
+   "time": 51.667
+  },
+  {
+   "text": "opinion,",
+   "time": 51.933
+  },
+  {
+   "text": "the",
+   "time": 52.833
+  },
+  {
+   "text": "bigger",
+   "time": 52.833
+  },
+  {
+   "text": "concern",
+   "time": 53.0
+  },
+  {
+   "text": "is",
+   "time": 53.433
+  },
+  {
+   "text": "future",
+   "time": 53.667
+  },
+  {
+   "text": "hiring.",
+   "time": 54.0
+  },
+  {
+   "text": "Companies",
+   "time": 55.167
+  },
+  {
+   "text": "could",
+   "time": 55.733
+  },
+  {
+   "text": "reconsider",
+   "time": 55.967
+  },
+  {
+   "text": "their",
+   "time": 56.5
+  },
+  {
+   "text": "expansion",
+   "time": 56.9
+  },
+  {
+   "text": "plans,",
+   "time": 57.2
+  },
+  {
+   "text": "slow",
+   "time": 57.867
+  },
+  {
+   "text": "down",
+   "time": 57.967
+  },
+  {
+   "text": "recruitment",
+   "time": 58.267
+  },
+  {
+   "text": "in",
+   "time": 58.633
+  },
+  {
+   "text": "India,",
+   "time": 58.867
+  },
+  {
+   "text": "or",
+   "time": 60.233
+  },
+  {
+   "text": "even",
+   "time": 60.233
+  },
+  {
+   "text": "accelerate",
+   "time": 60.433
+  },
+  {
+   "text": "automation",
+   "time": 61.133
+  },
+  {
+   "text": "through",
+   "time": 61.567
+  },
+  {
+   "text": "AI.",
+   "time": 61.867
+  },
+  {
+   "text": "लेकिन",
+   "time": 62.433
+  },
+  {
+   "text": "क्या",
+   "time": 62.933
+  },
+  {
+   "text": "इसका",
+   "time": 63.033
+  },
+  {
+   "text": "मतलब",
+   "time": 63.233
+  },
+  {
+   "text": "है",
+   "time": 63.5
+  },
+  {
+   "text": "कि",
+   "time": 63.6
+  },
+  {
+   "text": "कल",
+   "time": 63.9
+  },
+  {
+   "text": "से",
+   "time": 64.2
+  },
+  {
+   "text": "लोगों",
+   "time": 64.367
+  },
+  {
+   "text": "की",
+   "time": 64.633
+  },
+  {
+   "text": "नौकरियाँ",
+   "time": 64.7
+  },
+  {
+   "text": "जाने",
+   "time": 65.1
+  },
+  {
+   "text": "लगेंगी?",
+   "time": 65.333
+  },
+  {
+   "text": "Well,",
+   "time": 65.667
+  },
+  {
+   "text": "there",
+   "time": 65.833
+  },
+  {
+   "text": "is",
+   "time": 66.0
+  },
+  {
+   "text": "no",
+   "time": 66.233
+  },
+  {
+   "text": "immediate",
+   "time": 66.467
+  },
+  {
+   "text": "ban",
+   "time": 66.833
+  },
+  {
+   "text": "on",
+   "time": 67.1
+  },
+  {
+   "text": "offshoring.",
+   "time": 67.233
+  },
+  {
+   "text": "However,",
+   "time": 67.933
+  },
+  {
+   "text": "the",
+   "time": 68.433
+  },
+  {
+   "text": "next",
+   "time": 68.533
+  },
+  {
+   "text": "90",
+   "time": 68.767
+  },
+  {
+   "text": "days",
+   "time": 69.067
+  },
+  {
+   "text": "could",
+   "time": 69.3
+  },
+  {
+   "text": "be",
+   "time": 69.467
+  },
+  {
+   "text": "crucial",
+   "time": 69.667
+  },
+  {
+   "text": "for",
+   "time": 69.933
+  },
+  {
+   "text": "the",
+   "time": 70.233
+  },
+  {
+   "text": "future",
+   "time": 70.333
+  },
+  {
+   "text": "of",
+   "time": 70.567
+  },
+  {
+   "text": "India's",
+   "time": 70.733
+  },
+  {
+   "text": "outsourcing",
+   "time": 71.133
+  },
+  {
+   "text": "and",
+   "time": 71.633
+  },
+  {
+   "text": "GCC",
+   "time": 71.933
+  },
+  {
+   "text": "industry.",
+   "time": 72.267
+  }
+ ]
+}

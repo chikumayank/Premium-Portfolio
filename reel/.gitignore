@@ -1,0 +1,10 @@
+node_modules/
+input/
+public/cut.mp4
+public/*.wav
+public/docs/
+output/*.mp4
+output/*.png
+output/*.jpg
+work/
+public/thumb.png
