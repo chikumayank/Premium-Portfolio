@@ -8,7 +8,8 @@
     "render": "remotion render src/index.ts Reel work/Final_Reel.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/Final_Reel.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/Final_Reel.mp4",
     "render:clean": "remotion render src/index.ts ReelClean work/Final_Reel_Clean.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/Final_Reel_Clean.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/Final_Reel_Clean.mp4",
     "thumbnail": "remotion still src/index.ts Thumbnail output/Thumbnail.png",
-    "stills": "node scripts/stills.mjs"
+    "stills": "node scripts/stills.mjs",
+    "sample": "remotion render src/index.ts V2Sample work/V2_Sample.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/V2_Sample.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/V2_Sample_15s.mp4"
   },
   "dependencies": {
     "@fontsource/inter": "^6.0.0",

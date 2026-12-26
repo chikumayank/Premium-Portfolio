@@ -9,3 +9,4 @@ output/*.jpg
 work/
 public/thumb.png
 output/*.zip
+public/v2/
