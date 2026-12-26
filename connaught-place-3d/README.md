@@ -22,6 +22,8 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 
 ## Weather, lamps and haze
 
+- `ground.js` wears the ground: `ROAD` (tyre tracks, patches, cracks, oil, manholes, dust, leaves), `PAINT` (flaking markings), `LAWN` (dry places), `officeGlass` (blinds and lit rooms in far towers) and blades of grass round the camera. All of it is worked out per pixel from world position.
+- `CABIN` in `vehicles.js` follows the look through a car or bus window to seats, driver, passengers and the far windows. `plateSheet` holds 128 invented number plates; each vehicle picks one.
 - `rain.js` draws the shower and hands umbrellas to walkers. `WET` in `kit.js` makes puddles and, at night, mirrors the lit shops by following the view ray to the ring of shops.
 - `kit.js` replaces three.js' fog with haze that brightens towards the sun. `Fleet.beams` in `vehicles.js` adds headlight pools and glare to vehicles with `run` set; `DUST` dirties the paint, differently on each one.
 - `stout` in `people.js` varies the build of people who share a figure.
@@ -35,7 +37,7 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 ## Guided tour and rendering
 
 - `tour.js` lists the tour shots (camera from/to, what it looks at, Hindi caption). "सैर शुरू करें" plays them in a loop; the viewer can skip, go back or take over on foot.
-- `vendor/post/` holds the three.js r170 post-processing passes (MIT, same licence as `vendor/three.module.min.js`) with import paths rewritten. `GTAOPass.js` has two local changes, marked in the file: leaves, glass and sky are skipped, and the crowd brings its own normal pass.
+- `vendor/post/` holds the three.js r170 post-processing passes (MIT, same licence as `vendor/three.module.min.js`) with import paths rewritten. `GTAOPass.js` has three local changes, marked in the file: leaves, glass and sky are skipped, and the crowd brings its own normal pass.
 - Contact shadows and glow are off on touch devices and switch off by themselves when frames are slow.
 
 ## Things to do

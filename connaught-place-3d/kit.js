@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { ROAD, PAINT, LAWN, officeGlass } from './ground.js';
 export { T };
 export const D = Math.PI / 180, V = (x, y, z) => new T.Vector3(x, y, z);
 export const pol = (r, deg, y = 0) => V(r * Math.sin(deg * D), y, -r * Math.cos(deg * D));
@@ -114,38 +115,38 @@ const SLABS = ` float slab = 0.; { float r = length(vW.xz); if (r > 149.5 && r <
       c *= 1. + (hh(floor(vW.xz * 70.)) - .5) * .35 * (1. - smoothstep(.01, .05, fu));
       float t = abs(r - (r < 232. ? 158.9 : 302.2)); if (t < .2) { c = vec3(.2,.17,.12) * (1. + .5 * sin(t * 62.) * (1. - smoothstep(.02, .1, fu))); slab = .5; }
       diffuseColor.rgb = c; } }`;
-const worn = (m, wall, amt, eve = 1, self = 0, pave = 0) => { m.onBeforeCompile = s => { s.uniforms.uNight = night; s.uniforms.uSpill = spill; s.uniforms.uWet = wet;
+const worn = (m, wall, amt, eve = 1, self = 0, pave = 0, more = '') => { m.onBeforeCompile = s => { s.uniforms.uNight = night; s.uniforms.uSpill = spill; s.uniforms.uWet = wet;
   s.vertexShader = 'varying vec3 vW; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
     vec4 wq = vec4(transformed, 1.); vec3 wn = objectNormal;
     #ifdef USE_INSTANCING
     wq = instanceMatrix * wq; wn = mat3(instanceMatrix) * wn;
     #endif
     vW = (modelMatrix * wq).xyz; vWn = normalize(mat3(modelMatrix) * wn);`);
-  s.fragmentShader = `varying vec3 vW; varying vec3 vWn; uniform float uNight, uWet; uniform sampler2D uSpill; float puddle = 0.;
+  s.fragmentShader = `varying vec3 vW; varying vec3 vWn; uniform float uNight, uWet; uniform sampler2D uSpill; float puddle = 0., ro_ = 0.;
     float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hh(i), hh(i+vec2(1,0)), f.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), f.x), f.y); }
-    float fb(vec2 p){ return vn(p)*.5 + vn(p*2.7)*.28 + vn(p*7.1)*.15 + vn(p*17.)*.07; }\n` + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${pave ? '\n if (slab > 0.) normal = nonPerturbedNormal;' : ''}${wall ? '' : '\n normal = normalize(mix(normal, nonPerturbedNormal, clamp(puddle + uWet * .35, 0., 1.)));'}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${pave ? '\n if (slab > 0.) roughnessFactor = mix(.75, .34 + .2 * fb(vW.xz * .7), step(.9, slab));' : ''}${wall ? '' : '\n if (vWn.y > .5) roughnessFactor = mix(roughnessFactor, mix(.36, .03, puddle), uWet);'}`).replace('#include <color_fragment>', `#include <color_fragment>
+    float fb(vec2 p){ return vn(p)*.5 + vn(p*2.7)*.28 + vn(p*7.1)*.15 + vn(p*17.)*.07; }\n` + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${pave ? '\n if (slab > 0.) normal = nonPerturbedNormal;' : ''}${wall ? '' : '\n normal = normalize(mix(normal, nonPerturbedNormal, clamp(puddle + uWet * .35, 0., 1.)));'}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${more === 'road' ? '\n roughnessFactor -= ro_ * .34;' : ''}${pave ? '\n if (slab > 0.) roughnessFactor = mix(.75, .34 + .2 * fb(vW.xz * .7), step(.9, slab));' : ''}${wall ? '' : '\n if (vWn.y > .5) roughnessFactor = mix(roughnessFactor, mix(.36, .03, puddle), uWet);'}`).replace('#include <color_fragment>', `#include <color_fragment>
     ${pave ? SLABS : ''}
     { float side = 1. - smoothstep(.3, .8, abs(vWn.y)); vec2 uvw = mix(vW.xz, vec2(vW.x * abs(vWn.z) + vW.z * abs(vWn.x), vW.y), side);
       float d = smoothstep(.42, .78, fb(uvw * .22)) * .55 + smoothstep(.5, .8, fb(uvw * 1.3)) * .35;
       ${wall ? `float a = atan(vW.x, -vW.z) * 300.; d += side * smoothstep(.55, .9, vn(vec2(a * .55, vW.y * .13))) * .6 + side * smoothstep(1.3, .2, vW.y) * fb(uvw * 2.) * .9;` : ''}
-      diffuseColor.rgb *= mix(vec3(1.), ${wall ? 'vec3(.60,.53,.44)' : 'vec3(.62,.60,.57)'}, clamp(d * ${amt.toFixed(2)}, 0., .85)); ${wall ? '' : 'diffuseColor.rgb *= 1. + (fb(uvw * .06) - .5) * .5; if (uWet > .01 && vWn.y > .5) { puddle = uWet * smoothstep(.53, .60, fb(vW.xz * .13 + 3.)); diffuseColor.rgb *= mix(1., mix(.55, .22, puddle), uWet); }'} }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${self.toFixed(2)};` + EVENING.replace('EVE;', `${eve.toFixed(2)};${pave ? ' if (slab > .9 && d > -1. && d < 34.) { vec3 vv = normalize(cameraPosition - vW); totalEmissiveRadiance += texture2D(uSpill, vec2(a, (ring + .5) / 16.)).rgb * uNight * pow(1. - max(vv.y, 0.), 4.) * .3 / (1. + d * d * .02); }' : ''}`) + (wall ? '' : WET)); };
-  m.customProgramCacheKey = () => 'worn' + wall + amt + '_' + eve + '_' + self + '_' + pave; return m; };
+      diffuseColor.rgb *= mix(vec3(1.), ${wall ? 'vec3(.60,.53,.44)' : 'vec3(.62,.60,.57)'}, clamp(d * ${amt.toFixed(2)}, 0., .85)); ${{ road: ROAD, paint: PAINT, lawn: LAWN }[more] || ''} ${wall ? '' : 'diffuseColor.rgb *= 1. + (fb(uvw * .06) - .5) * .5; if (uWet > .01 && vWn.y > .5) { puddle = uWet * smoothstep(.53, .60, fb(vW.xz * .13 + 3.)); diffuseColor.rgb *= mix(1., mix(.55, .22, puddle), uWet); }'} }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${self.toFixed(2)};` + EVENING.replace('EVE;', `${eve.toFixed(2)};${pave ? ' if (slab > .9 && d > -1. && d < 34.) { vec3 vv = normalize(cameraPosition - vW); totalEmissiveRadiance += texture2D(uSpill, vec2(a, (ring + .5) / 16.)).rgb * uNight * pow(1. - max(vv.y, 0.), 4.) * .3 / (1. + d * d * .02); }' : ''}`) + (wall ? '' : WET)); };
+  m.customProgramCacheKey = () => 'worn' + wall + amt + '_' + eve + '_' + self + '_' + pave + more; return m; };
 const leafTex = draw => { const t = tex(canvas(256, 256, draw), false); return t; };
 const leaf1 = (g, x, y, l, w, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, l * .45, 0, l); g.quadraticCurveTo(-w, l * .45, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,220,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, l - 3); g.stroke(); g.restore(); };
 const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o });
 export const mats = {
-  plaster: worn(std({}), 1, .5), asphalt: worn(std({ roughness: .93 }), 0, .7, 1.7),
-  paving: worn(std({ roughness: .8 }), 0, .45, 1, 0, 1), grass: worn(std({ roughness: 1 }), 0, .8),
+  plaster: worn(std({}), 1, .5), asphalt: worn(std({ roughness: .93 }), 0, .7, 1.7, 0, 0, 'road'), marking: worn(std({ roughness: .8 }), 0, .3, 1.2, 0, 0, 'paint'),
+  paving: worn(std({ roughness: .8 }), 0, .45, 1, 0, 1), grass: worn(std({ roughness: 1 }), 0, .5, 1, 0, 0, 'lawn'),
   plain: std({}), shell: lit(std({ roughness: .35 }), .14), room: lit(std({ roughness: .6 }), .12, .2),
   front: worn(std({ roughness: .5 }), 1, .42, .8, .04), leaf: std({ roughness: 1 }),
-  frond: lit(std({ roughness: .8, side: T.DoubleSide, alphaTest: .4, map: leafTex((g, w) => { g.strokeStyle = '#ddd'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, w / 2); g.lineTo(w, w / 2); g.stroke(); for (let x = 6; x < w - 8; x += 7) { const l = Math.sin(Math.min(1, x / w * 1.1 + .12) * 3.0) * w * .46 + 12; for (const s of [-1, 1]) leaf1(g, x, w / 2, l, 5, s > 0 ? -.45 : Math.PI + .45, `hsl(0,0%,${70 + rnd(30)}%)`); } }) }), .14),
-  leaves0: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(1.55, 1.6, 1.4) }), .16), leaves1: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(1.0, 1.5, 1.5) }), .16), leaves2: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, color: new T.Color(.82, 1.3, 1.45) }), .16),
+  frond: lit(std({ roughness: .8, side: T.DoubleSide, alphaTest: .4, alphaToCoverage: true, map: leafTex((g, w) => { g.strokeStyle = '#ddd'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, w / 2); g.lineTo(w, w / 2); g.stroke(); for (let x = 6; x < w - 8; x += 7) { const l = Math.sin(Math.min(1, x / w * 1.1 + .12) * 3.0) * w * .46 + 12; for (const s of [-1, 1]) leaf1(g, x, w / 2, l, 5, s > 0 ? -.45 : Math.PI + .45, `hsl(0,0%,${70 + rnd(30)}%)`); } }) }), .14),
+  leaves0: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, alphaToCoverage: true, color: new T.Color(1.55, 1.6, 1.4) }), .16), leaves1: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, alphaToCoverage: true, color: new T.Color(1.0, 1.5, 1.5) }), .16), leaves2: lit(std({ roughness: .75, side: T.DoubleSide, alphaTest: .4, alphaToCoverage: true, color: new T.Color(.82, 1.3, 1.45) }), .16),
   marble: lit(std({ roughness: .24, color: '#cfcac2' }), .04, .3), terrazzo: lit(std({ roughness: .3, color: '#c9c4bc' }), .04, .3), wood: lit(std({ roughness: .42, color: '#c9b49c' }), .05, .3), wall: lit(std({ roughness: .8 }), .16, .4), shutter: worn(std({ roughness: .55, metalness: .25 }), 1, .8, .8), stone: worn(std({ roughness: .95 }), 1, .5),
   metal: std({ roughness: .3, metalness: .75 }), gold: std({ roughness: .25, metalness: .9 }),
   paint: std({ roughness: .3, metalness: .15 }),
   glass: new T.MeshStandardMaterial({ color: '#cfe3e6', roughness: .05, metalness: .3, transparent: true, opacity: .2, depthWrite: false }),
-  window: new T.MeshStandardMaterial({ color: '#26343b', roughness: .12, metalness: .55, emissive: '#ffc477', emissiveIntensity: 0 }),
+  window: officeGlass(new T.MeshStandardMaterial({ color: '#2b3a41', roughness: .1, metalness: .5, emissive: '#ffc98a', emissiveIntensity: 0 }), night),
   // many-paned white windows over a pierced panel; the second picture is the arched one
   sash: (() => { const draw = dark => canvas(1024, 1024, (g, W) => { const bar = dark ? '#000' : '#f4f1ea', glass = dark ? '#ffc477' : '#39474d', pane = (x, y, w, h) => { g.fillStyle = glass; g.fillRect(x, y, w, h); if (!dark) { const q = g.createLinearGradient(x, y, x + w, y + h); q.addColorStop(0, '#ffffff30'); q.addColorStop(.5, '#ffffff05'); q.addColorStop(1, '#00000030'); g.fillStyle = q; g.fillRect(x, y, w, h); } else { g.fillStyle = `rgba(0,0,0,${rnd(.35)})`; g.fillRect(x, y, w, h); } };
     g.clearRect(0, 0, W, W); g.fillStyle = bar; g.fillRect(0, 512, 512, 512); for (let c = 0; c < 6; c++) for (let r = 0; r < 6; r++) pane((c % 2 ? 14 : 22) + c * 81, 528 + r * 61, 60, 43);

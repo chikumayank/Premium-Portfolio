@@ -514,7 +514,7 @@ class GTAOPass extends Pass {
 
 			cache.set( object, object.visible );
 
-			if ( object.isPoints || object.isLine || object.material?.alphaTest > 0 || object.material?.transparent || object.material?.isShaderMaterial ) object.visible = false; // local change: leaves, glass and sky cast no contact shadow
+			if ( object.userData.noShade || object.isPoints || object.isLine || object.material?.alphaTest > 0 || object.material?.transparent || object.material?.isShaderMaterial ) object.visible = false; // local change: leaves, glass and sky cast no contact shadow
 
 		} );
 
