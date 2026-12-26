@@ -77,7 +77,7 @@ function rig(p, M) {
     if (!M.dir[i]) return new T.Quaternion(); const [name, s] = b.split('.'), to = V(...M.dir[i]).normalize(), sg = s === 'L' ? 1 : -1; let d;
     if (name === 'foot') { const g = p.feet.filter(f => f[0] === i), a = g.reduce((x, y) => x[3] < y[3] ? x : y), z = g.reduce((x, y) => x[3] > y[3] ? x : y); d = V(z[1] - a[1], 0, z[3] - a[3]); } else if (name === 'finger3-1') d = J[i].clone().sub(J[id('wrist.' + s)]); else d = J[id(`${next[name]}.${s}`)].clone().sub(J[i]);
     const q = new T.Quaternion().setFromUnitVectors(d.normalize(), to); return name === 'finger3-1' ? new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -sg * .62).multiply(q) : name === 'wrist' ? new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -sg * .1).multiply(q) : q; });
-  const leg = J[id('upperleg01.L')].y, out = new Uint16Array(M.frames * n * 12), q = new T.Quaternion(), W = [...Array(n)].map(() => new T.Matrix4()), O = V(), tmp = V(), hip = { grass: .13, ride: .62 };
+  const leg = J[id('upperleg01.L')].y - Math.min(...p.feet.map(f => f[2])), out = new Uint16Array(M.frames * n * 12), q = new T.Quaternion(), W = [...Array(n)].map(() => new T.Matrix4()), O = V(), tmp = V(), hip = { grass: .13, ride: .62 };
   const R = new T.Matrix4(), feet = p.feet.map(f => [f[0], V(f[1], f[2], f[3])]);
   for (const c of M.clips) {
     let low = 1e9; const rows = [];
@@ -140,7 +140,7 @@ class Actor {
     return out.set(...p).applyMatrix4(this.m);
   }
   /** metres walked per full step cycle, for feet that do not slide */
-  get stride() { return clips[this.c].step * cast[this.i].leg; }
+  get stride() { const s = clips[this.c].step; return (s < .5 && this.kind === 'walk' ? 1.45 : s) * cast[this.i].leg; }
 }
 // Everyone on foot, seated or behind a counter is one entry here. Each frame the nearest get the detailed body, the rest the light one.
 export const folk = {

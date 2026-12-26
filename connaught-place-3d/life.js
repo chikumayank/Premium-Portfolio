@@ -4,6 +4,7 @@ import { R, roads, blocks } from './data.js';
 import { person } from './interiors.js';
 import { folk, clips } from './people.js';
 import { Fleet, hull } from './vehicles.js';
+import { flow, halt, LANES } from './flow.js';
 const LANE_CARTS = [14, 48, 88, 135, 160, 262, 288, 318, 22, 97, 268, 331];
 const COLS = { auto: ['#fff'], taxi: ['#f4f4f2'], car: ['#f4f4f2', '#f4f4f2', '#c3c8cc', '#8d949a', '#7b1a22', '#1d2226', '#27476f', '#d9d2c2', '#5c3a25'], bus: ['#2f8a4a', '#2f8a4a', '#b3342a', '#2a6fae'], moto: ['#a81d26', '#1d2226', '#1f4f7a', '#55595c'], scooter: ['#c9ced2', '#f1efe8', '#7a1f2b', '#2d6a78', '#d8a531'] };
 let turn = 0; const kin = k => k === 'hatch' && ++turn % 5 < 2 ? 'tall' : k === 'suv' && ++turn % 2 ? 'muv' : k, model = k => k === 'car' ? kin(pick(['sedan', 'hatch', 'hatch', 'suv'])) : k === 'moto' ? pick(['moto', 'scooter']) : k, paint = (k, m) => pick(COLS[m] || COLS[k] || COLS.car);
@@ -16,26 +17,15 @@ export const carry = e => { if (e.on) for (const [p, m] of e.on) p.m.multiplyMat
 
 export function traffic(city, touch) {
   const fleet = new Fleet(city, touch), list = [], half = k => k === 'bus' ? 6.1 : k === 'auto' ? 1.6 : k === 'moto' || k === 'scooter' ? 1.2 : 2.3;
-  const want = [['auto', 'in', 8], ['car', 'in', 9], ['taxi', 'in', 3], ['moto', 'in', 6], ['auto', 'out', 19], ['car', 'out', 28], ['taxi', 'out', 6], ['bus', 'out', 8], ['moto', 'out', 14], ['moto', 'mid', 7], ['auto', 'mid', 3], ['car', 'mid', 4]];
-  const lanes = { in: [115, 120, 130], out: [311, 317, 327, 334], mid: [235] };
+  const want = (touch ? [15, 20, 6, 11, 24, 38, 8, 9, 18] : [27, 40, 11, 22, 42, 68, 14, 14, 34]).map((n, i) => [[ 'auto', 'car', 'taxi', 'moto', 'auto', 'car', 'taxi', 'bus', 'moto'][i], i < 4 ? 'in' : 'out', n]).concat([['moto', 'mid', 7], ['auto', 'mid', 3], ['car', 'mid', 4]]);
+  const lanes = LANES;
   for (const [k, ring, n] of want) for (let i = 0; i < n; i++) { const m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4()); mount(fleet, e, 1); e.run = 1; list.push({ e, ring, lane: k === 'bus' ? 0 : Math.floor(rnd(lanes[ring].length)), v0: k === 'bus' ? 7 : ring === 'mid' ? rnd(3.4, 5.6) : rnd(6.5, 10.5), v: ring === 'mid' ? 4 : 7, h: half(m), sway: rnd(6) }); }
-  for (const ring in lanes) lanes[ring].forEach((r, l) => { const L = list.filter(c => c.ring === ring && c.lane === l); L.forEach((c, i) => { c.r = r; c.a = (i + rnd(.1, .7)) * 360 / L.length; }); });
+  for (const ring in lanes) lanes[ring].forEach((r, l) => { const L = list.filter(c => c.ring === ring && c.lane === l); L.forEach((c, i) => { c.r = c.to = r; c.a = (i + rnd(.1, .7)) * 360 / L.length; }); });
   const near = roads.filter(q => q.inner), parked = [];
   for (let b = 0; b < 360; b += 1.25) if (!near.some(q => Math.abs(diff(b, q.b)) < 4.5) && rnd() < .8) { const c = pol(145.6, b), k = rnd() < .72 ? 'car' : rnd() < .5 ? 'auto' : rnd() < .4 ? 'taxi' : 'moto', m = model(k), e = fleet.add(m, paint(k, m), new T.Matrix4().makeRotationY(-b * D + .5 + (rnd() < .3 ? Math.PI : 0)).setPosition(c)); parked.push(e); }
   // Middle Circle: scooters in rows, cars along the kerb, wherever no hawker or crossing is
   for (const [r, s] of [[226.3, 0], [243.8, 1]]) for (let b = s * .6; b < 360;) { const two = rnd() < .5, n = two ? 3 + Math.floor(rnd(4)) : 1, slant = !two && rnd() < .8, w = two ? n * .22 + .3 : slant ? .82 : 1.45; if (rnd() < .82 && inMiddle(b + w / 2, 5) && !LANE.some(q => Math.abs(q[1] - r) < 4 && Math.abs(diff(b + w / 2, q[2])) < 1 + w / 2) && !LANE_CARTS.some(q => Math.abs(diff(b + w / 2, q)) < 1 + w / 2)) for (let i = 0; i < n; i++) { const e = b + (two ? .25 + i * .22 : w / 2), k = two ? 'moto' : rnd() < .8 ? 'car' : 'auto', m = model(k); parked.push(fleet.add(m, paint(k, m), new T.Matrix4().makeRotationY(-e * D + (two ? (s ? 0 : Math.PI) + rnd(-.12, .12) : slant ? (s ? .62 : Math.PI + .62) + rnd(-.05, .05) : Math.PI / 2 + (rnd() < .5 ? Math.PI : 0) + rnd(-.03, .03))).setPosition(pol(two ? r + (s ? .3 : -.3) : slant ? r + (s ? -.5 : .5) : r, e)))); } b += w + (rnd() < .3 ? rnd(.6, 2) : .15); }
-  return { fleet, list, parked, honks: [], tick(dt, px, pz, me = 0, cross = []) {
-    const pr = Math.hypot(px, pz), pb = Math.atan2(px, -pz) / D; let horn = 0; this.honks.length = 0;
-    for (const c of list) {
-      let room = 99; for (const o of list) if (o !== c && o.r === c.r) { const g = ((o.a - c.a + 720) % 360) * D * c.r - o.h - c.h; if (g < room) room = g; }
-      if (Math.abs(pr - c.r) < 2.4 + me * .4) { const g = ((pb - c.a + 720) % 360) * D * c.r - c.h - 1 - me; if (g < room) { room = g; if (g < 5 && g > -2 && c.v < 1.5) horn = c.r; } }
-      if (c.ring === 'in') for (const q of cross) { const g0 = (c.r - q.r) * q.dir; if (g0 > -1.3 && g0 < 3.8) { const g = ((q.a - c.a + 720) % 360) * D * c.r - c.h - 1.2; if (g < room) room = g; } } // people on the crossing go first
-      if (c.v < .7) { c.held = (c.held || 0) + dt; if (c.held > 2.2 && Math.random() < dt * .1) { const q = c.e.m.elements; this.honks.push({ k: c.e.k, x: q[12], z: q[14] }); } } else c.held = 0;
-      const v = c.v; c.v += (Math.min(c.v0, Math.max(0, (room - 1.6) * .9)) - c.v) * Math.min(1, dt * 2.5); c.a = (c.a + c.v * dt / c.r / D) % 360;
-      const e = c.e, two = e.k === 'moto' || e.k === 'scooter', acc = (c.v - v) / Math.max(dt, .001), p = pol(c.r, c.a, .01); e.spin += c.v * dt; e.steer = (fleet.G[e.k].L || 4) * .6 / c.r;
-      e.m.makeRotationFromEuler(new T.Euler(-Math.max(-.02, Math.min(.02, acc * .004)), Math.PI / 2 - c.a * D, two ? Math.sin(performance.now() / 900 + c.sway) * .025 : 0, 'YXZ')).setPosition(p); carry(e);
-    } return horn;
-  } };
+  return Object.assign(flow(list, { fleet, carry }), { fleet, parked });
 }
 
 const LINES = ['नमस्ते! CP पहली बार आए हैं?', "Wenger's के patties ज़रूर खाइए, सामने ही है।", 'आज traffic बहुत है भाई, पैदल ही ठीक है।', 'Palika में मोल-भाव करना मत भूलना।', 'मेट्रो से आइए, parking नहीं मिलेगी।', 'शाम को Central Park में बैठिए, मज़ा आ जाएगा।', 'गरमी बहुत है, Keventers चलते हैं।', 'माफ़ कीजिए, थोड़ी जल्दी में हूँ।', 'Janpath market? सीधे जाकर बाएँ।', 'यहाँ की filter coffee मस्त है।', 'भाई, एक photo खींच दोगे?', 'Odeon में शाम का show है, चलोगे?', 'दिल्ली की सर्दी में CP घूमने का अलग ही मज़ा है।', 'Outer Circle से bus मिल जाएगी।'];
@@ -70,7 +60,7 @@ export function crowd(city, vendors, touch) {
     for (let i = 0; i < P.length; i++) { const p = P[i];
       const e = p.e, c = pol(p.r, p.a), dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz), tx = Math.cos(p.a * D) * p.dir, tz = Math.sin(p.a * D) * p.dir, ahead = -(dx * tx + dz * tz); let side = 0, go = p.rest <= 0; if (d > 45 || !e.hide === (i * .618 % 1 > this.busy) && d > 28) e.hide = i * .618 % 1 > this.busy ? 1 : 0; if (e.hide && d > 60) continue;
       if (p.rest > 0) p.rest -= dt; else if (d < 3.4 && ahead > -.3) { const pr = Math.hypot(px, pz); side = pr > p.r ? -1 : 1; if (d < .75) go = false; } // step round whoever is in the way
-      const want = p.r0 + side * .95; p.r += Math.max(-.9 * dt, Math.min(.9 * dt, want - p.r));
+      if (go && !e.hide && d < 130 && halt(c.x, c.z, tx, tz)) go = false; const want = p.r0 + side * .95; p.r += Math.max(-.9 * dt, Math.min(.9 * dt, want - p.r));
       if (go) { if (e.kind !== p.gait) e.play(p.gait); const v = p.v * p.f; p.a += p.dir * v * dt / p.r / D; e.t = (e.t + v * dt / (e.stride * p.s)) % 1; e.led = 1; p.face = Math.PI / 2 - p.a * D + (p.dir < 0 ? Math.PI : 0) + side * -.0; }
       else { if (e.kind === 'walk' || e.kind === 'run') e.play('wait'); e.led = 0; if (p.to !== undefined && p.rest > 0) { const w = ((p.to - p.face + 9.42478) % 6.28319 + 6.28319) % 6.28319 - Math.PI; p.face += w * Math.min(1, dt * 6); } }
       e.m.makeRotationY(p.face).setPosition(c.x, lift(p.r, p.a), c.z).multiply(sc.makeScale(p.s, p.s, p.s));
