@@ -13,7 +13,7 @@ const CAPY = 1665, OX = 505, PY = 1530, BASE = 1.1;
 /* The take has captions baked in. These are their measured boxes; each plate is drawn just large enough to cover them. */
 const OLD: [number, number, number, number][] = [[8, 61, 228, 841], [62, 120, 96, 971], [121, 157, 219, 848], [158, 203, 199, 868], [206, 263, 156, 912], [264, 392, 78, 991], [393, 437, 281, 787], [437, 470, 170, 897]];
 type Chunk = [number, string, boolean?];
-const CAP: Chunk[] = [[6, 'IF YOU ARE'], [27, 'WORKING'], [42, 'IN A BIG FOUR'], [57, 'IT COMPANY'], [70, 'OR A'], [80, 'GLOBAL', true], [87, 'CAPABILITY CENTRE', true], [112, 'IN INDIA'], [126, 'YOU MIGHT WANT'], [140, 'TO PAY ATTENTION', true], [156, 'TO WHAT'], [166, 'DONALD TRUMP', true], [178, 'JUST SIGNED'], [208, 'SO ON'], [217, 'DECEMBER 24TH', true], [251, 'TRUMP SIGNED A'], [269, 'PRESIDENTIAL', true], [282, 'MEMORANDUM', true], [300, 'TARGETING THE'], [321, 'OFFSHORING OF', true], [342, 'AMERICAN'], [351, 'WHITE-COLLAR JOBS', true], [388, 'अब इसका'], [406, 'मतलब समझते हैं'], [439, 'FOR YEARS']];
+const CAP: Chunk[] = [[6, 'IF YOU ARE'], [27, 'WORKING'], [42, 'IN A BIG FOUR'], [57, 'IT COMPANY'], [70, 'OR A'], [80, 'GLOBAL', true], [87, 'CAPABILITY CENTRE', true], [112, 'IN INDIA'], [126, 'YOU MIGHT WANT'], [140, 'TO PAY ATTENTION', true], [156, 'TO WHAT'], [166, 'DONALD TRUMP', true], [178, 'JUST SIGNED'], [208, 'SO ON'], [217, 'DECEMBER 24TH', true], [251, 'TRUMP SIGNED A'], [269, 'PRESIDENTIAL', true], [282, 'MEMORANDUM', true], [300, 'TARGETING THE'], [321, 'OFFSHORING OF', true], [342, 'AMERICAN'], [351, 'WHITE-COLLAR JOBS', true], [388, 'अब इसका'], [406, 'मतलब'], [416, 'समझते हैं'], [439, 'FOR YEARS']];
 
 const camScale = (f: number) => {
   let i = 0;
