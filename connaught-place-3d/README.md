@@ -20,6 +20,12 @@ Shop names are shown in ordinary typefaces, not company logos. Shop names, beari
 - `middle.js` builds the ring behind the shops: open small trades, shutters, back doors, stairways, wires, lamps and carts, in 24 sections that are drawn only when they can be seen. There is no photograph behind it; all its shops, tenants and prices are invented.
 - `life.js` parks cars and scooters there and sends a few vehicles and walkers through.
 
+## Weather, lamps and haze
+
+- `rain.js` draws the shower and hands umbrellas to walkers. `WET` in `kit.js` makes puddles and, at night, mirrors the lit shops by following the view ray to the ring of shops.
+- `kit.js` replaces three.js' fog with haze that brightens towards the sun. `Fleet.beams` in `vehicles.js` adds headlight pools and glare to vehicles with `run` set; `DUST` dirties the paint, differently on each one.
+- `stout` in `people.js` varies the build of people who share a figure.
+
 ## Guided tour and rendering
 
 - `tour.js` lists the tour shots (camera from/to, what it looks at, Hindi caption). "सैर शुरू करें" plays them in a loop; the viewer can skip, go back or take over on foot.

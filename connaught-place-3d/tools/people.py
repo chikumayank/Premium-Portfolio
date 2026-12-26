@@ -252,16 +252,22 @@ def paint(im, n, sex, age, beard, bindi):
     a = np.asarray(im.convert('RGB')).astype(float) / 255; x, y, z = np.abs(HM[..., 0]), HM[..., 1], HM[..., 2]; g = np.random.default_rng(90 + n); on = y > 0
     # hair grows downwards: the picture lies on its side, so down is along x
     nz = g.random((1024, 1024)); L = 11; nz = sum(np.roll(nz, k, 1) for k in range(L)) / L; nz = (nz - nz.mean()) / nz.std(); fine = g.normal(0, 1, (1024, 1024)); fine = (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1)) / 1.7
-    a *= (1 + .018 * fine)[..., None] # pores
+    # skin: less orange than the source picture, pores, blotches, redder nose, cheeks and ears, a drier lighter forehead
+    grey = a.mean(2, keepdims=True); a = (a * .80 + grey * .20) * np.array([1.0, 1.0, 1.03]); a *= (1 + .034 * fine)[..., None]
+    big = np.asarray(Image.fromarray((g.random((26, 26)) * 255).astype(np.uint8)).resize((1024, 1024), Image.BICUBIC)).astype(float) / 255 - .5; mid = np.asarray(Image.fromarray((g.random((110, 110)) * 255).astype(np.uint8)).resize((1024, 1024), Image.BICUBIC)).astype(float) / 255 - .5
+    a *= 1 + big[..., None] * np.array([.10, .15, .15]) + mid[..., None] * np.array([.05, .08, .08])
+    flush = np.exp(-((x / .16) ** 2 + ((y - 6.98) / .16) ** 2)) * (z > 1.2) + .8 * np.exp(-(((x - .52) / .22) ** 2 + ((y - 6.95) / .2) ** 2)) * (z > .7); a *= 1 - flush[..., None] * np.array([.0, .10, .08])
+    fold = np.exp(-((x - .27 - (6.86 - y) * .42) / .028) ** 2) * sm(6.6, 6.68, y) * sm(6.95, 6.86, y) * (z > 1); a *= 1 - fold[..., None] * (.10 + .22 * age)
+    spots = (g.random((1024, 1024)) > .99996) * 1.; spots = sum(np.roll(np.roll(spots, i, 0), j, 1) for i in range(3) for j in range(3)); a *= 1 - .38 * np.clip(spots, 0, 1)[..., None] * on[..., None]
     lips = np.exp(-(((x / .27) ** 2 + ((y - 6.61) / .085) ** 2) ** 2)) * (z > 1.2); eye = np.sqrt(((x - .33) / .2) ** 2 + ((y - 7.29) / .12) ** 2); shade = sm(2.0, .9, eye) * (z > .8)
-    a *= 1 - shade[..., None] * np.array([.16, .20, .20]) * (.6 + age); a *= 1 - lips[..., None] * (np.array([.16, .30, .26]) if sex == 'male' else np.array([.04, .36, .28]))
+    a *= 1 - shade[..., None] * np.array([.16, .20, .20]) * (.6 + age); a *= 1 - lips[..., None] * (np.array([.20, .26, .20]) if sex == 'male' else np.array([.10, .32, .24]))
     if sex == 'female': ring = np.sqrt(((x - .335) / .165) ** 2 + ((y - 7.295) / .062) ** 2); k = np.exp(-((ring - 1) / .22) ** 2) * (z > .9); a *= 1 - .5 * k[..., None]
     if bindi: a = np.where(((HM[..., 0] ** 2 + (y - 7.56) ** 2) < .034 ** 2)[..., None] & (z > 1)[..., None], np.array([.55, .03, .07]), a)
     if beard:
         cheek = 7.02 - .37 * sm(.55, 1.4, z) # upper edge, from the sideburns to the corners of the mouth
         jaw = sm(cheek + .05, cheek - .07, y) * sm(6.02, 6.2, y) * sm(.30, .52, z); tash = sm(6.655, 6.70, y + .12 * x) * sm(6.865, 6.81, y + .22 * np.maximum(0, x - .1)) * sm(.38, .30, x) * (z > 1.2); mouth = sm(1.35, .9, np.sqrt((x / .30) ** 2 + ((y - 6.61) / .085) ** 2)) * (z > 1.1)
         k, col = beard; m = {'full': np.maximum(jaw, tash), 'tash': tash, 'stubble': np.maximum(jaw, tash) * .42, 'shave': np.maximum(jaw, tash) * .24}[k] * (1 - mouth * (1 - tash)); m = m * on
-        thick = np.clip(m * 1.35 + nz * .22 * (m > .03) * (1 - .5 * m), 0, 1) if k in ('full', 'tash') else np.clip(m * (1 + .55 * nz), 0, .8); c = np.array(col) * (1 + .35 * nz[..., None]); a = a * (1 - thick[..., None]) + np.clip(c, 0, 1) * thick[..., None]
+        thick = np.clip(m * 1.16 - .13 + nz * .24 * (m > .03), 0, .93) if k in ('full', 'tash') else np.clip(m * (1 + .55 * nz), 0, .8); c = (np.array(col) + .045 * np.clip(nz, 0, 3)[..., None]) * (1 + .4 * nz[..., None]); a = a * (1 - thick[..., None]) + np.clip(c, 0, 1) * thick[..., None]
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).convert('RGBA')
 
 def turban(P, col):
@@ -320,7 +326,8 @@ def one(job):
     im = Image.new('RGBA', (2048, 2048), (90, 70, 60, 255))
     def put(i, c): x, y, w, h_ = CELL[c]; im.paste(i.resize((w, h_), Image.LANCZOS), (x, y))
     skin_ = tint(tex(f'skin_{skin}.jpg'), tone)
-    for c in ('body', 'hands', 'head'): u0, u1, v0, v1 = [q * 2048 for q in CUT[c]]; q = skin_.crop((round(u0), round(2048 - v1), round(u1), round(2048 - v0))); put(paint(q.resize((1024, 1024), Image.LANCZOS), n, sex, age, FACE[n], n in (9, 11, 13)) if c == 'head' else q, c)
+    gr = np.asarray(skin_.convert('RGB')).astype(float); gr = (gr * .80 + gr.mean(2, keepdims=True) * .20) * np.array([1, 1, 1.03]); toned = Image.fromarray(np.clip(gr, 0, 255).astype(np.uint8)).convert('RGBA') # the same tone as the face
+    for c in ('body', 'hands', 'head'): u0, u1, v0, v1 = [q * 2048 for q in CUT[c]]; q = (skin_ if c == 'head' else toned).crop((round(u0), round(2048 - v1), round(u1), round(2048 - v0))); put(paint(q.resize((1024, 1024), Image.LANCZOS), n, sex, age, FACE[n], n in (9, 11, 13)) if c == 'head' else q, c)
     om = O['material']; put(cloth(om, wear, M, J, n, look), 'cloth'); im.paste((14, 13, 13, 255), (1664, 1408, 1792, 1500))
     if kind: put(panel(wear[0], look, kind), 'skirt')
     if dr: put(panel(tuple(np.array(wear[0]) * (1 if kind == 'saree' else 1.15)), look, 'drape'), 'drape')

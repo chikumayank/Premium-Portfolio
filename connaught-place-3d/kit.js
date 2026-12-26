@@ -74,7 +74,16 @@ export class Batch {
 }
 export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
 export function tex(c, rep = true) { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
+export const wet = { value: 0 };
 export const night = { value: 0 }, spill = { value: null }; // how dark it is; colours of light round the rings (fronts.js)
+// Winter haze over Delhi: it thickens smoothly instead of starting at a line, and it is bright on the side of the sun.
+T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+  float far_ = max(0., vFogDepth - fogNear * .15) / fogFar, fogFactor = max(1. - exp(-pow(far_ * 1.75, 1.35)), smoothstep(.8, 1., vFogDepth / fogFar)); vec3 fogC_ = fogColor;
+  #if defined( STANDARD ) && NUM_DIR_LIGHTS > 0
+    float to_ = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); fogC_ += directionalLights[0].color * (pow(to_, 6.) * .055 + pow(to_, 40.) * .07);
+  #endif
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogC_, fogFactor);
+#endif`;
 // Interiors glow a little with their own colour so rooms read as lit even at night.
 // Meshes travel as base64 inside JSON: plain .bin files are not served to everyone who may open the page.
 export const unpack = async url => { const s = atob(await fetch(url).then(r => r.json())), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
@@ -89,10 +98,15 @@ export const EVENING = `
         L += c * c * face * low * (vWn.y > .5 ? .62 : 1.) * (1.5 / (1. + d * d * .035)) * (d > 5.4 ? .55 + .45 * smoothstep(7., 5.4, d) : 1.) + vec3(1., .72, .42) * up * .3 * (vWn.y > .5 ? .2 : 1.); }
       if (r > 214. && r < 256.) { for (int k = 0; k < 2; k++) { float q = k == 0 ? r - 222. : 248. - r; vec2 to = k == 0 ? -e : e; if (q > -4.) { vec3 c = texture2D(uSpill, vec2(a, (7.5 + float(k)) / 16.)).rgb; L += c * c * (vWn.y > .5 ? .8 : q < .2 ? .75 : .12 + .88 * max(0., dot(vWn.xz, to))) * (1. - smoothstep(3.2, 5.4, vW.y)) * 1.25 / (1. + q * q * .07); } }
         float on = texture2D(uSpill, vec2(a, 9.5 / 16.)).r; L += on * vec3(1., .80, .56) * .20 * (1. - smoothstep(5., 9.6, vW.y) * .8); }
-      for (int i = 0; i < 4; i++) { float lr = i == 0 ? 109.8 : i == 1 ? 153. : i == 2 ? 305. : 54.5, n = i == 0 ? 30. : i == 1 ? 40. : i == 2 ? 60. : 14.; if (abs(r - lr) > 15.) continue;
-        float s = 6.2831853 / n, b = a * 6.2831853 - .0349066, q = (b / s - floor(b / s + .5)) * s, on = texture2D(uSpill, vec2((floor(b / s + .5) * s + .0349066) / 6.2831853, (float(i) + 3.5) / 16.)).r; vec3 to = vec3(lr * sin(a * 6.2831853 - q), 4.6, -lr * cos(a * 6.2831853 - q)) - vW; float k = dot(to, to); L += on * vec3(1., .66, .34) * max(0., dot(normalize(to), vWn)) * 13. / (6. + k); }
+      for (int i = 0; i < 4; i++) { float lr = i == 0 ? 109.8 : i == 1 ? 153. : i == 2 ? 305. : 54.5, n = i == 0 ? 30. : i == 1 ? 40. : i == 2 ? 60. : 14.; if (abs(r - lr) > 34.) continue;
+        float s = 6.2831853 / n, b = a * 6.2831853 - .0349066, q = (b / s - floor(b / s + .5)) * s, on = texture2D(uSpill, vec2((floor(b / s + .5) * s + .0349066) / 6.2831853, (float(i) + 3.5) / 16.)).r; vec3 to = vec3(lr * sin(a * 6.2831853 - q), 4.6, -lr * cos(a * 6.2831853 - q)) - vW; float k = dot(to, to); L += on * vec3(1., .66, .34) * max(0., dot(normalize(to), vWn)) * 20. / (8. + k) * (1. + smoothstep(60., 500., k) * 1.6); }
+      if (r > 111. && r < 372. && vWn.y > .5) L += vec3(1., .74, .48) * .15;
       totalEmissiveRadiance += diffuseColor.rgb * L * uNight * EVE; }`;
 // Granite slabs laid along the curve, cream bands, and the ribbed strip for blind walkers; polished, so it takes the light.
+// rain water: a film everywhere, puddles in the hollows. At night the lit shops are mirrored: the view ray is followed to the ring of shops it would hit.
+const WET = ` if (uWet > .01 && vWn.y > .5) { vec3 v_ = normalize(vW - cameraPosition); float r_ = length(vW.xz), f_ = pow(1. - clamp(-v_.y, 0., 1.), 4.), pool_ = puddle; vec2 h_ = normalize(v_.xz + 1e-5); float up_ = -v_.y / max(.001, length(v_.xz)), b_ = dot(vW.xz, h_), wob = (vn(vW.xz * vec2(9., 9.)) - .5) * (1. - pool_) * .9; vec3 M = vec3(0.);
+      for (int i = 0; i < 4; i++) { float R_ = i == 0 ? 168. : i == 1 ? 293. : i == 2 ? (r_ < 232. ? 222. : 248.) : 356.; if (i == 0 && r_ > 168. || i == 1 && r_ < 293. || i == 2 && (r_ < 222. || r_ > 248.) || i == 3 && r_ < 293.) continue; float c_ = r_ * r_ - R_ * R_, q_ = b_ * b_ - c_; if (q_ < 0.) continue; float t_ = r_ > R_ ? -b_ - sqrt(q_) : -b_ + sqrt(q_); if (t_ < 0. || t_ > 90.) continue; float y_ = t_ * up_ * (1. + wob); vec2 p_ = vW.xz + h_ * t_; float a_ = atan(p_.x, -p_.y) / 6.2831853; vec3 c2 = texture2D(uSpill, vec2(a_, i == 0 ? .5 / 16. : i == 1 ? 1.5 / 16. : i == 3 ? 2.5 / 16. : R_ < 230. ? 7.5 / 16. : 8.5 / 16.)).rgb; M += c2 * c2 * (smoothstep(.2, .8, y_) * smoothstep(5.2, 3.6, y_) + .35 * smoothstep(5., 5.6, y_) * smoothstep(7.4, 6.4, y_)) / (1. + t_ * .02); }
+      totalEmissiveRadiance += M * uNight * uWet * (.10 + .9 * f_) * mix(.55, 1.5, pool_); }`;
 const SLABS = ` float slab = 0.; { float r = length(vW.xz); if (r > 149.5 && r < 372. && (r < 214. || r > 256.) && vWn.y > .5) { slab = 1.; float R0 = r < 232. ? 160. : r < 343. ? 299. : 354., a = atan(vW.x, -vW.z) / 6.2831853, n = floor(6.2831853 * R0 / 1.25 / 8. + .5) * 8., q = a * n, v = r / .64, row = floor(v), u = q + .5 * mod(row, 2.), fu = fwidth(vW.x) + fwidth(vW.z);
       float h = hh(vec2(mod(floor(u), n), row) * .0713 + .31), h2 = hh(vec2(mod(floor(u), n), row) * .0391 + .77); vec3 c = mix(vec3(.185,.118,.098), vec3(.245,.168,.138), h); if (h2 < .2) c = vec3(.2,.18,.168) * (.88 + h * .24);
       float band = max(step(mod(q, 8.), .32), step(mod(row, 9.), .5)); c = mix(c, vec3(.35,.275,.21) * (.92 + h * .12), band);
@@ -100,22 +114,22 @@ const SLABS = ` float slab = 0.; { float r = length(vW.xz); if (r > 149.5 && r <
       c *= 1. + (hh(floor(vW.xz * 70.)) - .5) * .35 * (1. - smoothstep(.01, .05, fu));
       float t = abs(r - (r < 232. ? 158.9 : 302.2)); if (t < .2) { c = vec3(.2,.17,.12) * (1. + .5 * sin(t * 62.) * (1. - smoothstep(.02, .1, fu))); slab = .5; }
       diffuseColor.rgb = c; } }`;
-const worn = (m, wall, amt, eve = 1, self = 0, pave = 0) => { m.onBeforeCompile = s => { s.uniforms.uNight = night; s.uniforms.uSpill = spill;
+const worn = (m, wall, amt, eve = 1, self = 0, pave = 0) => { m.onBeforeCompile = s => { s.uniforms.uNight = night; s.uniforms.uSpill = spill; s.uniforms.uWet = wet;
   s.vertexShader = 'varying vec3 vW; varying vec3 vWn;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
     vec4 wq = vec4(transformed, 1.); vec3 wn = objectNormal;
     #ifdef USE_INSTANCING
     wq = instanceMatrix * wq; wn = mat3(instanceMatrix) * wn;
     #endif
     vW = (modelMatrix * wq).xyz; vWn = normalize(mat3(modelMatrix) * wn);`);
-  s.fragmentShader = `varying vec3 vW; varying vec3 vWn; uniform float uNight; uniform sampler2D uSpill;
+  s.fragmentShader = `varying vec3 vW; varying vec3 vWn; uniform float uNight, uWet; uniform sampler2D uSpill; float puddle = 0.;
     float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hh(i), hh(i+vec2(1,0)), f.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), f.x), f.y); }
-    float fb(vec2 p){ return vn(p)*.5 + vn(p*2.7)*.28 + vn(p*7.1)*.15 + vn(p*17.)*.07; }\n` + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${pave ? '\n if (slab > 0.) normal = nonPerturbedNormal;' : ''}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${pave ? '\n if (slab > 0.) roughnessFactor = mix(.75, .34 + .2 * fb(vW.xz * .7), step(.9, slab));' : ''}`).replace('#include <color_fragment>', `#include <color_fragment>
+    float fb(vec2 p){ return vn(p)*.5 + vn(p*2.7)*.28 + vn(p*7.1)*.15 + vn(p*17.)*.07; }\n` + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${pave ? '\n if (slab > 0.) normal = nonPerturbedNormal;' : ''}${wall ? '' : '\n normal = normalize(mix(normal, nonPerturbedNormal, clamp(puddle + uWet * .35, 0., 1.)));'}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${pave ? '\n if (slab > 0.) roughnessFactor = mix(.75, .34 + .2 * fb(vW.xz * .7), step(.9, slab));' : ''}${wall ? '' : '\n if (vWn.y > .5) roughnessFactor = mix(roughnessFactor, mix(.36, .03, puddle), uWet);'}`).replace('#include <color_fragment>', `#include <color_fragment>
     ${pave ? SLABS : ''}
     { float side = 1. - smoothstep(.3, .8, abs(vWn.y)); vec2 uvw = mix(vW.xz, vec2(vW.x * abs(vWn.z) + vW.z * abs(vWn.x), vW.y), side);
       float d = smoothstep(.42, .78, fb(uvw * .22)) * .55 + smoothstep(.5, .8, fb(uvw * 1.3)) * .35;
       ${wall ? `float a = atan(vW.x, -vW.z) * 300.; d += side * smoothstep(.55, .9, vn(vec2(a * .55, vW.y * .13))) * .6 + side * smoothstep(1.3, .2, vW.y) * fb(uvw * 2.) * .9;` : ''}
-      diffuseColor.rgb *= mix(vec3(1.), ${wall ? 'vec3(.60,.53,.44)' : 'vec3(.62,.60,.57)'}, clamp(d * ${amt.toFixed(2)}, 0., .85)); ${wall ? '' : 'diffuseColor.rgb *= 1. + (fb(uvw * .06) - .5) * .5;'} }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${self.toFixed(2)};` + EVENING.replace('EVE;', `${eve.toFixed(2)};${pave ? ' if (slab > .9 && d > -1. && d < 34.) { vec3 vv = normalize(cameraPosition - vW); totalEmissiveRadiance += texture2D(uSpill, vec2(a, (ring + .5) / 16.)).rgb * uNight * pow(1. - max(vv.y, 0.), 4.) * .3 / (1. + d * d * .02); }' : ''}`)); };
+      diffuseColor.rgb *= mix(vec3(1.), ${wall ? 'vec3(.60,.53,.44)' : 'vec3(.62,.60,.57)'}, clamp(d * ${amt.toFixed(2)}, 0., .85)); ${wall ? '' : 'diffuseColor.rgb *= 1. + (fb(uvw * .06) - .5) * .5; if (uWet > .01 && vWn.y > .5) { puddle = uWet * smoothstep(.53, .60, fb(vW.xz * .13 + 3.)); diffuseColor.rgb *= mix(1., mix(.55, .22, puddle), uWet); }'} }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${self.toFixed(2)};` + EVENING.replace('EVE;', `${eve.toFixed(2)};${pave ? ' if (slab > .9 && d > -1. && d < 34.) { vec3 vv = normalize(cameraPosition - vW); totalEmissiveRadiance += texture2D(uSpill, vec2(a, (ring + .5) / 16.)).rgb * uNight * pow(1. - max(vv.y, 0.), 4.) * .3 / (1. + d * d * .02); }' : ''}`) + (wall ? '' : WET)); };
   m.customProgramCacheKey = () => 'worn' + wall + amt + '_' + eve + '_' + self + '_' + pave; return m; };
 const leafTex = draw => { const t = tex(canvas(256, 256, draw), false); return t; };
 const leaf1 = (g, x, y, l, w, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, l * .45, 0, l); g.quadraticCurveTo(-w, l * .45, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,220,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, l - 3); g.stroke(); g.restore(); };
