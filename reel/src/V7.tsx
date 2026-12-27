@@ -94,7 +94,7 @@ export const Low = () => <div style={{position: 'absolute', left: 0, right: 0, b
 export const Note: React.FC<{y?: number; children: React.ReactNode}> = ({y = 1722, children}) => <div style={{position: 'absolute', left: 0, width: 1080, textAlign: 'center', top: y, fontFamily: SANS, fontWeight: 600, fontSize: 25, color: 'rgba(255,255,255,.72)'}}>{children}</div>;
 export const Photo: React.FC<{src: string; a: number; cx: number; cy: number; h: number; y: number}> = ({src, a, cx, cy, h, y}) => {
   const f = useCurrentFrame(), z = ip(f, a, a + 8, 1.14, 1) + (f - a) * 0.0014, w = h * 1.5;
-  return <AbsoluteFill><Img src={staticFile(`v7/${src}.jpg`)} style={{position: 'absolute', width: w, height: h, maxWidth: 'none', left: 540 - (cx / 3000) * w, top: y - (cy / 2000) * h, transformOrigin: `${cx / 30}% ${cy / 20}%`, transform: `scale(${z})`}} /><Low /><Note>File photo: The White House, 3 Dec 2026 (a different signing)</Note></AbsoluteFill>;
+  return <AbsoluteFill><Img src={staticFile(`v7/${src}.jpg`)} style={{position: 'absolute', width: w, height: h, maxWidth: 'none', left: 540 - (cx / 3000) * w, top: y - (cy / 2000) * h, transformOrigin: `${cx / 30}% ${cy / 20}%`, transform: `scale(${z})`}} /><Low /><Note>File photo</Note></AbsoluteFill>;
 };
 const Circle: React.FC<{at: number; x: number; y: number; w: number; h: number}> = ({at, x, y, w, h}) => {
   const f = useCurrentFrame();

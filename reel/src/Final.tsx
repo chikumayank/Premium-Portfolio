@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, Easing, Html5Audio, Img, interpolate, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {SANS} from './kit';
 import {Flaps} from './flap';
-import {Earth, Fact, io, ip, Logos, Low, Memo, Note, Photo, SCR, WH, YEL} from './V7';
+import {Earth, Fact, io, ip, Logos, Low, Memo, Photo, SCR, WH, YEL} from './V7';
 
 /* The full reel. Times are seconds in the finished cut (pauses already removed). */
 const F = (s: number) => Math.round(s * 30), clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -42,11 +42,13 @@ const Captions = () => {
 const SPLIT: [number, number][] = [[8.7, 10.9], [15.95, 20.3], [26.5, 31.05], [35.73, 49.87], [55.2, 61.53]];
 const HIDE: [number, number][] = [[6.24, 8.7], [10.9, 14.05], [24.7, 26.5], [50.85, 52.15]];
 const PUNCH = [5.58, 23.49, 35.29, 54.43, 63.93, 65.78, 68.18];
+/* closer framing with a slow push on some sentences: hides the jump cuts */
+const CLOSE: [number, number][] = [[22.63, 24.7], [31.05, 36.03], [52.17, 55.5], [61.53, 64.9]];
 const inside = (f: number, L: [number, number][]) => L.some(([a, b]) => f >= F(a) && f < F(b));
 const Speaker = () => {
   const f = useCurrentFrame(), n = String(Math.min(f + 1, 2165)).padStart(4, '0');
   const m = SPLIT.reduce((v, [a, b]) => { const hidA = HIDE.some(([, y]) => y === a), hidB = HIDE.some(([x]) => x === b); return v + ip(f, F(a) - (hidA ? 1 : 0), F(a) + (hidA ? 0 : 9), 0, 1) - ip(f, F(b) - (hidB ? 1 : 0), F(b) + (hidB ? 0 : 9), 0, 1); }, 0);
-  const z = PUNCH.reduce((v, a) => v + 0.07 * (ip(f, F(a), F(a) + 6, 0, 1) - ip(f, F(a) + 22, F(a) + 40, 0, 1, io)), 0), s = 1 + z * (1 - m) - 0.13 * m + ip(f, F(70.7), 2165, 0, 0.03, io), y = 270 * m;
+  const z = PUNCH.reduce((v, a) => v + 0.07 * (ip(f, F(a), F(a) + 6, 0, 1) - ip(f, F(a) + 22, F(a) + 40, 0, 1, io)), 0), c = CLOSE.reduce((v, [a, b]) => (f >= F(a) && f < F(b) ? 0.05 + (0.03 * (f - F(a))) / (F(b) - F(a)) : v), 0), s = 1 + (z + c) * (1 - m) - 0.13 * m + ip(f, F(70.7), 2165, 0, 0.03, io), y = 270 * m;
   const mask = `linear-gradient(90deg,transparent 0,#000 ${m * 13}%,#000 ${100 - m * 13}%,transparent 100%)`;
   return <Img src={staticFile(`final/fg/${n}.webp`)} style={{position: 'absolute', width: 1080 * s, height: 1920 * s, maxWidth: 'none', left: 540 - 540 * s, top: y - (s > 1 ? (s - 1) * 1000 : 0), maskImage: m > 0.01 ? mask : undefined, WebkitMaskImage: m > 0.01 ? mask : undefined, filter: 'drop-shadow(0 0 20px rgba(70,130,255,.32))'}} />;
 };
@@ -57,13 +59,12 @@ const Top: React.FC<{a: number; b: number; children: React.ReactNode}> = ({a, b,
   const f = useCurrentFrame(), o = ip(f, F(a), F(a) + 7, 0, 1) * interpolate(f, [F(b) - 4, F(b) + 1], [1, 0], clamp);
   return f >= F(a) && f <= F(b) ? <AbsoluteFill style={{opacity: o, transformOrigin: '50% 472px', transform: `scale(${0.94 + 0.06 * o})`}}>{children}</AbsoluteFill> : null;
 };
-const Pic: React.FC<{src: string; a: number; name: string; credit: string; cy?: number}> = ({src, a, name, credit, cy = 50}) => {
+const Pic: React.FC<{src: string; a: number; name: string; cy?: number}> = ({src, a, name, cy = 50}) => {
   const f = useCurrentFrame();
   return f < F(a) ? null : <div style={{position: 'absolute', left: 50, top: 190, width: 980, height: 565, overflow: 'hidden', borderRadius: 24, boxShadow: '0 30px 80px rgba(0,0,0,.6)', opacity: ip(f, F(a), F(a) + 7, 0, 1)}}>
     <Img src={staticFile(`final/${src}`)} style={{width: 980, height: 565, objectFit: 'cover', objectPosition: `50% ${cy}%`, transform: `scale(${1.03 + (f - F(a)) * 0.0011})`}} />
     <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(5,8,16,.78),transparent 42%)'}} />
     <div style={{position: 'absolute', left: 34, top: 24, fontFamily: SANS, fontWeight: 800, fontSize: 56, letterSpacing: '-0.03em', color: WH}}>{name}</div>
-    <div style={{position: 'absolute', left: 36, top: 94, fontFamily: SANS, fontWeight: 600, fontSize: 21, color: 'rgba(255,255,255,.8)'}}>{credit}</div>
   </div>;
 };
 /* Real memorandum text. `cam` = [second, css y shown at the top of the card]; marks = [second, x, y, w] */
@@ -108,9 +109,9 @@ export const Final = () => {
       <Board a={0} b={1.05} rows={[{t: 'YOUR JOB', at: 0, from: 'YOUR JOB'}, {t: 'AT RISK?', at: 0.15, from: 'IS SAFE?', c: YEL}]} />
       {f >= F(1.02) && f < F(5) ? <Logos t={[F(1.12), F(1.82), F(2.62)]} x0={F(4.5)} /> : null}
       <At a={8.7} b={10.9} as={251}><Fact /></At>
-      <Top a={15.95} b={20.3}><Pic src="us.jpg" a={15.95} name="USA" credit={US_CREDIT} /><Pic src="in.jpg" a={18.97} name={IN_NAME} credit={IN_CREDIT} /></Top>
+      <Top a={15.95} b={20.3}><Pic src="us.jpg" a={15.95} name="USA" /><Pic src="in.jpg" a={18.97} name={IN_NAME} /></Top>
       <Top a={26.5} b={31.05}><Doc cam={[[26.5, 1640], [29.6, 1862]]} marks={[[27.23, 41.7, 1742.7, 82], [28.47, 128, 1742.7, 56], [29.13, 188, 1742.7, 95], [30.3, 17.6, 2037.8, 59.8]]} /></Top>
-      <Top a={35.73} b={41.33}><Pic src="in.jpg" a={35.73} name={IN_NAME} credit={IN_CREDIT} />{f >= F(37.7) ? <div style={{opacity: ip(f, F(37.7), F(37.7) + 7, 0, 1)}}><Doc cam={[[37.7, 1730]]} marks={[[38.0, 298.4, 1812.3, 89.2], [38.25, 17.6, 1837.4, 190.3], [39.69, 17.6, 1862.4, 243.3]]} /></div> : null}</Top>
+      <Top a={35.73} b={41.33}><Pic src="in.jpg" a={35.73} name={IN_NAME} />{f >= F(37.7) ? <div style={{opacity: ip(f, F(37.7), F(37.7) + 7, 0, 1)}}><Doc cam={[[37.7, 1730]]} marks={[[38.0, 298.4, 1812.3, 89.2], [38.25, 17.6, 1837.4, 190.3], [39.69, 17.6, 1862.4, 243.3]]} /></div> : null}</Top>
       <Top a={42.4} b={47.15}><Clock at={43.13} n="45" what={'Economic impact\nreport'} by="by 7 Feb 2027" y={220} /><Clock at={45.73} n="90" what={'Federal contractor\noptions'} by="by 24 Mar 2027" y={470} /></Top>
       <Top a={47.3} b={49.87}><Doc cam={[[47.3, 2925]]} marks={[[47.5, 212, 3073.3, 158], [47.95, 17.6, 3098.3, 390]]} /></Top>
       <Top a={55.2} b={61.53}><Thinks /></Top>
@@ -124,11 +125,11 @@ export const Final = () => {
       <At a={6.72} b={7.23} as={178}><Photo src="b" a={178} cx={1540} cy={1000} h={2150} y={860} /></At>
       {f >= F(7.23) && f < F(8.7) ? <Sequence from={13} layout="none"><Memo /></Sequence> : null}
       <At a={10.9} b={14.05} as={298}><Earth /></At>
-      {f >= F(24.7) && f < F(26.5) ? <AbsoluteFill><Img src={staticFile('final/wh.jpg')} style={{position: 'absolute', width: 1080, height: 1920, objectFit: 'cover', objectPosition: '50% 50%', transform: `scale(${1.12 - (f - F(24.7)) * 0.0016})`}} /><Low /><Note>Photo: Cezary P, CC BY-SA 4.0, via Wikimedia Commons</Note></AbsoluteFill> : null}
+      {f >= F(24.7) && f < F(26.5) ? <AbsoluteFill><Img src={staticFile('final/wh.jpg')} style={{position: 'absolute', width: 1080, height: 1920, objectFit: 'cover', objectPosition: '50% 50%', transform: `scale(${1.12 - (f - F(24.7)) * 0.0016})`}} /><Low /></AbsoluteFill> : null}
       <At a={50.85} b={52.15} as={353}><Earth /></At>
       <Captions />
       <Html5Audio src={staticFile('final/audio.wav')} />
     </AbsoluteFill>
   );
 };
-const US_CREDIT = 'Photo: MattWade, CC BY-SA 3.0', IN_NAME = 'Mumbai, India', IN_CREDIT = 'Photo: Cididity Hat, CC BY-SA 3.0';
+const IN_NAME = 'Mumbai, India';
