@@ -41,3 +41,9 @@ Fonts added: Anton and Instrument Serif (SIL OFL, licences in `public/fonts`).
 
 `npm run sample:v5` renders `src/V5.tsx`: the speaker in their own room, one caption style, and a visual only where it explains the line.
 It reuses the V4 cut-out frames and globe. Media in `public/v5/`, sound from `scripts/v5_audio.py`.
+
+## V6 departure-board sample
+
+`npm run sample:v6` renders `src/V6.tsx`. One idea throughout: white-collar jobs as flights on an airport departure board.
+`src/flap.tsx` is the reusable split-flap effect (`<Flaps text at cells w h />`). Devanagari uses a whole-word flap, never split letters.
+Speaker frames come from `scripts/v6_media.py` (colour correction of the skin only), sound from `scripts/v6_audio.py`, media in `public/v6/`.
