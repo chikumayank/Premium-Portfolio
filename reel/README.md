@@ -47,3 +47,9 @@ It reuses the V4 cut-out frames and globe. Media in `public/v5/`, sound from `sc
 `npm run sample:v6` renders `src/V6.tsx`. One idea throughout: white-collar jobs as flights on an airport departure board.
 `src/flap.tsx` is the reusable split-flap effect (`<Flaps text at cells w h />`). Devanagari uses a whole-word flap, never split letters.
 Speaker frames come from `scripts/v6_media.py` (colour correction of the skin only), sound from `scripts/v6_audio.py`, media in `public/v6/`.
+
+## V7 sample: logos, satellite Earth, handwritten keywords
+
+`npm run sample:v7` renders `src/V7.tsx`. Earth frames: `scripts/v7_earth.py` (NASA Blue Marble texture from the `three-globe` package).
+Its camera values must match `Earth` in `src/V7.tsx`. Company logos and photos live in `public/v7/` and are not committed; logos are the owners' trademarks, used only to identify the companies.
+Keyword fonts: Kaushan Script and Kalam (OFL).
