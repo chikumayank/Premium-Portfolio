@@ -20,3 +20,11 @@
 - `src/scenes.tsx`: every graphic. `src/kit.tsx`: colours, type, document and highlighter components.
 - `src/Reel.tsx`: face framing and subtitles. `CAPTION_ROW` hides the captions baked into the supplied take. With a caption-free take, raise it to show more of the shoulders.
 - `src/boxes.json`: word positions measured from the screenshots.
+
+## V3 split-screen sample
+
+`npm run sample:v3` renders the first 15 seconds (`src/V3.tsx`): sources on top, presenter below. Media lives in `public/v3/` (not committed).
+
+- Photos: The White House, 3 December 2026 (P20261203MR-0269, -0559, -0843), from whitehouse.gov. They show a different bill signing and are labelled on screen as file photos.
+- Map: Natural Earth 1:10m, India boundary view (public domain), simplified into `src/world_in.json`.
+- Sound: `scripts/v3_audio.py`.
