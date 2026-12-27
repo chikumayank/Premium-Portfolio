@@ -10,10 +10,11 @@ if (typeof document !== 'undefined') {
   const h = delayRender('script fonts');
   Promise.all([['Script Reel', 'kaushan-script-latin-400-normal'], ['Script Deva', 'kalam-devanagari-700-normal']].map(([n, u]) => new FontFace(n, `url(${staticFile(`fonts/${u}.woff2`)})`).load().then((x) => (document.fonts as unknown as {add: (f: FontFace) => void}).add(x)))).then(() => continueRender(h));
 }
-const YEL = '#FFD23F', WH = '#FFFFFF', SCR = "'Script Reel','Script Deva',cursive";
+export const YEL = '#FFD23F', WH = '#FFFFFF', SCR = "'Script Reel','Script Deva',cursive";
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const out = Easing.bezier(0.16, 1, 0.3, 1), io = Easing.bezier(0.65, 0, 0.2, 1);
-const ip = (f: number, a: number, b: number, x: number, y: number, e = out) => interpolate(f, [a, b], [x, y], {...clamp, easing: e});
+const out = Easing.bezier(0.16, 1, 0.3, 1);
+export const io = Easing.bezier(0.65, 0, 0.2, 1);
+export const ip = (f: number, a: number, b: number, x: number, y: number, e = out) => interpolate(f, [a, b], [x, y], {...clamp, easing: e});
 
 /* ---------- captions: plain words small, the keyword big in running handwriting, written on as it is spoken ---------- */
 type Wd = [number, string];
@@ -66,20 +67,20 @@ const Full: React.FC<{a: number}> = ({a}) => {
 };
 
 /* ---------- logo tiles that turn over like a departure board ---------- */
-const SETS: [number, [string, number][]][] = [[45, [['deloitte', 1], ['pwc', 1], ['ey', 1.12], ['kpmg', 1.05]]], [57, [['tcs', 0.95], ['infosys', 0.95], ['wipro', 1.2], ['hcl', 0.85]]], [80, [['microsoft', 1.05], ['goldmansachs', 1.05], ['wellsfargo', 1.2], ['accenture', 1]]]];
+export const SETS: [number, [string, number][]][] = [[45, [['deloitte', 1], ['pwc', 1], ['ey', 1.12], ['kpmg', 1.05]]], [57, [['tcs', 0.95], ['infosys', 0.95], ['wipro', 1.2], ['hcl', 0.85]]], [80, [['microsoft', 1.05], ['goldmansachs', 1.05], ['wellsfargo', 1.2], ['accenture', 1]]]];
 const TW = 474, TH = 176;
 const Side: React.FC<{l?: [string, number]; up: boolean; s?: number}> = ({l, up, s = 1}) => (
   <div style={{position: 'absolute', left: 0, top: up ? 0 : TH / 2, width: TW, height: TH / 2, overflow: 'hidden', borderRadius: up ? '22px 22px 0 0' : '0 0 22px 22px', background: l ? (up ? '#FFFFFF' : '#F4F5F7') : '#1C212B', transformOrigin: up ? '50% 100%' : '50% 0', transform: `scaleY(${s})`}}>
     {l ? <div style={{position: 'absolute', left: 0, top: up ? 0 : -TH / 2, width: TW, height: TH, display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Img src={staticFile(`v7/logo/${l[0]}.svg`)} style={{width: 310 * l[1], height: 108 * l[1], objectFit: 'contain'}} /></div> : null}
   </div>
 );
-const Logos = () => {
-  const f = useCurrentFrame();
+export const Logos: React.FC<{t?: number[]; x0?: number}> = ({t = [45, 57, 80], x0 = 133}) => {
+  const f = useCurrentFrame(), S = SETS.map(([, l], i) => [t[i], l] as [number, [string, number][]]);
   return <>{[0, 1, 2, 3].map((i) => {
-    const d = i * 1.5, k = SETS.filter(([a]) => f >= a + d).length, now = k ? SETS[k - 1][1][i] : undefined, prev = k > 1 ? SETS[k - 2][1][i] : undefined;
-    const p = k ? interpolate(f, [SETS[k - 1][0] + d, SETS[k - 1][0] + d + 6], [0, 1], clamp) : 1, x = ip(f, 133 + i, 141 + i, 0, 1, Easing.in(Easing.cubic));
+    const d = i * 1.5, k = S.filter(([a]) => f >= a + d).length, now = k ? S[k - 1][1][i] : undefined, prev = k > 1 ? S[k - 2][1][i] : undefined;
+    const p = k ? interpolate(f, [S[k - 1][0] + d, S[k - 1][0] + d + 6], [0, 1], clamp) : 1, x = ip(f, x0 + i, x0 + 8 + i, 0, 1, Easing.in(Easing.cubic));
     return (
-      <div key={i} style={{position: 'absolute', left: 56 + (i % 2) * (TW + 20), top: 190 + Math.floor(i / 2) * (TH + 20), width: TW, height: TH, transform: `translateY(${-x * 640}px)`, opacity: ip(f, 41, 44, 0, 1), borderRadius: 22, boxShadow: '0 14px 34px rgba(0,0,0,.45)'}}>
+      <div key={i} style={{position: 'absolute', left: 56 + (i % 2) * (TW + 20), top: 190 + Math.floor(i / 2) * (TH + 20), width: TW, height: TH, transform: `translateY(${-x * 640}px)`, opacity: ip(f, t[0] - 4, t[0] - 1, 0, 1), borderRadius: 22, boxShadow: '0 14px 34px rgba(0,0,0,.45)'}}>
         <Side l={now} up /><Side l={p < 1 ? prev : now} up={false} />
         {p < 1 ? (p < 0.5 ? <Side l={prev} up s={1 - p * 2} /> : <Side l={now} up={false} s={p * 2 - 1} />) : null}
         <div style={{position: 'absolute', left: 0, right: 0, top: TH / 2 - 1, height: 2, background: 'rgba(12,16,24,.16)'}} />
@@ -89,9 +90,9 @@ const Logos = () => {
 };
 
 /* ---------- photos, document ---------- */
-const Low = () => <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 820, background: 'linear-gradient(180deg,transparent,rgba(7,9,14,.86) 52%,#07090E)'}} />;
-const Note: React.FC<{y?: number; children: React.ReactNode}> = ({y = 1722, children}) => <div style={{position: 'absolute', left: 0, width: 1080, textAlign: 'center', top: y, fontFamily: SANS, fontWeight: 600, fontSize: 25, color: 'rgba(255,255,255,.72)'}}>{children}</div>;
-const Photo: React.FC<{src: string; a: number; cx: number; cy: number; h: number; y: number}> = ({src, a, cx, cy, h, y}) => {
+export const Low = () => <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 820, background: 'linear-gradient(180deg,transparent,rgba(7,9,14,.86) 52%,#07090E)'}} />;
+export const Note: React.FC<{y?: number; children: React.ReactNode}> = ({y = 1722, children}) => <div style={{position: 'absolute', left: 0, width: 1080, textAlign: 'center', top: y, fontFamily: SANS, fontWeight: 600, fontSize: 25, color: 'rgba(255,255,255,.72)'}}>{children}</div>;
+export const Photo: React.FC<{src: string; a: number; cx: number; cy: number; h: number; y: number}> = ({src, a, cx, cy, h, y}) => {
   const f = useCurrentFrame(), z = ip(f, a, a + 8, 1.14, 1) + (f - a) * 0.0014, w = h * 1.5;
   return <AbsoluteFill><Img src={staticFile(`v7/${src}.jpg`)} style={{position: 'absolute', width: w, height: h, maxWidth: 'none', left: 540 - (cx / 3000) * w, top: y - (cy / 2000) * h, transformOrigin: `${cx / 30}% ${cy / 20}%`, transform: `scale(${z})`}} /><Low /><Note>File photo: The White House, 3 Dec 2026 (a different signing)</Note></AbsoluteFill>;
 };
@@ -99,7 +100,7 @@ const Circle: React.FC<{at: number; x: number; y: number; w: number; h: number}>
   const f = useCurrentFrame();
   return <svg width={w} height={h} viewBox="0 0 200 60" preserveAspectRatio="none" style={{position: 'absolute', left: x, top: y, overflow: 'visible'}}><path d="M150 6C90 -4 8 4 4 30C1 56 96 60 150 54C196 48 206 22 176 11C150 2 104 2 66 9" fill="none" stroke={YEL} strokeWidth={5} vectorEffect="non-scaling-stroke" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ip(f, at, at + 11, 0, 1, io)} opacity={f >= at ? 1 : 0} /></svg>;
 };
-const Memo = () => {
+export const Memo = () => {
   const f = useCurrentFrame(), q = ip(f, 212, 232, 0, 1, io), s = 2.36 + q * 0.34 + (f - 208) * 0.001, y = 470 + q * 70;
   return (
     <AbsoluteFill style={{background: '#0C122E'}}>
@@ -111,7 +112,7 @@ const Memo = () => {
     </AbsoluteFill>
   );
 };
-const Fact = () => {
+export const Fact = () => {
   const f = useCurrentFrame(), s = 2.25;
   return (
     <div style={{position: 'absolute', left: 540 - 215 * s, top: 190, width: 430 * s, height: 470, overflow: 'hidden', borderRadius: 22, background: '#fff', boxShadow: '0 30px 80px rgba(0,0,0,.6)', transform: `translateY(${ip(f, 251, 263, -90, 0)}px)`}}>
@@ -125,7 +126,7 @@ const Fact = () => {
 
 /* ---------- Earth: camera values must match scripts/v7_earth.py ---------- */
 const FE = (world as any).features, IND = FE.find((g: any) => g.properties.ADMIN === 'India'), USA = FE.find((g: any) => g.properties.ADMIN === 'United States of America');
-const Earth = () => {
+export const Earth = () => {
   const f = useCurrentFrame(), n = Math.max(0, Math.min(93, f - 298)), u = Math.min(1, n / 66), e = u ** 3 * (u * (6 * u - 15) + 10);
   const lon = -96 + 175 * e, lat = 36 - 15 * e + 8 * Math.sin(Math.PI * e), R = 470 + 560 * e ** 1.6 - 60 * Math.sin(Math.PI * e) + n * 0.5, cy = 720;
   const pr = geoOrthographic().rotate([-lon, -lat]).translate([540, cy]).scale(R).clipAngle(90).precision(0.2), path = geoPath(pr);

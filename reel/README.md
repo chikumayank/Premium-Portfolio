@@ -53,3 +53,10 @@ Speaker frames come from `scripts/v6_media.py` (colour correction of the skin on
 `npm run sample:v7` renders `src/V7.tsx`. Earth frames: `scripts/v7_earth.py` (NASA Blue Marble texture from the `three-globe` package).
 Its camera values must match `Earth` in `src/V7.tsx`. Company logos and photos live in `public/v7/` and are not committed; logos are the owners' trademarks, used only to identify the companies.
 Keyword fonts: Kaushan Script and Kalam (OFL).
+
+## Full reel (71 s)
+
+`npm run reel:final` renders `src/Final.tsx` to `output/Final.mp4`. Order: `scripts/final_voice.py` (joins the two takes, removes pauses, cleans the voice),
+`scripts/final_cutout.py` (speaker cut-out), `scripts/final_earth_bg.py` (night Earth turning from the USA to India), `scripts/final_audio.py` (voice plus effects).
+The recording's audio runs about 0.1 s late, so the delivered file moves the sound 2 frames earlier. Media is in `public/final/` and is not committed.
+Photos: Cezary P (CC BY-SA 4.0), MattWade (CC BY-SA 3.0), Cididity Hat (CC BY-SA 3.0), via Wikimedia Commons; file photos from whitehouse.gov.

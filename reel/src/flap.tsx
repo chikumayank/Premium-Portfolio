@@ -20,7 +20,7 @@ export const Flaps: React.FC<Props> = ({text, at, cells = text.length, w, h, gap
 };
 const Half: React.FC<{c: string; up: boolean; w: number; h: number; color: string; tile: string; s?: number}> = ({c, up, w, h, color, tile, s = 1}) => (
   <div style={{position: 'absolute', left: 0, top: up ? 0 : h / 2, width: w, height: h / 2, overflow: 'hidden', transformOrigin: up ? '50% 100%' : '50% 0', transform: `scaleY(${Math.max(0.04, s)})`, borderRadius: up ? `${w * 0.09}px ${w * 0.09}px 0 0` : `0 0 ${w * 0.09}px ${w * 0.09}px`, background: up ? `linear-gradient(180deg,${tile},${tile})` : tile, filter: s < 1 ? 'brightness(1.25)' : up ? 'brightness(1.12)' : undefined}}>
-    <div style={{position: 'absolute', left: 0, top: up ? 0 : -h / 2, width: w, height: h, lineHeight: `${h}px`, textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: Math.min(h * 0.74, w * 1.16), color}}>{c}</div>
+    <div style={{position: 'absolute', left: -w * 0.25, top: up ? 0 : -h / 2, width: w * 1.5, transform: c === 'W' || c === 'M' ? 'scaleX(.8)' : undefined, height: h, lineHeight: `${h}px`, textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: Math.min(h * 0.74, w * 1.16), color}}>{c}</div>
   </div>
 );
 const Cell: React.FC<{w: number; h: number; color: string; tile: string; top: string; bottom: string; flap?: {c: string; up: boolean; s: number}}> = ({w, h, color, tile, top, bottom, flap}) => (
