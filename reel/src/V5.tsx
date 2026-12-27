@@ -42,7 +42,7 @@ const Speaker = () => {
 
 const Fade: React.FC<{a: number; b: number; children: React.ReactNode}> = ({a, b, children}) => {
   const f = useCurrentFrame();
-  return f >= a && f < b ? <AbsoluteFill style={{opacity: interpolate(f, [a, a + 5], [0, 1], clamp) * interpolate(f, [b - 5, b], [1, b === 208 || b === 251 || b === 300 ? 1 : 0], clamp)}}>{children}</AbsoluteFill> : null;
+  return f >= a && f < b ? <AbsoluteFill style={{opacity: interpolate(f, [a, a + 5], [0, 1], clamp) * interpolate(f, [b - 5, b], [1, b < 392 ? 1 : 0], clamp)}}>{children}</AbsoluteFill> : null;
 };
 const Note: React.FC<{children: React.ReactNode}> = ({children}) => <div style={{position: 'absolute', left: 0, width: 1080, textAlign: 'center', top: 1640, fontFamily: SANS, fontWeight: 600, fontSize: 27, color: 'rgba(255,255,255,.88)', textShadow: '0 1px 6px #000'}}>{children}</div>;
 const Shade: React.FC<{h?: number}> = ({h = 760}) => <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: h, background: 'linear-gradient(180deg,transparent,#0B1426 42%)'}} />;
@@ -66,12 +66,12 @@ const Cut = () => {
     <AbsoluteFill style={{background: '#0B1426'}}>
       <Speaker />
       {f < 62 ? <div style={{position: 'absolute', left: 0, width: 1080, top: 235, textAlign: 'center', fontFamily: SANS, fontWeight: 900, fontSize: 104, letterSpacing: '-0.045em', lineHeight: 1.02, color: C.white, textShadow: '0 4px 26px rgba(0,0,0,.6)', opacity: interpolate(f, [54, 62], [1, 0], clamp)}}>Indian jobs<br /><span style={{color: C.yel}}>at risk?</span></div> : null}
-      <Fade a={162} b={208}>
+      <Fade a={162} b={214}>
         <Img src={staticFile('v5/sign.jpg')} style={{position: 'absolute', height: 2200, width: 3300, left: 540 - 0.508 * 3300, top: -240, maxWidth: 'none', transformOrigin: '50.8% 48%', transform: `scale(${1 + (f - 162) * 0.0011})`}} />
         <Shade /><Note>File photo: The White House, 3 Dec 2026 (a different signing)</Note>
       </Fade>
-      <Fade a={208} b={251}><Page src="memo" a={208} y={[470, 520]} s={[2.52, 2.75]} at={211} marks={[[219, 153.7, 599, 122.5, 18]]} /></Fade>
-      <Fade a={251} b={300}><Page src="fact" a={251} y={[690, 705]} s={[2.53, 2.6]} at={251} marks={[[256, 332.5, 695, 71, 22], [262, 17.6, 720, 171.2, 22]]} /></Fade>
+      <Fade a={208} b={257}><Page src="memo" a={208} y={[470, 520]} s={[2.52, 2.75]} at={211} marks={[[219, 153.7, 599, 122.5, 18]]} /></Fade>
+      <Fade a={251} b={306}><Page src="fact" a={251} y={[690, 705]} s={[2.53, 2.6]} at={251} marks={[[256, 332.5, 695, 71, 22], [262, 17.6, 720, 171.2, 22]]} /></Fade>
       <Fade a={300} b={392}><Globe a={300} calm /><Shade /></Fade>
       <Captions />
       <Html5Audio src={staticFile('v5/audio.wav')} />
