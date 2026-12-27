@@ -1,0 +1,39 @@
+{
+  "name": "wh-offshoring-reel",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "prepare:media": "node scripts/assets.mjs && python3 scripts/prepare.py",
+    "render": "remotion render src/index.ts Reel work/Final_Reel.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/Final_Reel.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/Final_Reel.mp4",
+    "render:clean": "remotion render src/index.ts ReelClean work/Final_Reel_Clean.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/Final_Reel_Clean.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/Final_Reel_Clean.mp4",
+    "thumbnail": "remotion still src/index.ts Thumbnail output/Thumbnail.png",
+    "stills": "node scripts/stills.mjs",
+    "sample": "remotion render src/index.ts V2Sample work/V2_Sample.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/V2_Sample.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/V2_Sample_15s.mp4",
+    "sample:v3": "remotion render src/index.ts V3Sample work/V3_Sample.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/V3_Sample.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/V3_Sample_15s.mp4",
+    "sample:v4": "remotion render src/index.ts V4Sample work/V4_Sample.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/V4_Sample.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/V4_Sample_15s.mp4",
+    "sample:v5": "remotion render src/index.ts V5Sample work/V5_Sample.mp4 --codec=h264 --crf=12 --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/V5_Sample.mp4 -vf scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset medium -crf 17 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/V5_Sample_15s.mp4",
+    "sample:v6": "remotion render src/index.ts V6Sample work/V6_Sample.mp4 --codec=h264 --crf=8 --image-format=png --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/V6_Sample.mp4 -vf scale=in_range=tv:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset slow -crf 15 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/V6_Sample_15s.mp4",
+    "sample:v7": "remotion render src/index.ts V7Sample work/V7_Sample.mp4 --codec=h264 --crf=8 --image-format=png --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/V7_Sample.mp4 -vf scale=in_range=tv:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset slow -crf 15 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/V7_Sample_15s.mp4",
+    "reel:final": "remotion render src/index.ts FinalReel work/Final.mp4 --codec=h264 --crf=10 --image-format=png --audio-bitrate=192k --concurrency=4 && ffmpeg -v error -y -i work/Final.mp4 -vf scale=in_range=tv:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p -c:v libx264 -preset slow -crf 15 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a copy -movflags +faststart output/Final.mp4"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^6.0.0",
+    "@fontsource/noto-sans-devanagari": "^6.0.0",
+    "@fontsource/playfair-display": "^6.0.0",
+    "@remotion/cli": "^4.0.551",
+    "@types/react": "^19.3.4",
+    "@types/topojson-client": "^3.1.5",
+    "d3-geo": "^3.1.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551",
+    "sharp": "^0.35.6",
+    "topojson-client": "^3.1.0",
+    "typescript": "^7.1.2",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.1"
+  }
+}
