@@ -36,3 +36,8 @@ The old baked-in captions are inpainted over the clothing and lower beard. The r
 cinematic-red-emergency and cinematic-split-light skills. Match cut, frame break and type behind the subject are
 rebuilt in Remotion after the matching skills. Photos are the same labelled White House file photos as V3.
 Fonts added: Anton and Instrument Serif (SIL OFL, licences in `public/fonts`).
+
+## V5 content-first sample
+
+`npm run sample:v5` renders `src/V5.tsx`: the speaker in their own room, one caption style, and a visual only where it explains the line.
+It reuses the V4 cut-out frames and globe. Media in `public/v5/`, sound from `scripts/v5_audio.py`.

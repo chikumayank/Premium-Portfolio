@@ -109,30 +109,30 @@ const DocPlane = () => {
 
 const LAND = {type: 'FeatureCollection', features: (world as any).features} as any;
 const IND = (world as any).features.find((g: any) => g.properties.ADMIN === 'India'), USA = (world as any).features.find((g: any) => g.properties.ADMIN === 'United States of America');
-const Globe: React.FC<{a: number}> = ({a}) => {
+export const Globe: React.FC<{a: number; calm?: boolean}> = ({a, calm}) => {
   const f = useCurrentFrame(), q = ip(f, a + 14, a + 62, 0, 1, io), zoom = ip(f, a + 54, a + 88, 1, 1.45, io);
   const R = 455 * ip(f, a, a + 14, 0.6, 1) * zoom, cy = 790 - (zoom - 1) * 60;
   const pr = geoOrthographic().rotate([95 - 173 * q - 3, -34 + 16 * q]).translate([540, cy]).scale(R).clipAngle(90), path = geoPath(pr), rot = pr.rotate();
   const vis = (p: [number, number]) => geoDistance(p, [-rot[0], -rot[1]]) < 1.55;
   const A: [number, number][] = [[-74, 40.7], [-87.6, 41.9], [-122.4, 37.7], [-96.8, 32.8], [-77, 38.9]], B: [number, number][] = [[77.6, 13], [78.5, 17.4], [77.1, 28.5], [72.9, 19], [80.3, 13.1]];
   return (
-    <AbsoluteFill style={{background: `radial-gradient(60% 40% at 50% 41%,#4a0a14,${DEEP})`}}>
-      <div style={{position: 'absolute', left: -40, width: 1160, top: 190, textAlign: 'center', fontFamily: ANT, fontSize: 232, lineHeight: 1, color: 'transparent', WebkitTextStroke: `4px ${RED}`, opacity: 0.75 * ip(f, a + 18, a + 26, 0, 1), transform: `translateX(${-(f - a) * 1.4 + 60}px)`}}>OFFSHORING</div>
+    <AbsoluteFill style={{background: calm ? 'radial-gradient(70% 45% at 50% 41%,#1B2B4C,#0B1426)' : `radial-gradient(60% 40% at 50% 41%,#4a0a14,${DEEP})`}}>
+      {calm ? null : <div style={{position: 'absolute', left: -40, width: 1160, top: 190, textAlign: 'center', fontFamily: ANT, fontSize: 232, lineHeight: 1, color: 'transparent', WebkitTextStroke: `4px ${RED}`, opacity: 0.75 * ip(f, a + 18, a + 26, 0, 1), transform: `translateX(${-(f - a) * 1.4 + 60}px)`}}>OFFSHORING</div>}
       <svg width={1080} height={1920} style={full}>
-        <defs><radialGradient id="g" cx=".36" cy=".3" r=".8"><stop offset="0" stopColor="#3a1018" /><stop offset="1" stopColor="#0d0407" /></radialGradient><filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
-        <circle cx={540} cy={cy} r={R + 5} fill="none" stroke={RED} strokeWidth={5} filter="url(#gl)" /><circle cx={540} cy={cy} r={R} fill="url(#g)" />
-        <path d={path(geoGraticule10()) ?? ''} fill="none" stroke="#ff213622" strokeWidth={1.4} />
-        <path d={path(LAND) ?? ''} fill="#6b1d29" stroke="#1a070b" strokeWidth={1} />
+        <defs><radialGradient id="g" cx=".36" cy=".3" r=".8"><stop offset="0" stopColor={calm ? '#223A63' : '#3a1018'} /><stop offset="1" stopColor={calm ? '#0E1A33' : '#0d0407'} /></radialGradient><filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+        <circle cx={540} cy={cy} r={R + 5} fill="none" stroke={calm ? '#5D7BB0' : RED} strokeWidth={calm ? 2 : 5} filter={calm ? undefined : 'url(#gl)'} /><circle cx={540} cy={cy} r={R} fill="url(#g)" />
+        <path d={path(geoGraticule10()) ?? ''} fill="none" stroke={calm ? '#ffffff12' : '#ff213622'} strokeWidth={1.4} />
+        <path d={path(LAND) ?? ''} fill={calm ? '#3B5486' : '#6b1d29'} stroke={calm ? '#16284A' : '#1a070b'} strokeWidth={1} />
         <path d={path(USA) ?? ''} fill={WH} />
-        <path d={path(IND) ?? ''} fill={RED} filter="url(#gl)" />
+        <path d={path(IND) ?? ''} fill={calm ? '#FFD84D' : RED} filter={calm ? undefined : 'url(#gl)'} />
         {A.map((p, i) => {
           const it = geoInterpolate(p, B[i]), g = ip(f, a + 16 + i * 3, a + 58 + i * 3, 0, 1, io), N = 60;
           const pts = [...Array(N + 1)].map((_, n) => { const u = (n / N) * g, c = it(u); if (!vis(c)) return null; const xy = pr(c)!, lift = 1 + Math.sin(Math.PI * u) * 0.13; return [540 + (xy[0] - 540) * lift, cy + (xy[1] - cy) * lift]; });
           const d = pts.reduce((s, q2, n) => q2 ? s + `${n && pts[n - 1] ? 'L' : 'M'}${q2[0].toFixed(1)},${q2[1].toFixed(1)}` : s, ''), head = pts[N];
-          return <g key={i} filter="url(#gl)"><path d={d} fill="none" stroke={YEL} strokeWidth={6} strokeLinecap="round" />{head ? <circle cx={head[0]} cy={head[1]} r={12} fill={WH} /> : null}</g>;
+          return <g key={i} filter={calm ? undefined : 'url(#gl)'}><path d={d} fill="none" stroke={calm ? '#FFFFFF' : YEL} strokeWidth={calm ? 4 : 6} strokeLinecap="round" />{head ? <circle cx={head[0]} cy={head[1]} r={calm ? 8 : 12} fill={WH} /> : null}</g>;
         })}
       </svg>
-      <Floor />
+      {calm ? null : <Floor />}
     </AbsoluteFill>
   );
 };
