@@ -29,7 +29,7 @@ const Captions = () => {
   return (
     <AbsoluteFill style={{opacity: interpolate(f, [e - 2, e], [1, 0.25], clamp)}}>
       {c.w ? <div style={{position: 'absolute', left: 0, width: 1080, top: c.k ? 1398 : 1466, display: 'flex', gap: 17, justifyContent: 'center', fontFamily: SANS, fontWeight: 700, fontSize: c.k ? 60 : 78, letterSpacing: deva(c.w[0][1]) ? 0 : '-0.025em', color: WH, textShadow: '0 2px 12px rgba(0,0,0,.9), 0 0 30px rgba(0,0,0,.6)', whiteSpace: 'nowrap'}}>
-        {c.w.map(([a, t]) => <span key={a} style={{opacity: ip(f, F(a), F(a) + 3, 0, 1), transform: `translateY(${ip(f, F(a), F(a) + 6, 16, 0)}px)`}}>{t}</span>)}
+        {c.w.map(([a, t]) => <span key={a} style={{opacity: ip(f, F(a) - 1, F(a) + 2, 0.42, 1)}}>{t}</span>)}
       </div> : null}
       {c.k ? <div style={{position: 'absolute', left: 0, width: 1080, top: c.w ? (deva(c.k[0][1]) ? 1492 : 1460) : 1430, height: 180, display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', transform: `rotate(-3.5deg) scale(${1 + interpolate(f, [k0, Math.max(k0 + 1, e)], [0, 0.05], clamp)})`}}>
         {c.k.map(([a, t]) => <span key={a} style={{fontFamily: SCR, fontSize: c.s, lineHeight: 1.25, padding: '0 22px', margin: '0 -22px', color: YEL, whiteSpace: 'nowrap', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,.85))', clipPath: `inset(-30% ${ip(f, F(a), F(a) + 6, 100, 0, Easing.linear)}% -30% 0)`}}>{t}</span>)}
@@ -44,27 +44,26 @@ const HIDE: [number, number][] = [[6.24, 8.7], [10.9, 14.05], [24.7, 26.5], [50.
 const PUNCH = [5.58, 23.49, 35.29, 54.43, 63.93, 65.78, 68.18];
 const inside = (f: number, L: [number, number][]) => L.some(([a, b]) => f >= F(a) && f < F(b));
 const Speaker = () => {
-  const f = useCurrentFrame(), n = String(Math.min(f + 1, 2140)).padStart(4, '0');
+  const f = useCurrentFrame(), n = String(Math.min(f + 1, 2165)).padStart(4, '0');
   const m = SPLIT.reduce((v, [a, b]) => { const hidA = HIDE.some(([, y]) => y === a), hidB = HIDE.some(([x]) => x === b); return v + ip(f, F(a) - (hidA ? 1 : 0), F(a) + (hidA ? 0 : 9), 0, 1) - ip(f, F(b) - (hidB ? 1 : 0), F(b) + (hidB ? 0 : 9), 0, 1); }, 0);
-  const z = PUNCH.reduce((v, a) => v + 0.07 * (ip(f, F(a), F(a) + 6, 0, 1) - ip(f, F(a) + 22, F(a) + 40, 0, 1, io)), 0), s = 1 + z * (1 - m) - 0.13 * m, y = 270 * m;
+  const z = PUNCH.reduce((v, a) => v + 0.07 * (ip(f, F(a), F(a) + 6, 0, 1) - ip(f, F(a) + 22, F(a) + 40, 0, 1, io)), 0), s = 1 + z * (1 - m) - 0.13 * m + ip(f, F(70.7), 2165, 0, 0.03, io), y = 270 * m;
   const mask = `linear-gradient(90deg,transparent 0,#000 ${m * 13}%,#000 ${100 - m * 13}%,transparent 100%)`;
-  return <Img src={staticFile(`final/fg/${n}.webp`)} style={{position: 'absolute', width: 1080 * s, height: 1920 * s, maxWidth: 'none', left: 540 - 540 * s, top: y - (s > 1 ? (s - 1) * 1000 : 0), maskImage: m > 0.01 ? mask : undefined, WebkitMaskImage: m > 0.01 ? mask : undefined, filter: 'drop-shadow(0 0 34px rgba(0,0,0,.55))'}} />;
+  return <Img src={staticFile(`final/fg/${n}.webp`)} style={{position: 'absolute', width: 1080 * s, height: 1920 * s, maxWidth: 'none', left: 540 - 540 * s, top: y - (s > 1 ? (s - 1) * 1000 : 0), maskImage: m > 0.01 ? mask : undefined, WebkitMaskImage: m > 0.01 ? mask : undefined, filter: 'drop-shadow(0 0 20px rgba(70,130,255,.32))'}} />;
 };
 
 /* ---------- top-half pieces ---------- */
+/* Every visual opens and closes in place, so no photo or card edge travels across the frame. */
 const Top: React.FC<{a: number; b: number; children: React.ReactNode}> = ({a, b, children}) => {
-  const f = useCurrentFrame();
-  return f >= F(a) && f < F(b) + 7 ? <AbsoluteFill style={{transform: `translateY(${ip(f, F(a), F(a) + 11, -160, 0) - ip(f, F(b) - 1, F(b) + 7, 0, 900, Easing.in(Easing.quad))}px)`, opacity: ip(f, F(a), F(a) + 5, 0, 1)}}>{children}</AbsoluteFill> : null;
+  const f = useCurrentFrame(), o = ip(f, F(a), F(a) + 7, 0, 1) * interpolate(f, [F(b) - 4, F(b) + 1], [1, 0], clamp);
+  return f >= F(a) && f <= F(b) ? <AbsoluteFill style={{opacity: o, transformOrigin: '50% 472px', transform: `scale(${0.94 + 0.06 * o})`}}>{children}</AbsoluteFill> : null;
 };
-const Pic: React.FC<{src: string; a: number; cx?: number; name: string; credit: string; from?: number}> = ({src, a, cx = 50, name, credit, from = 0}) => {
+const Pic: React.FC<{src: string; a: number; name: string; credit: string; cy?: number}> = ({src, a, name, credit, cy = 50}) => {
   const f = useCurrentFrame();
-  if (f < F(a)) return null;
-  const m = 'linear-gradient(180deg,#000 0 74%,transparent 100%)';
-  return <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 980, overflow: 'hidden', maskImage: m, WebkitMaskImage: m, transform: `translateX(${ip(f, F(a), F(a) + 12, from, 0)}px)`}}>
-    <Img src={staticFile(`final/${src}`)} style={{width: 1080, height: 980, objectFit: 'cover', objectPosition: `${cx}% 50%`, transform: `scale(${1.04 + (f - F(a)) * 0.0011})`}} />
-    <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 420, background: 'linear-gradient(180deg,rgba(5,8,16,.75),transparent)'}} />
-    <div style={{position: 'absolute', left: 64, top: 196, fontFamily: SANS, fontWeight: 800, fontSize: 60, letterSpacing: '-0.03em', color: WH, textShadow: '0 2px 16px rgba(0,0,0,.7)'}}>{name}</div>
-    <div style={{position: 'absolute', left: 66, top: 270, fontFamily: SANS, fontWeight: 600, fontSize: 22, color: 'rgba(255,255,255,.75)'}}>{credit}</div>
+  return f < F(a) ? null : <div style={{position: 'absolute', left: 50, top: 190, width: 980, height: 565, overflow: 'hidden', borderRadius: 24, boxShadow: '0 30px 80px rgba(0,0,0,.6)', opacity: ip(f, F(a), F(a) + 7, 0, 1)}}>
+    <Img src={staticFile(`final/${src}`)} style={{width: 980, height: 565, objectFit: 'cover', objectPosition: `50% ${cy}%`, transform: `scale(${1.03 + (f - F(a)) * 0.0011})`}} />
+    <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(5,8,16,.78),transparent 42%)'}} />
+    <div style={{position: 'absolute', left: 34, top: 24, fontFamily: SANS, fontWeight: 800, fontSize: 56, letterSpacing: '-0.03em', color: WH}}>{name}</div>
+    <div style={{position: 'absolute', left: 36, top: 94, fontFamily: SANS, fontWeight: 600, fontSize: 21, color: 'rgba(255,255,255,.8)'}}>{credit}</div>
   </div>;
 };
 /* Real memorandum text. `cam` = [second, css y shown at the top of the card]; marks = [second, x, y, w] */
@@ -94,9 +93,9 @@ const Thinks = () => {
     {LIST.map(([t, a, b], i) => <div key={a} style={{position: 'absolute', left: 60, width: 960, top: 246 + i * 168, height: 148, borderRadius: 24, background: 'rgba(12,18,34,.86)', boxShadow: '0 18px 40px rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', boxSizing: 'border-box', opacity: ip(f, F(t), F(t) + 5, 0, 1), transform: `perspective(1200px) rotateX(${ip(f, F(t), F(t) + 9, -80, 0)}deg)`, transformOrigin: '50% 0'}}>
       <span style={{fontFamily: SANS, fontWeight: 800, fontSize: 58, letterSpacing: '-0.03em', color: WH}}>{a}</span><span style={{fontFamily: SCR, fontSize: 88, color: YEL, clipPath: `inset(-30% ${ip(f, F(t) + 12, F(t) + 20, 100, 0, Easing.linear)}% -30% -10%)`}}>{b}</span></div>)}</>;
 };
-const Board: React.FC<{a: number; b: number; rows: {t: string; at: number; from?: string; c?: string}[]; w?: number}> = ({a, b, rows, w = 115}) => {
+const Board: React.FC<{a: number; b: number; rows: {t: string; at: number; from?: string; c?: string}[]; w?: number; hard?: boolean}> = ({a, b, rows, w = 115, hard}) => {
   const f = useCurrentFrame();
-  return f >= F(a) && f < F(b) ? <div style={{opacity: ip(f, F(a), F(a) + 4, a ? 0 : 1, 1) * interpolate(f, [F(b) - 4, F(b)], [1, 0], clamp)}}>{rows.map((r, i) => <div key={r.t} style={{position: 'absolute', left: 0, width: 1080, display: 'flex', justifyContent: 'center', top: 192 + i * 184}}><Flaps text={r.t} from={r.from} at={F(r.at)} w={w} h={170} gap={7} spin={3} per={0.5} color={r.c ?? WH} /></div>)}</div> : null;
+  return f >= F(a) && f < F(b) ? <div style={{opacity: ip(f, F(a), F(a) + 4, a && a !== 70.7 ? 0 : 1, 1) * (hard ? 1 : interpolate(f, [F(b) - 4, F(b)], [1, 0], clamp))}}>{rows.map((r, i) => <div key={r.t} style={{position: 'absolute', left: 0, width: 1080, display: 'flex', justifyContent: 'center', top: 192 + i * 184}}><Flaps text={r.t} from={r.from} at={F(r.at)} w={w} h={170} gap={7} spin={3} per={0.5} color={r.c ?? WH} /></div>)}</div> : null;
 };
 
 const At: React.FC<{a: number; b: number; as: number; children: React.ReactNode}> = ({a, b, as, children}) => { const f = useCurrentFrame(); return f >= F(a) && f < F(b) ? <Sequence from={F(a) - as} layout="none">{children}</Sequence> : null; };
@@ -105,18 +104,19 @@ export const Final = () => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{background: '#04060c'}}>
-      <Img src={staticFile(`final/bg/${String(Math.min(f + 1, 2140)).padStart(4, '0')}.jpg`)} style={{position: 'absolute', width: 1080, height: 1920, filter: 'saturate(.82) brightness(.86)'}} />
-      <Board a={0} b={1.05} rows={[{t: 'YOUR JOB', at: 0, from: 'YOUR JOB'}, {t: 'AT RISK?', at: 0.15, from: 'IS SAFE ', c: YEL}]} />
+      <Img src={staticFile(`final/bg2/${String(Math.min(f + 1, 2165)).padStart(4, '0')}.jpg`)} style={{position: 'absolute', width: 1080, height: 1920}} />
+      <Board a={0} b={1.05} rows={[{t: 'YOUR JOB', at: 0, from: 'YOUR JOB'}, {t: 'AT RISK?', at: 0.15, from: 'IS SAFE?', c: YEL}]} />
       {f >= F(1.02) && f < F(5) ? <Logos t={[F(1.12), F(1.82), F(2.62)]} x0={F(4.5)} /> : null}
       <At a={8.7} b={10.9} as={251}><Fact /></At>
-      <Top a={15.95} b={20.3}><Pic src="us.jpg" a={15.95} name="USA" credit={US_CREDIT} /><Pic src="in.jpg" a={18.97} from={1080} name={IN_NAME} credit={IN_CREDIT} /></Top>
+      <Top a={15.95} b={20.3}><Pic src="us.jpg" a={15.95} name="USA" credit={US_CREDIT} /><Pic src="in.jpg" a={18.97} name={IN_NAME} credit={IN_CREDIT} /></Top>
       <Top a={26.5} b={31.05}><Doc cam={[[26.5, 1640], [29.6, 1862]]} marks={[[27.23, 41.7, 1742.7, 82], [28.47, 128, 1742.7, 56], [29.13, 188, 1742.7, 95], [30.3, 17.6, 2037.8, 59.8]]} /></Top>
-      <Top a={35.73} b={41.33}><Pic src="in.jpg" a={35.73} name={IN_NAME} credit={IN_CREDIT} />{f >= F(37.7) ? <div style={{transform: `translateY(${ip(f, F(37.7), F(37.7) + 12, 900, 0)}px)`}}><Doc cam={[[37.7, 1730]]} marks={[[38.0, 298.4, 1812.3, 89.2], [38.25, 17.6, 1837.4, 190.3], [39.69, 17.6, 1862.4, 243.3]]} /></div> : null}</Top>
+      <Top a={35.73} b={41.33}><Pic src="in.jpg" a={35.73} name={IN_NAME} credit={IN_CREDIT} />{f >= F(37.7) ? <div style={{opacity: ip(f, F(37.7), F(37.7) + 7, 0, 1)}}><Doc cam={[[37.7, 1730]]} marks={[[38.0, 298.4, 1812.3, 89.2], [38.25, 17.6, 1837.4, 190.3], [39.69, 17.6, 1862.4, 243.3]]} /></div> : null}</Top>
       <Top a={42.4} b={47.15}><Clock at={43.13} n="45" what={'Economic impact\nreport'} by="by 7 Feb 2027" y={220} /><Clock at={45.73} n="90" what={'Federal contractor\noptions'} by="by 24 Mar 2027" y={470} /></Top>
       <Top a={47.3} b={49.87}><Doc cam={[[47.3, 2925]]} marks={[[47.5, 212, 3073.3, 158], [47.95, 17.6, 3098.3, 390]]} /></Top>
       <Top a={55.2} b={61.53}><Thinks /></Top>
       <Board a={64.95} b={66.7} rows={[{t: 'NO BAN', at: 65.2, from: 'BAN?  '}, {t: 'FOR NOW', at: 65.5, c: YEL}]} w={118} />
-      <Board a={67.0} b={71.4} rows={[{t: '90 DAYS', at: 67.2}, {t: 'TO WATCH', at: 67.9, c: YEL}]} />
+      <Board a={67.0} b={70.7} hard rows={[{t: '90 DAYS ', at: 67.2}, {t: 'TO WATCH', at: 67.9, c: YEL}]} />
+      <Board a={70.7} b={73} hard rows={[{t: 'YOUR JOB', at: 70.7, from: '90 DAYS '}, {t: 'IS SAFE?', at: 70.8, from: 'TO WATCH', c: YEL}]} />
       {f >= F(52.17) && f < F(55.2) ? <div style={{position: 'absolute', left: 0, width: 1080, top: 300, textAlign: 'center', fontFamily: SANS, fontWeight: 700, fontSize: 40, color: WH, opacity: ip(f, F(52.17), F(52.17) + 6, 0, 0.92), textShadow: '0 2px 12px #000'}}>MY OPINION</div> : null}
       {inside(f, HIDE) ? null : <Speaker />}
       <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 660, background: 'linear-gradient(180deg,transparent,rgba(4,6,12,.72) 30%,rgba(4,6,12,.94) 62%,#04060c)'}} />

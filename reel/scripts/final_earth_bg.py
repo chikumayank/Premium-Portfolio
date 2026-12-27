@@ -15,6 +15,6 @@ atm=np.array([1.,.55,.2],np.float32);rim=(1-z)**2.6;lit=np.clip(.55+.75*x+.25*y,
 halo=np.exp(-np.clip(r-1,0,9)*9)*.75*lit;bg=np.array([.05,.022,.012],np.float32)+st[...,None]+atm*halo[...,None]
 m=np.clip((1-r)*R+.5,0,1)[...,None];v=((90-np.degrees(la))/180*T.shape[0]-.5).astype(np.float32)
 for n in range(part,N,parts):
-    lo=np.radians(-100+178*n/N)+dl;u=(((np.degrees(lo)+180)%360)/360*T.shape[1]-.5).astype(np.float32)
+    lo=np.radians(-100+178*n/2140)+dl;u=(((np.degrees(lo)+180)%360)/360*T.shape[1]-.5).astype(np.float32)
     c=cv2.remap(T,u,v,cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP);c=c*(.35+.75*z)[...,None]+atm*(rim*lit*.8)[...,None]
     o=np.clip(c*m+bg*(1-m),0,1);cv2.imwrite(f'{out}/{n+1:04d}.jpg',np.clip(o*255+rng.uniform(-.7,.7,o.shape),0,255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,90])

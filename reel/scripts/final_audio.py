@@ -2,8 +2,8 @@
 import json,subprocess,numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter,sosfilt
-SR=48000;N=2140*SR//30;rng=np.random.default_rng(7)
-v=np.asarray(wavfile.read('work/final_voice.wav')[1],float)[:N]/32768
+SR=48000;N=2165*SR//30;rng=np.random.default_rng(7)
+v=np.asarray(wavfile.read('work/final_voice.wav')[1],float)[:N]/32768;v=np.pad(v,(0,N-len(v)))
 bp=lambda y,a,b:sosfilt(butter(2,[a,b],'band',fs=SR,output='sos'),y)
 nz=lambda d:rng.standard_normal(int(d*SR)); T=lambda d:np.arange(int(d*SR))/SR
 def whoosh(d=.36): t=T(d);e=np.exp(-((t-d*.6)/(d*.2))**2);return (bp(nz(d),300,1400)+.6*bp(nz(d),1500,5000)*np.exp(-((t-d*.68)/(d*.12))**2))*e*.9
@@ -39,8 +39,11 @@ for x in(5.58,7.91,10.15,11.57,14.69,21.57,23.49,27.23,28.47,29.13,30.35,35.29,3
 put(whoosh(2.),F(11),.5,.4);put(thud(),F(13.1),.9);put(thud(),F(51.73),.9)
 for x in(43.13,45.73): riffle(F(x)-3,12,9,.8);put(thud(),F(x)+7,.6)
 for x in(55.98,58.1,59.92): put(thud(),F(x)+6,.45)
+riffle(F(70.7),12,16,.5);put(thud(),F(71.5),.7)
 for x in(65.2,67.2): riffle(F(x),18,16,.6);put(thud(),F(x)+16,.6)
 mix=v+fx[:N]*.30; wavfile.write('work/finalmix.wav',SR,np.stack([mix]*2,1).astype(np.float32))
 m=subprocess.run('ffmpeg -hide_banner -i work/finalmix.wav -af loudnorm=print_format=json -f null -',shell=True,capture_output=True,text=True).stderr
 g=-14.4-float(json.loads(m[m.rindex('{'):m.rindex('}')+1])['input_i'])
 subprocess.run(f'ffmpeg -v error -y -i work/finalmix.wav -af "volume={g}dB,alimiter=limit=0.8:attack=2:release=60:level=false:latency=1" -ar 48000 -c:a pcm_s16le public/final/audio.wav',shell=True,check=True)
+# the recording's sound sits about 2 frames late: bring it forward
+subprocess.run("ffmpeg -v error -y -i public/final/audio.wav -af 'atrim=start=0.0667,asetpts=PTS-STARTPTS,afade=t=in:d=0.008,apad=whole_dur=72.1667' work/a_sync.wav",shell=True,check=True)

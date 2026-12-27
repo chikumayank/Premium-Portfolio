@@ -80,7 +80,7 @@ export const Logos: React.FC<{t?: number[]; x0?: number}> = ({t = [45, 57, 80], 
     const d = i * 1.5, k = S.filter(([a]) => f >= a + d).length, now = k ? S[k - 1][1][i] : undefined, prev = k > 1 ? S[k - 2][1][i] : undefined;
     const p = k ? interpolate(f, [S[k - 1][0] + d, S[k - 1][0] + d + 6], [0, 1], clamp) : 1, x = ip(f, x0 + i, x0 + 8 + i, 0, 1, Easing.in(Easing.cubic));
     return (
-      <div key={i} style={{position: 'absolute', left: 56 + (i % 2) * (TW + 20), top: 190 + Math.floor(i / 2) * (TH + 20), width: TW, height: TH, transform: `translateY(${-x * 640}px)`, opacity: ip(f, t[0] - 4, t[0] - 1, 0, 1), borderRadius: 22, boxShadow: '0 14px 34px rgba(0,0,0,.45)'}}>
+      <div key={i} style={{position: 'absolute', left: 56 + (i % 2) * (TW + 20), top: 190 + Math.floor(i / 2) * (TH + 20), width: TW, height: TH, transform: `scaleY(${1 - x})`, opacity: x > 0.97 ? 0 : ip(f, t[0] - 4, t[0] - 1, 0, 1), borderRadius: 22, boxShadow: '0 14px 34px rgba(0,0,0,.45)'}}>
         <Side l={now} up /><Side l={p < 1 ? prev : now} up={false} />
         {p < 1 ? (p < 0.5 ? <Side l={prev} up s={1 - p * 2} /> : <Side l={now} up={false} s={p * 2 - 1} />) : null}
         <div style={{position: 'absolute', left: 0, right: 0, top: TH / 2 - 1, height: 2, background: 'rgba(12,16,24,.16)'}} />
@@ -103,8 +103,8 @@ const Circle: React.FC<{at: number; x: number; y: number; w: number; h: number}>
 export const Memo = () => {
   const f = useCurrentFrame(), q = ip(f, 212, 232, 0, 1, io), s = 2.36 + q * 0.34 + (f - 208) * 0.001, y = 470 + q * 70;
   return (
-    <AbsoluteFill style={{background: '#0C122E'}}>
-      <div style={{position: 'absolute', width: 430, height: 1500, transformOrigin: '0 0', transform: `translate(${540 - 215 * s}px,${770 - y * s}px) scale(${s})`}}>
+    <AbsoluteFill style={{background: '#0D132D'}}>
+      <div style={{position: 'absolute', width: 430, height: 659.0, overflow: 'hidden', transformOrigin: '0 0', transform: `translate(${540 - 215 * s}px,${770 - y * s}px) scale(${s})`}}>
         <Img src={staticFile('v6/memo.png')} style={{width: 430, height: 1500, display: 'block'}} />
         <Circle at={224} x={138} y={591} w={154} h={33} />
       </div>
@@ -115,7 +115,7 @@ export const Memo = () => {
 export const Fact = () => {
   const f = useCurrentFrame(), s = 2.25;
   return (
-    <div style={{position: 'absolute', left: 540 - 215 * s, top: 190, width: 430 * s, height: 470, overflow: 'hidden', borderRadius: 22, background: '#fff', boxShadow: '0 30px 80px rgba(0,0,0,.6)', transform: `translateY(${ip(f, 251, 263, -90, 0)}px)`}}>
+    <div style={{position: 'absolute', left: 540 - 215 * s, top: 190, width: 430 * s, height: 470, overflow: 'hidden', borderRadius: 22, background: '#fff', boxShadow: '0 30px 80px rgba(0,0,0,.6)'}}>
       <div style={{position: 'absolute', transformOrigin: '0 0', transform: `translateY(${-622 * s}px) scale(${s})`, width: 430, height: 1500}}>
         <Img src={staticFile('v6/fact.png')} style={{width: 430, height: 1500, display: 'block'}} />
         {[[256, 332.5, 695, 71, 22], [261, 17.6, 720, 171.2, 22], [272, 189, 720, 209, 22]].map(([m, x, y, w, h]) => <div key={m} style={{position: 'absolute', left: x - 3, top: y, width: (w + 6) * ip(f, m, m + 9, 0, 1, io), height: h, background: YEL, mixBlendMode: 'darken'}} />)}

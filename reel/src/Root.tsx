@@ -13,7 +13,7 @@ export const Root = () => (
   <>
     <Composition id="Reel" component={Reel} durationInFrames={timing.total} fps={30} width={1080} height={1920} defaultProps={{subtitles: true}} />
     <Composition id="ReelClean" component={Reel} durationInFrames={timing.total} fps={30} width={1080} height={1920} defaultProps={{subtitles: false}} />
-    <Composition id="FinalReel" component={Final} durationInFrames={2140} fps={30} width={1080} height={1920} />
+    <Composition id="FinalReel" component={Final} durationInFrames={2165} fps={30} width={1080} height={1920} />
     <Composition id="V7Sample" component={V7} durationInFrames={450} fps={30} width={1080} height={1920} />
     <Composition id="V6Sample" component={V6} durationInFrames={450} fps={30} width={1080} height={1920} />
     <Composition id="V5Sample" component={V5} durationInFrames={450} fps={30} width={1080} height={1920} />

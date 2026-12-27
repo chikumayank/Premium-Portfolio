@@ -58,5 +58,6 @@ Keyword fonts: Kaushan Script and Kalam (OFL).
 
 `npm run reel:final` renders `src/Final.tsx` to `output/Final.mp4`. Order: `scripts/final_voice.py` (joins the two takes, removes pauses, cleans the voice),
 `scripts/final_cutout.py` (speaker cut-out), `scripts/final_earth_bg.py` (night Earth turning from the USA to India), `scripts/final_audio.py` (voice plus effects).
-The recording's audio runs about 0.1 s late, so the delivered file moves the sound 2 frames earlier. Media is in `public/final/` and is not committed.
+The recording's audio runs about 0.1 s late, so `final_audio.py` also writes `work/a_sync.wav` with the sound 2 frames earlier; mux that into the delivered file.
+`public/final/bg2/` is `bg/` with a light blur (`gblur=sigma=2.6,eq=saturation=.82:brightness=-0.02:contrast=.92`). The last 25 frames are a silent look to camera while the board turns back to the opening question, so the reel loops. Media is in `public/final/` and is not committed.
 Photos: Cezary P (CC BY-SA 4.0), MattWade (CC BY-SA 3.0), Cididity Hat (CC BY-SA 3.0), via Wikimedia Commons; file photos from whitehouse.gov.
