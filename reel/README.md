@@ -28,3 +28,11 @@
 - Photos: The White House, 3 December 2026 (P20261203MR-0269, -0559, -0843), from whitehouse.gov. They show a different bill signing and are labelled on screen as file photos.
 - Map: Natural Earth 1:10m, India boundary view (public domain), simplified into `src/world_in.json`.
 - Sound: `scripts/v3_audio.py`.
+
+## V4 FOMO sample
+
+`npm run sample:v4` renders `src/V4.tsx` (media in `public/v4/`, not committed; sound from `scripts/v4_audio.py`).
+The old baked-in captions are inpainted over the clothing and lower beard. The red and blue/red lighting passes come from the
+cinematic-red-emergency and cinematic-split-light skills. Match cut, frame break and type behind the subject are
+rebuilt in Remotion after the matching skills. Photos are the same labelled White House file photos as V3.
+Fonts added: Anton and Instrument Serif (SIL OFL, licences in `public/fonts`).
