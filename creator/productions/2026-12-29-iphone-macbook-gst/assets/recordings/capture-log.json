@@ -1,0 +1,190 @@
+{
+ "iphone_buy": {
+  "url": "https://www.apple.com/in/shop/buy-iphone/iphone-18-pro",
+  "title": "Shop iPhone 18 Pro and iPhone 18 Pro Max - Apple (IN)",
+  "capturedUTC": "2026-12-29T12:42:10.211Z",
+  "frames": 180,
+  "rects": [
+   [
+    "₹164900.00",
+    820,
+    78,
+    148,
+    28
+   ],
+   [
+    "₹164900.00",
+    834,
+    630,
+    136,
+    28
+   ],
+   [
+    "₹164900.00",
+    834,
+    1902,
+    136,
+    28
+   ]
+  ]
+ },
+ "macbook_buy": {
+  "url": "https://www.apple.com/in/shop/buy-mac/macbook-air",
+  "title": "Buy MacBook Air - Apple (IN)",
+  "capturedUTC": "2026-12-29T12:41:14.821Z",
+  "frames": 180,
+  "rects": [
+   [
+    "₹149900.00",
+    815,
+    78,
+    148,
+    28
+   ],
+   [
+    "₹149900.00",
+    834,
+    892,
+    136,
+    28
+   ]
+  ]
+ },
+ "iphone_product": {
+  "url": "https://www.apple.com/in/iphone-18-pro/",
+  "title": "iPhone 18 Pro and iPhone 18 Pro Max - Apple (IN)",
+  "capturedUTC": "2026-12-29T12:41:17.191Z",
+  "frames": 200,
+  "rects": [
+   [
+    "₹164900.00",
+    155,
+    165,
+    165,
+    32
+   ]
+  ]
+ },
+ "macbook_product": {
+  "url": "https://www.apple.com/in/macbook-air/",
+  "title": "MacBook Air 13″ and MacBook Air 15″ - Apple (IN)",
+  "capturedUTC": "2026-12-29T12:42:11.234Z",
+  "frames": 200,
+  "rects": []
+ },
+ "apple_mrp_note": {
+  "url": "https://www.apple.com/in/iphone-18-pro/",
+  "title": "iPhone 18 Pro and iPhone 18 Pro Max - Apple (IN)",
+  "capturedUTC": "2026-12-29T12:42:48.374Z",
+  "frames": 130,
+  "rects": [
+   [
+    "Listed pricing is Maximu",
+    65,
+    768,
+    885,
+    42
+   ],
+   [
+    "Listed pricing is Maximu",
+    48,
+    816,
+    102,
+    42
+   ],
+   [
+    "No Cost EMI is not avail",
+    530,
+    1258,
+    461,
+    42
+   ],
+   [
+    "No Cost EMI is not avail",
+    48,
+    1306,
+    375,
+    42
+   ]
+  ]
+ },
+ "apple_gstin_policy": {
+  "url": "https://www.apple.com/in/legal/sales-support/sales-policies/retail_in.html",
+  "title": "Legal - Retail India Sales Policy - Apple",
+  "capturedUTC": "2026-12-29T12:42:46.525Z",
+  "frames": 200,
+  "rects": [
+   [
+    "Providing correct GSTIN ",
+    54,
+    769,
+    881,
+    60
+   ],
+   [
+    "Providing correct GSTIN ",
+    54,
+    844,
+    523,
+    60
+   ],
+   [
+    "offence under GST law",
+    54,
+    1069,
+    520,
+    60
+   ]
+  ]
+ },
+ "apple_business_note": {
+  "url": "https://www.apple.com/in/iphone-18-pro/",
+  "title": "iPhone 18 Pro and iPhone 18 Pro Max - Apple (IN)",
+  "capturedUTC": "2026-12-29T12:42:48.808Z",
+  "frames": 200,
+  "rects": [
+   [
+    "Instant cashback is not ",
+    437,
+    768,
+    580,
+    42
+   ],
+   [
+    "Instant cashback is not ",
+    48,
+    816,
+    331,
+    42
+   ],
+   [
+    "No Cost EMI is not avail",
+    530,
+    1324,
+    461,
+    42
+   ],
+   [
+    "No Cost EMI is not avail",
+    48,
+    1372,
+    375,
+    42
+   ]
+  ]
+ },
+ "cbic_home": {
+  "url": "https://cbic-gst.gov.in/",
+  "title": "CBIC, Government of India :: Home",
+  "capturedUTC": "2026-12-29T12:41:25.711Z",
+  "frames": 150,
+  "rects": []
+ },
+ "gst_portal": {
+  "url": "https://www.gst.gov.in/",
+  "title": "Goods & Services Tax (GST) | Home",
+  "capturedUTC": "2026-12-29T12:41:17.213Z",
+  "frames": 150,
+  "rects": []
+ }
+}

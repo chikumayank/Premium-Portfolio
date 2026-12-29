@@ -1,0 +1,51 @@
+{
+ "_help": "| starts a new caption. dur = scene length in seconds. After the voice is recorded, set each dur to the length of that line, put the file at ../audio/voice.wav, then run: node render.js && python3 audio.py. Animations stretch with dur. *word* = accent colour in captions.",
+ "fps": 30,
+ "scenes": [
+  {
+   "id": "hook",
+   "dur": 6.5,
+   "say": "iPhone aur MacBook ka bill: | *₹3,14,800.* | Isme *48 hazaar* sirf GST hai."
+  },
+  {
+   "id": "price",
+   "dur": 10,
+   "say": "Apple India ki site pe | iPhone 18 Pro shuru hota hai | *₹1,64,900* se, | aur MacBook Air | *₹1,49,900* se. | Dono MRP, *saare tax ke saath.*"
+  },
+  {
+   "id": "rate",
+   "dur": 8,
+   "say": "Government notification dekho. | Phone aur laptop, dono | *9 percent* wali list mein. | 9 central, 9 state: | *total 18 percent.*"
+  },
+  {
+   "id": "calc",
+   "dur": 10,
+   "say": "Toh andar chhupa GST nikalo: | *118 se divide, 18 se multiply.* | iPhone mein lagbhag ₹25,154, | MacBook mein ₹22,866. | Total *₹48,020.*"
+  },
+  {
+   "id": "law",
+   "dur": 11,
+   "say": "Ab CGST Act, *Section 16.* | GST registered ho, | aur cheez *business ke liye* li? | Toh ye tax *input credit* | ban sakta hai. | Asli cost: *₹2,66,780.*"
+  },
+  {
+   "id": "catch1",
+   "dur": 8.5,
+   "say": "Par teen catch hain. | *Ek:* personal use pe credit *zero.* | Thoda business, thoda personal? | Toh *sirf business wala hissa.*"
+  },
+  {
+   "id": "catch2",
+   "dur": 7,
+   "say": "*Do:* GST wale hisse pe | *depreciation* claim kar liya, | toh uska *credit nahi milega.*"
+  },
+  {
+   "id": "catch3",
+   "dur": 8,
+   "say": "*Teen:* Apple ki sharton mein | likha hai: instant cashback | aur No Cost EMI | *business customers ke liye nahi.*"
+  },
+  {
+   "id": "close",
+   "dur": 9,
+   "say": "Toh *GSTIN sahi* daalo, | tax invoice lo, | aur apne CA se confirm karo. | *Headline samjho, paisa bachao.*"
+  }
+ ]
+}
