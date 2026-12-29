@@ -57,4 +57,4 @@ v=os.path.join(H,'audio/voice.wav')
 if os.path.exists(v):
     raw=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',v,'-af','loudnorm=I=-16','-ar',str(SR),'-ac','1','-f','f32le','-'],capture_output=True,check=True).stdout,np.float32)[:N];raw=np.pad(raw,(0,N-len(raw)));env=lp(np.abs(raw),7200);out=out*(.5-.32*np.clip(env/.03,0,1))[:,None]+raw[:,None]
 out=np.tanh(out*.9);w=wave.open(B+'/mix.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((out*32000).astype('<i2').tobytes());w.close()
-subprocess.run(['ffmpeg','-v','error','-y','-i',B+'/picture.mp4','-i',B+'/mix.wav','-c:v','copy','-af','loudnorm=I=-14:TP=-1.2:LRA=9','-ar','48000','-c:a','aac','-b:a','224k','-movflags','+faststart','-shortest',sys.argv[1]],check=True)
+subprocess.run(['ffmpeg','-v','error','-y','-i',B+'/picture.mp4','-i',B+'/mix.wav','-c:v','copy','-af','loudnorm=I=-14:TP=-2.5:LRA=9,alimiter=limit=0.8:level=0','-ar','48000','-c:a','aac','-b:a','224k','-movflags','+faststart','-shortest',sys.argv[1]],check=True)
