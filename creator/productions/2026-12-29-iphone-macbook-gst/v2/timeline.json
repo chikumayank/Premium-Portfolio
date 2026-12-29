@@ -1,0 +1,13 @@
+{"_help":"dur in seconds; motion stretches with it. cap = on-screen caption lines, | starts a new line, *word* = accent.","fps":30,"shots":[
+{"id":"macro","dur":2.5,"cap":"iPhone aur MacBook. | Dono ka bill?"},
+{"id":"total","dur":3,"cap":"*₹3,14,800.*"},
+{"id":"slice","dur":4,"cap":"Aur isme se *₹48,020* | sirf GST hai."},
+{"id":"phone","dur":4.5,"cap":"iPhone 18 Pro, Apple ki site pe: | *₹1,64,900* se."},
+{"id":"mac","dur":4.5,"cap":"MacBook Air: *₹1,49,900* se. | Tax pehle se *andar.*"},
+{"id":"rate","dur":6,"cap":"Government notification: | phone aur laptop, *9%* central GST. | 9% state. *Total 18%.*"},
+{"id":"math","dur":6.5,"cap":"*118 se divide, 18 se multiply.* | iPhone mein lagbhag 25 hazaar. | MacBook mein lagbhag 23 hazaar."},
+{"id":"itc","dur":8,"cap":"Business ke liye kharida? | GST registered ho? | *Section 16:* credit mil sakta hai. | Asli cost: *₹2,66,780.*"},
+{"id":"c1","dur":5.5,"cap":"Par *personal use* pe credit zero. | Mixed use? *Sirf business hissa.*"},
+{"id":"c2","dur":4,"cap":"GST pe *depreciation* le liya? | Toh uska *credit nahi.*"},
+{"id":"c3","dur":5,"cap":"Aur business customers ko | Apple ka cashback aur No Cost EMI | *nahi milta.*"},
+{"id":"end","dur":6,"cap":"GSTIN sahi daalo. Invoice sambhalo. | "}]}
