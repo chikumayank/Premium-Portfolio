@@ -1,4 +1,4 @@
-# Camera script (70 sec): "iPhone + MacBook ka chhupa GST"
+# Camera script (85 sec): "iPhone + MacBook ka chhupa GST"
 
 Seedha camera mein dekh kar bolo. **Bold** shabd par zor. `/` par chhota pause.
 
@@ -24,13 +24,15 @@ Ab suno. / **Business** ke liye kharida, aur GST registered ho? /
 CGST Act ka **Section solah** kehta hai, ye credit mil sakta hai. /
 Toh asli cost, **do lakh chhiyasath hazaar saat sau assi.**
 
-**6. Teen catch** (0:46)
-Par teen catch hain. /
+**6. Chaar catch** (0:46)
+Par chaar catch hain. /
 **Ek.** Personal use pe credit **zero.** Mixed use? Sirf **business hissa.** /
-**Do.** GST wale hisse pe depreciation le liya, toh uska **credit nahi.** /
-**Teen.** Apple ka cashback aur No Cost EMI, business customers ko **nahi milta.**
+Taxable aur exempt, dono kaam mein use? Toh **Rule taintalees.** Credit **saath mahine** mein bantega: / hamare case mein **aath sau rupaye mahina.** Exempt wala hissa **har mahine wapas.** /
+**Do.** Pehle bech diya? Toh **bacha hua credit wapas.** / Do saal baad becha, toh lagbhag **atthais hazaar aath sau.** / Ya sale price par GST. **Jo zyada ho.** /
+**Teen.** GST wale hisse pe depreciation le liya, toh uska **credit nahi.** /
+**Chaar.** Apple ka cashback aur No Cost EMI, business customers ko **nahi milta.**
 
-**7. Close** (1:03)
+**7. Close** (1:17)
 GSTIN sahi daalo. Invoice sambhalo. / **Headline samjho, paisa bachao.**
 
 ---
