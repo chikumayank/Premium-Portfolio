@@ -123,37 +123,77 @@ Credit zero.
 Mixed use? Sirf business hissa.
 
 32
-00:00:53,500 --> 00:00:55,500
-Catch 2. GST pe depreciation liya?
+00:00:53,450 --> 00:00:54,799
+Taxable aur exempt, dono mein use?
 
 33
-00:00:55,600 --> 00:00:57,783
-Toh uska credit nahi.
+00:00:54,899 --> 00:00:56,616
+Rule 43. Credit 60 mahine mein bantega.
 
 34
-00:00:58,083 --> 00:00:59,933
-Catch 3. Apple ke offers.
+00:00:56,766 --> 00:00:58,116
+₹48,020 ÷ 60
 
 35
-00:01:00,033 --> 00:01:02,991
-Business customers ko nahi milte.
+00:00:58,216 --> 00:01:00,200
+₹800
 
 36
-00:01:03,141 --> 00:01:04,345
-GSTIN sahi daalo.
+00:00:58,366 --> 00:01:00,200
+Har mahine. Isme se exempt wala hissa wapas.
 
 37
-00:01:04,474 --> 00:01:06,408
-Invoice sambhalo.
+00:01:00,450 --> 00:01:02,350
+Catch 2. Pehle bech diya?
 
 38
-00:01:06,708 --> 00:01:09,625
-Headline samjho,
+00:01:02,450 --> 00:01:04,616
+Toh bacha hua credit wapas.
 
 39
-00:01:07,158 --> 00:01:09,625
-paisa bachao.
+00:01:04,766 --> 00:01:07,950
+₹28,812
 
 40
-00:01:07,658 --> 00:01:09,625
+00:01:04,916 --> 00:01:06,266
+2 saal baad becha: ₹48,020 ka 60%
+
+41
+00:01:06,366 --> 00:01:07,950
+Ya sale price par GST. Jo zyada ho.
+
+42
+00:01:08,250 --> 00:01:10,250
+Catch 3. GST pe depreciation liya?
+
+43
+00:01:10,349 --> 00:01:12,533
+Toh uska credit nahi.
+
+44
+00:01:12,833 --> 00:01:14,683
+Catch 4. Apple ke offers.
+
+45
+00:01:14,783 --> 00:01:17,741
+Business customers ko nahi milte.
+
+46
+00:01:17,891 --> 00:01:19,095
+GSTIN sahi daalo.
+
+47
+00:01:19,224 --> 00:01:21,158
+Invoice sambhalo.
+
+48
+00:01:21,458 --> 00:01:24,374
+Headline samjho,
+
+49
+00:01:21,908 --> 00:01:24,374
+paisa bachao.
+
+50
+00:01:22,408 --> 00:01:24,374
 Educational only, tax advice nahi. Views personal. Apple se affiliation nahi.

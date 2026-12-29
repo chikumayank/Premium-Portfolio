@@ -17,7 +17,7 @@ E=[(A('spin',.3),A('lid',.55),'Cap',CY,'iPhone aur MacBook.'),(A('lid',.65),Z('h
 (A('join',.5),Z('join',-.05),'Cap',1590,'Toh asli cost?'),(A('back',.05),Z('back',-.05),'Big',BY,'₹2,66,780'),(A('back',.2),Z('back',-.05),'Sm',SY,'100% business use, regular GST scheme par'),
 (A('surf',.1),Z('surf',-.05),'Cap',CY,'Catch 1. Personal use?'),(A('a2',.25),Z('a2',-.05),'CapU',1560,'Credit zero.'),(A('a3',.25),Z('a3',-.05),'CapU',1560,'Mixed use? Sirf business hissa.'),
 (A('b1',.2),A('b1',1.55),'CapU',1560,'Taxable aur exempt, dono mein use?'),(A('b1',1.65),Z('b1',-.05),'CapU',1560,'Rule 43. Credit 60 mahine mein bantega.'),
-(A('n1',.1),A('n1',1.45),'Big',BY,'₹48,020 ÷ 60'),(A('n1',1.55),Z('n1',-.05),'Big',BY,'₹800 / mahina'),(A('n1',1.7),Z('n1',-.05),'Sm',SY,'Exempt wala hissa har mahine wapas'),
+(A('n1',.1),A('n1',1.45),'Big',BY,r'{\fs128}₹48,020 ÷ 60'),(A('n1',1.55),Z('n1',-.05),'Big',BY,'₹800'),(A('n1',1.7),Z('n1',-.05),'Sm',SY,'Har mahine. Isme se exempt wala hissa wapas.'),
 (A('b2',.2),A('b2',2.1),'CapU',1560,'Catch 2. Pehle bech diya?'),(A('b2',2.2),Z('b2',-.05),'CapU',1560,'Toh bacha hua credit wapas.'),
 (A('n2',.1),Z('n2',-.05),'Big',BY,'₹28,812'),(A('n2',.25),A('n2',1.6),'Sm',SY,'2 saal baad becha: ₹48,020 ka 60%'),(A('n2',1.7),Z('n2',-.05),'Sm',SY,'Ya sale price par GST. Jo zyada ho.'),
 (A('a4',.25),A('a4',2.25),'CapU',1560,'Catch 3. GST pe depreciation liya?'),(A('a4',2.35),Z('a4',-.05),'CapU',1560,'Toh uska credit nahi.'),
@@ -33,7 +33,7 @@ for a,b,s,y,x in E:
     L.append(f'Dialogue: 0,{ts(a)},{ts(b)},{s},,0,0,0,,{{\\pos(540,{y}){sh}\\3c&H000000&\\1a&HFF&\\fad(160,110)}}{x}');L.append(f'Dialogue: 1,{ts(a)},{ts(b)},{s},,0,0,0,,{{\\move(540,{y+14},540,{y},0,320)\\blur7\\t(0,280,\\blur0.4)\\fad(160,110)}}{x}')
 open('t.ass','w').write(HD+'\n'.join(L))
 st=lambda s:f'{int(s//3600):02}:{int(s%3600//60):02}:{int(s%60):02},{int(s%1*1000):03}'
-open('captions.srt','w').write('\n'.join(f'{i+1}\n{st(a)} --> {st(b)}\n{x}\n' for i,(a,b,s,y,x) in enumerate(E)))
+open('captions.srt','w').write('\n'.join(f'{i+1}\n{st(a)} --> {st(b)}\n{x.split(chr(125))[-1]}\n' for i,(a,b,s,y,x) in enumerate(E)))
 N=int(tot*SR);o=np.zeros((N,2));rg=np.random.default_rng(5);X=lambda d:np.arange(int(d*SR))/SR
 exec(src[src.index('lp=lambda') if 'lp=lambda' in src else 0:].split('\n')[0].replace(';lp','\nlp') if 0 else "lp=lambda x,k:np.convolve(x,np.ones(k)/k,'same')")
 exec(src[src.index('def put('):src.index('y=np.arange(N)/SR')])
