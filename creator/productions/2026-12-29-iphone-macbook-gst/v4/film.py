@@ -46,7 +46,7 @@ def load(which,X,skip):
     for o in al:bpy.data.objects.remove(o)
     return r
 PX=lambda x:(x-909)/1000;PY=lambda y:(1286-y)/1000
-PAPER={'b1':('rule-036',[(296,1346,1290,42,.8,.8)],(900,1180),(910,1330),1.5,3.4),'b2':('act-046',[(912,1791,697,42,.6,.45),(210,1854,195,42,1.05,.15),(1170,1854,438,42,1.2,.3),(210,1918,108,42,1.5,.1),(990,1981,322,42,2.5,.4)],(900,1760),(910,1900),1.5,4.4),
+PAPER={'r5':('n40-040',[(217+369,1348,1397-586,38,.7,.9)],(900,1230),(920,1340),1.5,3.6),'l4':('a49-079',[(866,1346,440,42,.5,.35),(217,1409,650,42,1.2,.5)],(900,1250),(900,1370),1.5,3.4),'b1':('rule-036',[(296,1346,1290,42,.8,.8)],(900,1180),(910,1330),1.5,3.4),'b2':('act-046',[(912,1791,697,42,.6,.45),(210,1854,195,42,1.05,.15),(1170,1854,438,42,1.2,.3),(210,1918,108,42,1.5,.1),(990,1981,322,42,2.5,.4)],(900,1760),(910,1900),1.5,4.4),
  # page, highlight boxes (220 dpi page pixels, start, length), look from -> to, visible width, seconds
 'r0':('ntf-01',[(390,838,790,38,.9,.6)],(860,420),(820,800),1.55,2.6),'r1':('ntf-67',[(196,929,560,38,.5,.45)],(640,860),(660,930),1.15,2.2),'r2':('ntf-64',[(222,1425,1290,34,.4,.6)],(860,1340),(900,1430),1.5,2.4),
 'a1':('act-039',[(858,596,750,42,1.0,.5),(905,660,700,42,1.5,.4),(212,723,640,42,1.9,.45)],(900,520),(910,680),1.5,4.6),
@@ -114,8 +114,49 @@ if sc=='ms':
         for q,p in((Z,'location'),(R,'rotation_euler')):q.keyframe_insert(p,frame=fr)
         i=tm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'];i.default_value=1.5*cl((s-.85)/.35);i.keyframe_insert('default_value',frame=fr)
     fly([(-.2,-7.6,3.5),(.1,-7.2,3.1)],[(.24,.25,.35),(.28,.3,.35)],3.5,50,2.0)
-S.render.engine='CYCLES';Y=S.cycles;Y.samples=spp;Y.use_denoising=True;Y.denoiser='OPENIMAGEDENOISE';Y.max_bounces=6;Y.diffuse_bounces=2;Y.glossy_bounces=3;Y.transmission_bounces=3;Y.transparent_max_bounces=6;Y.caustics_reflective=False;Y.caustics_refractive=False;Y.sample_clamp_indirect=4;S.render.use_persistent_data=True;S.render.use_motion_blur=sc=='ms'
-S.render.resolution_x=1080;S.render.resolution_y=1920;S.render.resolution_percentage=pct;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.55 if sc=='ms' else .35
+if sc=='q5':  # the phone as 20 quarters: orange = GST credit still "alive", one slab goes dark per quarter
+    NQ=20;Z0,Z1=-.749,.749;st=(Z1-Z0)/NQ;gap=.011;X=Matrix.Rotation(math.pi,4,'Z')@Matrix.Scale(10,4)@Matrix.Translation((-.0186,.0101,0));R=link(bpy.data.objects.new('R',None))
+    ms=load('iphone',X,lambda o:o.name.endswith('.001') or o.name.startswith('xsuxta'))
+    MT=[mat(f'g{k}',Base_Color=(1,.13,.012,1),Roughness=.14,Coat_Weight=1.,Subsurface_Weight=.4,Subsurface_Radius=(.25,.06,.02),Subsurface_Scale=.5,Emission_Color=(1,.12,.01,1),Emission_Strength=.28) for k in range(NQ)];SL=[];OB=[]
+    for k in range(NQ):  # k=0 is the top slab
+        hi=Z1-k*st;lo=hi-st;E=link(bpy.data.objects.new('E',None));E.parent=R;E.location.z=(NQ-1-k)*gap;SL.append(E)
+        for n,p,me in ms:
+            zs=[v.co.z for v in me.vertices]
+            if not zs or max(zs)<=lo or min(zs)>=hi:continue
+            bm=bmesh.new();bm.from_mesh(me)
+            for z,ci,co_ in((lo,True,False),(hi,False,True)):
+                if bm.verts:bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,z),plane_no=(0,0,1),clear_inner=ci,clear_outer=co_)
+            m2=bpy.data.meshes.new('s');bm.to_mesh(m2);bm.free()
+            if not m2.polygons:continue
+            m2.materials.clear()
+            for real in(0,1):
+                m3=m2.copy() if real else m2
+                if real: [m3.materials.append(x) for x in me.materials]
+                else: m3.materials.clear();m3.materials.append(MT[k])
+                o=link(bpy.data.objects.new('s',m3));o.parent=E;OB.append((o,real,k))
+        for z in(lo+.003,hi-.003):
+            if k==0 and z>lo+.01 or k==NQ-1 and z<hi-.01:continue
+            cu=bpy.data.curves.new('p','CURVE');cu.dimensions='2D';cu.fill_mode='BOTH';cu.extrude=.003;w,h,r=.352,.0445,.03;pts=[]
+            for cx,cy,a0 in((w-r,h-r,0),(-w+r,h-r,90),(-w+r,-h+r,180),(w-r,-h+r,270)):
+                for i in range(9): q=math.radians(a0+i*11.25);pts.append((cx+r*math.cos(q),cy+r*math.sin(q)))
+            sp=cu.splines.new('POLY');sp.points.add(len(pts)-1);sp.use_cyclic_u=True
+            for p_,q in zip(sp.points,pts): p_.co=(*q,0,1)
+            cu.materials.append(MT[k]);o=link(bpy.data.objects.new('p',cu));o.location.z=z;o.parent=E
+    world(1,(.006,.006,.008));fm=mat('floor',Base_Color=(.018,.016,.017,1),Roughness=.22);plane('f',40,40,-.752,fm)
+    area((-2.0,-1.8,1.6),(0,0,.1),.5,2.6,75,(1,.97,.93));area((1.9,.6,.9),(0,0,.1),.25,2.4,60,(.75,.85,1));area((0,-1.2,2.8),(0,0,0),2.2,.8,40);area((-1.6,1.6,.4),(0,0,.1),.3,1.8,35,(1,.6,.4))
+    TQ=[1.2+.42*k for k in range(8)]+[6.9+.17*k for k in range(12)]  # when each quarter ends
+    for k,t0 in enumerate(TQ):
+        b=MT[k].node_tree.nodes['Principled BSDF'];E=SL[k]
+        for s,c,em in((0,(1,.13,.012,1),.28),(t0,(1,.13,.012,1),.28),(t0+.05,(1,.45,.2,1),1.4),(t0+.3,(.035,.034,.038,1),0)):
+            for nm,v in(('Base Color',c),('Emission Strength',em),('Subsurface Weight',.4 if s<=t0+.05 else 0)): i=b.inputs[nm];i.default_value=v;i.keyframe_insert('default_value',frame=round(s*24))
+        for s,x in((0,0),(t0,0),(t0+.08,.03),(t0+.34,0)): E.location.x=x;E.keyframe_insert('location',index=0,frame=round(s*24))
+    for o,real,k in OB:
+        f0=round((TQ[k]+.12)*24)
+        for fr,h in((0,real),(f0-1,real),(f0,not real)): o.scale=(1e-4,)*3 if h else (1,1,1);o.keyframe_insert('scale',frame=fr)
+    for fr in(0,245): R.rotation_euler.z=math.radians(158+34*fr/245);R.keyframe_insert('rotation_euler',frame=fr)
+    fly([(-.35,-6.5,.25),(.15,-6.0,.35)],[(0,0,-.30),(0,0,-.28)],10.2,70,2.0)
+S.render.engine='CYCLES';Y=S.cycles;Y.samples=spp;Y.use_denoising=True;Y.denoiser='OPENIMAGEDENOISE';Y.max_bounces=6;Y.diffuse_bounces=2;Y.glossy_bounces=3;Y.transmission_bounces=3;Y.transparent_max_bounces=6;Y.caustics_reflective=False;Y.caustics_refractive=False;Y.sample_clamp_indirect=4;S.render.use_persistent_data=True;S.render.use_motion_blur=sc in('ms','q5')
+S.render.resolution_x=1080;S.render.resolution_y=1920;S.render.resolution_percentage=pct;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.55 if sc in('ms','q5') else .35
 for fr in frames:
     if os.path.exists(f'{out}{fr:04d}.png'):continue
     q=time.time();S.frame_set(fr);S.render.filepath=f'{out}{fr:04d}.png';bpy.ops.render.render(write_still=True);print('SECS',sc,fr,round(time.time()-q,1),flush=True)
