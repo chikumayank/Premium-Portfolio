@@ -9,7 +9,7 @@ Koi line apne shabdon mein aa jaye toh aur achha.
 Tumne business ke naam pe iPhone liya. Saath mein MacBook bhi. Teen lakh ke aas-paas ka bill.
 Isme adtalees hazaar toh sirf GST tha, aur tumne uska poora credit le liya. Sahi kiya, milta hai.
 
-**Mod** (0:12)
+**Mod** (0:11)
 Ab do saal baad naya model aaya, aur tumne purana bech diya.
 Yahin pe log phaste hain. Aur ye sirf phone ki baat nahi hai. Camera ho, machine ho, printer ho, business ka koi bhi asset ho, rule same hai.
 
@@ -17,7 +17,7 @@ Yahin pe log phaste hain. Aur ye sirf phone ki baat nahi hai. Camera ho, machine
 Dekho, GST maanta hai ki aapke asset ki life paanch saal hai.
 Har quarter, yaani har teen mahine mein, paanch percent kam hota jaata hai. Ek saal mein bees percent. Paanch saal mein poora khatam.
 
-**Hisaab** (0:28)
+**Hisaab** (0:27)
 Toh do saal baad kitna bacha? Saath percent.
 Adtalees hazaar ka saath percent, matlab lagbhag atthais hazaar aath sau. Ye pehli rakam.
 Doosri rakam, jitne mein becha uska GST. Maan lo ek lakh bees hazaar mein becha, toh ikkees hazaar chhe sau.

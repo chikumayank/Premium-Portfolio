@@ -7,7 +7,7 @@ E=[(A('spin',.15),Z('spin',-.05),'Cap',CY,'Business ke naam pe iPhone liya?'),(A
 (A('open1',.05),A('open3',.3),'Big',BY,'₹48,020'),(A('open1',.2),A('open3',.3),'Sm',SY,'Dono ki keemat mein itna GST'),(A('open3',.4),Z('open4',-.05),'Cap',CY,'Poora credit le liya. Badhiya.'),
 (A('a1',.2),Z('a1',-.05),'CapU',1560,'Section 16. Yahan tak sab sahi.'),
 (A('drop',.15),Z('drop',-.05),'Cap2',BY,'2 saal baad bech diya?'),
-(A('eq1',.1),A('eq2',.55),'Cap',CY,'Phone, camera, machine.'),(A('eq2',.65),Z('eq3',-.05),'Cap',CY,'Har business asset par yahi rule.'),
+(A('eq1',.1),A('eq2',.55),'Cap',CY,'Camera ho, machine ho.'),(A('eq2',.65),Z('eq3',-.05),'Cap',CY,'Har business asset par yahi rule.'),
 (A('r5',.2),A('r5',1.7),'CapU',1560,'GST mein asset ki life: 5 saal.'),(A('r5',1.8),Z('r5',-.05),'CapU',1560,'Har quarter 5% kam.'),
 (A('b2',.2),A('b2',2.2),'CapU',1560,'Pehle becha? Do rakam dekho.'),(A('b2',2.3),Z('b2',-.05),'CapU',1560,'Jo zyada, wahi dena hai.'),
 (A('n2',.1),Z('n2',-.05),'Big',BY,'₹28,812'),(A('n2',.25),Z('n2',-.05),'Sm',SY,'1. Bacha hua credit: ₹48,020 ka 60%'),
@@ -19,7 +19,7 @@ E=[(A('spin',.15),Z('spin',-.05),'Cap',CY,'Business ke naam pe iPhone liya?'),(A
 (A('end',.2),tot-.25,'Cap2',1290,'Headline samjho,'),(A('end',.6),tot-.25,'Cap2',1385,'paisa bachao.'),(A('end',1.0),tot-.25,'Sm2',1490,'Educational only, tax advice nahi. Views personal. Apple se affiliation nahi.')]
 QS=[A('q8',1.1+.5*k) for k in range(8)];ed=[A('q8',.1)]+QS+[Z('q8',-.05)]
 E+=[(ed[k],ed[k+1],'Pct',BY,f'{100-5*k}%') for k in range(9)]
-E+=[(A('q8',.3),QS[3],'Sm',SY,'Bacha hua credit. Har dabba = 1 quarter'),(QS[3]+.05,Z('q8',-.05),'Sm',SY,'1 saal = 20% kam.  2 saal = 40% kam.')]
+E+=[(A('q8',.3),QS[3],'Sm',SY,'Bacha hua credit. 1 nishaan = 1 quarter'),(QS[3]+.05,Z('q8',-.05),'Sm',SY,'1 saal = 20% kam.  2 saal = 40% kam.')]
 E.sort()
 HD=HD.replace('Style: Sm,Inter Display SemiBold,32','Style: Sm,Inter Display SemiBold,40')
 HD=HD.replace('[Events]','Style: Pct,Inter Display,190,&H00F2F6FA,0,&H00000000,&H00000000,-1,0,0,0,100,100,-5,0,1,0,0,5,0,0,0,1\nStyle: CapU,Inter Display SemiBold,60,&H00F2F6FA,0,&H00000000,&H00000000,0,0,0,0,100,100,-1,0,1,0,0,5,0,0,0,1\nStyle: Cap2,Inter Display,92,&H00F2F6FA,0,&H00000000,&H00000000,-1,0,0,0,100,100,-3,0,1,0,0,5,0,0,0,1\nStyle: Sm2,Inter Display SemiBold,30,&H18F2F6FA,0,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\n[Events]')
@@ -32,7 +32,7 @@ for a,b,s,y,x in E:
     sh=r'\blur40\bord26\3a&H18&' if s=='CapU' else r'\blur34\bord16\3a&H48&'
     L.append(f'Dialogue: 0,{ts(a)},{ts(b)},{s},,0,0,0,,{{\\pos(540,{y}){sh}\\3c&H000000&\\1a&HFF&\\fad(160,110)}}{x}');L.append(f'Dialogue: 1,{ts(a)},{ts(b)},{s},,0,0,0,,{{\\move(540,{y+14},540,{y},0,320)\\blur7\\t(0,280,\\blur0.4)\\fad(160,110)}}{x}')
 for k in range(20):
-    x0=162+k*38;t1=QS[k] if k<8 else Z('q8',-.05);bx=lambda a,b,al,c:L.append(f'Dialogue: 2,{ts(a)},{ts(b)},Sm,,0,0,0,,{{\\an7\\pos({x0},1535)\\bord0\\1c&H{c}&\\1a&H{al}&\\fad(120,0)\\p1}}m 0 0 l 30 0 l 30 46 l 0 46')
+    x0=246+k*30;t1=QS[k] if k<8 else Z('q8',-.05);bx=lambda a,b,al,c:L.append(f'Dialogue: 2,{ts(a)},{ts(b)},Sm,,0,0,0,,{{\\an7\\pos({x0},1520)\\bord0\\1c&H{c}&\\1a&H{al}&\\fad(120,0)\\p1}}m 0 0 l 22 0 l 22 14 l 0 14')
     bx(A('q8',.1),t1,'00','1E8CFF')
     if k<8:bx(t1,Z('q8',-.05),'B0','FFFFFF')
 open('t6.ass','w').write(HD+'\n'.join(L))
