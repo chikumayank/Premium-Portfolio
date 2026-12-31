@@ -1,35 +1,35 @@
-# Camera script: The iPhone GST Trap (about 60 sec)
+# The iPhone GST Trap: final script (about 60 sec, 50% English, 50% Hindi)
 
-**HOOK**
+अच्छा सुनो, you also bought an iPhone on your business name, right? And now you're thinking, यार नया आ गया, let me sell the old one?
 
-iPhone becha? 13,700 rupaye ready rakho.
+One minute. GST का हिसाब अभी बाकी है।
 
-Business ke naam pe liya tha na? GST credit bhi liya tha? Toh ye sun lo.
+See, you bought the iPhone 18 Pro Max for 1 lakh 80 thousand. उसमें around 27,000 GST था, and you took the full credit. सही किया, no problem.
 
-**MAIN**
+Then you used it for two and a half years, और 60,000 में बेच दिया। You charged GST on that 60,000, that's 10,800. आपने सोचा, हो गया काम।
 
-Take the new iPhone 18 Pro Max. Price, lagbhag 1 lakh 80 thousand.
+(रुको)
 
-If it's an eligible business asset, you can claim around 27,400 as GST credit. Great deal, right?
+नहीं हुआ भाई।
 
-Ab dhai saal baad naya iPhone aaya. Aapne purana wala 60,000 plus GST mein bech diya. GST on that sale? 10,800.
+GST says this phone has a life of five years. आपने चलाया ढाई साल। So, half. Which means, जो credit लिया था, only half of it is really yours. बाकी आधा, around 13,700, अभी आपका नहीं है।
 
-But here's the catch.
+Now you have two numbers. 10,800 and 13,700. जो ज़्यादा है, that's what you pay.
 
-GST law mein business asset ki life hai five years. Dhai saal mein aadhi life khatam, toh aadha credit abhi bhi bacha hai. Around 13,700.
+ये मैं नहीं बोल रहा, Section 18(6) of the CGST Act says this.
 
-And the law says, pay whichever is higher. Toh 10,800 nahi... 13,700.
+And it's not just iPhones. Laptop, camera, सब पे same rule.
 
-Pehle hi bech diya, GST ka socha hi nahi? Jo kam diya hai, wo ab bhi dena padega.
-
-Same rule for your business laptop and camera.
-
-**ENDING**
-
-So remember, GST credit is not a discount.
-
-Aur wo dost jo hamesha bolta hai, "company ke naam pe le le"... usko ye reel abhi bhej do.
+So next time someone tells you, "अरे company के नाम पे ले ले, you'll save GST"... उसको ये reel भेज देना।
 
 ---
-Price: iPhone 18 Pro Max 256 GB, 1,79,900 on apple.com/in, read 31 Dec 2026 (iPhone 18 Pro 256 GB is 1,64,900).
-1,79,900 x 18/118 = 27,442. Half after 10 quarters = 13,721. 60,000 x 18% = 10,800.
+
+## हिसाब
+- iPhone 18 Pro Max 256 GB: 1,79,900 (apple.com/in, 31 Dec 2026)
+- GST credit: 1,79,900 x 18/118 = 27,442 (CGST 13,721 + SGST 13,721)
+- ठीक ढाई साल बाद बचा: 13,721 (CGST 6,861 + SGST 6,861, rounded)
+- 60,000 plus GST की sale पर: 10,800 (CGST 5,400 + SGST 5,400)
+- देना है: 13,721
+
+## Rules
+CGST Act 16(1), 17(5)(g), 18(6), 49(4). CGST Rules 40(2), 44(6). राज्य के SGST Act में भी यही provisions हैं।
