@@ -17,26 +17,22 @@ def matte(b):
     mi,mp_=B(g,21),B(m,21);a=(B(g*m,21)-mi*mp_)/(B(g*g,21)-mi*mi+1e-3);c=mp_-a*mi
     m2=np.clip((cv2.resize(B(a,21),(W_,H))*(cv2.cvtColor(b,cv2.COLOR_BGR2GRAY).astype(np.float32)/255)+cv2.resize(B(c,21),(W_,H))-.12)/.76,0,1)
     return m2,cv2.resize(cv2.dilate(h,np.ones((31,31))),(W_,H)),cv2.resize(m,(W_,H),interpolation=cv2.INTER_CUBIC),cv2.resize(h,(W_,H))
+dp=None
 def face(b):
+    # hair and face stay exactly as filmed. Only the wall away from the head is blurred and dimmed, with a wide soft falloff.
+    global dp
     m,hz,lo,hh=matte(b);fb=b.astype(np.float32)
-    s=cv2.resize(b,(135,240),interpolation=cv2.INTER_AREA).astype(np.float32);ms=1-cv2.dilate(cv2.resize(m,(135,240)),np.ones((5,5)))
-    n=cv2.GaussianBlur(s*ms[...,None],(0,0),4.2);d=cv2.GaussianBlur(ms,(0,0),4.2);n2=cv2.GaussianBlur(s*ms[...,None],(0,0),22);d2=cv2.GaussianBlur(ms,(0,0),22)
-    k=np.clip(d/.15,0,1)[...,None];bg=k*n/(d[...,None]+1e-3)+(1-k)*n2/(d2[...,None]+1e-3);bg=cv2.resize(bg,(W_,H),interpolation=cv2.INTER_CUBIC)
-    # keep only real strands around the hair: a pixel as bright as the wall is wall
-    # hair: one clean soft outline instead of loose strands, gaps inside filled from the hair around them
-    L=fb.mean(2);Lb=bg.mean(2);sk=np.clip((fb[...,2]-fb[...,0]-22)/22,0,1)
-    out=np.clip((cv2.resize(cv2.GaussianBlur(cv2.resize(lo,(270,480)),(0,0),4.5),(W_,H),interpolation=cv2.INTER_CUBIC)-HT)/.30,0,1);out=out*out*(3-2*out)
-    zone=cv2.resize(cv2.GaussianBlur(cv2.dilate(cv2.resize(hh,(270,480)),np.ones((13,13))),(0,0),5),(W_,H));zone=np.clip(zone*1.5-.1,0,1)*(1-sk)
-    er=cv2.erode(b,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,19)));er=cv2.GaussianBlur(er,(0,0),3.5).astype(np.float32);er=er*.9+4
-    fine=fb-cv2.GaussianBlur(fb,(0,0),5);hairfill=er+np.clip(fine,-26,14)*.8
-    gap=np.clip((L-58)/42,0,1)*zone
-    fb=fb*(1-gap[...,None])+np.clip(hairfill,8,96)*gap[...,None]
-    m=m*(1-zone)+np.maximum(out,m*0)*zone
-    gr=fb.mean(2,keepdims=True);dz=(zone*np.clip((120-fb.mean(2))/40,0,1))[...,None];fb=fb*(1-dz*.8)+gr*np.array([1.0,.98,1.02],np.float32)*dz*.8
-    bg=bg*np.array([.50,.50,.56],np.float32)          # room, dimmer and a little warmer
-    # person: lift, warm, take the green out of the shadows
-    p=fb/255;p=np.clip(p,0,1)**.93;p=p*np.array([.955,.975,1.035],np.float32);p=np.clip(p+(p-.5)*.10*(1-np.abs(2*p-1)),0,1);g=p.mean(2,keepdims=True);red=np.clip((p[...,2:]-p[...,1:2]-.34)*4,0,1);p=g+(p-g)*(1.04-.14*red)
-    return p*255,bg,m
+    s=cv2.resize(b,(135,240),interpolation=cv2.INTER_AREA).astype(np.float32);sm=cv2.resize(np.maximum(m,lo),(135,240),interpolation=cv2.INTER_AREA);w=1-cv2.dilate(sm,np.ones((9,9)))
+    n=cv2.GaussianBlur(s*w[...,None],(0,0),3.4);d=cv2.GaussianBlur(w,(0,0),3.4);n2=cv2.GaussianBlur(s*w[...,None],(0,0),20);d2=cv2.GaussianBlur(w,(0,0),20);k=np.clip(d/.2,0,1)[...,None]
+    bg=cv2.resize(k*n/(d[...,None]+1e-3)+(1-k)*n2/(d2[...,None]+1e-3),(W_,H),interpolation=cv2.INTER_CUBIC)
+    near=cv2.GaussianBlur(cv2.dilate(sm,np.ones((11,11))),(0,0),3.5);far=cv2.GaussianBlur(cv2.dilate(sm,np.ones((7,7))),(0,0),13)
+    if dp is not None and np.abs(dp[1]-far).mean()<.05:near=.45*near+.55*dp[0];far=.25*far+.75*dp[1]
+    dp=(near,far)
+    keep=np.clip(cv2.resize(near,(W_,H),interpolation=cv2.INTER_CUBIC)*1.25,0,1)[...,None];x=fb*keep+bg*(1-keep)
+    p=np.clip(x/255,0,1);p=p*np.array([.965,.975,1.025],np.float32);p=np.clip(p+(p-.5)*.10*(1-np.abs(2*p-1)),0,1);g=p.mean(2,keepdims=True);red=np.clip((p[...,2:]-p[...,1:2]-.34)*4,0,1);p=g+(p-g)*(1.04-.14*red)
+    f=np.clip(cv2.resize(far,(W_,H),interpolation=cv2.INTER_CUBIC),0,1);f=(.50+.50*np.clip(f*1.15,0,1)**.8)[...,None]
+    L=fb.mean(2);st=np.clip((bg.mean(2)-L-6)/60,0,1);sk=np.clip((fb[...,2]-fb[...,0]-20)/20,0,1);occ=np.where(hz>.05,np.minimum(m,np.maximum(st,sk)),m)
+    return p*255*f,occ
 F=lambda s:ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Black.otf',s)
 def words(rows):
     im=Image.new('RGBA',(W_,H),(0,0,0,0));d=ImageDraw.Draw(im)
@@ -79,17 +75,16 @@ for fr in range(f0,f1):
         x=warp(x,z,540,960)
     else:
         i=[k for k,(c,a,q,n) in enumerate(OUT) if q<=fr<q+n][0];c,a,q,n=OUT[i];b=src(f'c{c}.mp4').at(round(a*30)+fr-q)
-        pr,bg,m=face(b);u=(fr-q)/30
+        pr,m=face(b);u=(fr-q)/30
         z=(1.05 if i%2==0 else 1.17)+.018*u
         for s,e,_ in TX:
             if s<=t<e:z=1.02+.02*(t-s)
-        if 326==c and 30.4<a<31:z=1.28+.05*u
+        if 326==c and 30.4<a<31:z=1.06+.03*u
         cy=1000;dy=0
-        pr=warp(pr,z,520,cy,dy);m=warp(m,z,520,cy,dy);bg=warp(bg,1+(z-1)*.5,540,960)
+        x=warp(pr,z,520,cy,dy)
         for s,e,r in TX:
             if s-.001<=t<e:
-                q_=min(1,(t-s)/.16);k=1-(1-q_)**3;rr=warp(r,1.10-.10*k+.012*(t-s),540,480) if k<1 or 1 else r
-                al=rr[...,3:]/255*k*min(1,(e-t)/.08);bg=bg*(1-al)+rr[...,:3]*al
-        x=bg*(1-m[...,None])+pr*m[...,None]
+                mm=np.clip(warp(m,z,520,cy,dy),0,1);q_=min(1,(t-s)/.16);k=1-(1-q_)**3;rr=warp(r,1.10-.10*k+.012*(t-s),540,480)
+                al=rr[...,3:]/255*k*min(1,(e-t)/.08)*(1-mm[...,None]);x=x*(1-al)+rr[...,:3]*al
     W.stdin.write(np.clip(x*VG,0,255).astype(np.uint8).tobytes())
 W.stdin.close();W.wait();print('done',out)
