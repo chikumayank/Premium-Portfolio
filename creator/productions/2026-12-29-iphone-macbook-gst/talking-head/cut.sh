@@ -1,0 +1,6 @@
+cd /tmp/claude-0/s/110074804016/scratchpad/rec
+ffmpeg -v error -y -i base.mp4 -i mix.wav -filter_complex "[0:v]ass=cap.ass,noise=alls=3:allf=t,select='not(between(t,55.1,55.959))',setpts=N/30/TB[v];[1:a]asplit[a1][a2];[a1]atrim=0:55.112,asetpts=PTS-STARTPTS[x];[a2]atrim=start=55.96,asetpts=PTS-STARTPTS[y];[x][y]acrossfade=d=0.012:c1=tri:c2=tri,loudnorm=I=-14.5:TP=-2:LRA=8,alimiter=limit=0.75:level=false[a]" -map "[v]" -map "[a]" -r 30 -c:v libx264 -preset medium -crf 18 -maxrate 14M -bufsize 28M -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -ar 48000 -c:a aac -b:a 256k -movflags +faststart -shortest iphone-gst-final.mp4
+python3 /root/.claude/plugins/synced/*/mayank-reels/skills/mayank-reels/scripts/qc.py iphone-gst-final.mp4 --target reel
+ffprobe -v error -show_entries stream=codec_type,duration -of csv=p=0 iphone-gst-final.mp4
+for t in 53.6 54.4 55 71.9; do ffmpeg -v error -y -ss $t -i iphone-gst-final.mp4 -frames:v 1 -vf scale=360:-1 g$t.png; done; ffmpeg -v error -y -i g53.6.png -i g54.4.png -i g55.png -i g71.9.png -filter_complex hstack=4 g.jpg
+ffmpeg -v error -y -ss 51 -t 7 -i iphone-gst-final.mp4 -vn -ac 1 -ar 16000 final.wav; wv/bin/python v.py; ffmpeg -v error -y -ss 0.95 -i base.mp4 -frames:v 1 cv.png; echo CUTDONE
