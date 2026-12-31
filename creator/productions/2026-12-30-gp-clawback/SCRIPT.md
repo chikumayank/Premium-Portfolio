@@ -1,23 +1,23 @@
-# Camera script: GP Clawback (about 50 sec)
+# GP Clawback: camera script (about 50 sec, 50% English, 50% Hindi)
 
-(Contract camera ko dikhao, phir phaad do. Ek second chup.)
+एक fund manager को 20 crore का bonus मिला। Life set.
 
-Deal phat gayi. Painful, right? But you know what's worse than this?
+And then one day, investors said, "10 crore वापस करो."
 
-Cheque clear ho gaya, you bought a car... and two years later they say, "Bhai, paisa wapas."
+मज़ाक नहीं है। In venture capital, this is a real rule. It's called the GP Clawback.
 
-In venture capital, ye sach mein hota hai. It's called the GP Clawback Provision.
+देखो, a fund manager invests other people's money in startups. Profit हुआ, तो usually 20 percent उसका।
 
-Simple hai. A fund manager invests other people's money in startups. Profit hua, toh usually 20 percent uska.
+First startup, superhit! 100 crore का profit. उसने अपने 20 crore ले लिए। Car भी आ गई।
 
-First startup, superhit! 100 crore profit. Manager takes his 20 crore. Car, ghar, sab set.
+Then the second startup... (रुको) बंद। 50 crore गए।
 
-Second startup... band. 50 crore gone.
+अब बताओ, total profit कितना बचा? 100 नहीं, only 50. So उसका हिस्सा बनता था 10 crore. But he already took 20.
 
-Ab batao, total profit kitna bacha? (ruko) Only 50. So the share was 10 crore. But the manager already took 20.
+तो extra 10 crore? Back to the investors. बस, यही है clawback.
 
-Toh extra 10 crore wapas, to the investors. Bas, yahi hai clawback.
+और हँसो मत, your joining bonus भी same है। जल्दी छोड़ा, HR can ask for it back.
 
-Tumhara joining bonus bhi aisa hi hai. Leave early, and HR may want it back.
+पैसा account में आना, and पैसा आपका होना... two different things.
 
-Paisa account mein aana, aur paisa tumhara hona... two very different things.
+कभी bonus वापस किया है? Comment करो, सच बताना।
