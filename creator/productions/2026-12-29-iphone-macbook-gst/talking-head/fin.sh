@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/110074804016/scratchpad/rec; python3 cap.py; wv/bin/python mix.py
+ffmpeg -v error -y -i base.mp4 -i mix.wav -vf "ass=cap.ass,noise=alls=3:allf=t" -c:v libx264 -preset medium -crf 18 -maxrate 14M -bufsize 28M -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -af "loudnorm=I=-14.5:TP=-2:LRA=8,alimiter=limit=0.75:level=false" -ar 48000 -c:a aac -b:a 256k -movflags +faststart -shortest reel.mp4
+python3 /root/.claude/plugins/synced/*/mayank-reels/skills/mayank-reels/scripts/qc.py reel.mp4 --target reel; ffmpeg -v error -y -i reel.mp4 -vf "fps=1,scale=216:-1,tile=13x6" -frames:v 1 sheet.jpg; echo FINDONE
