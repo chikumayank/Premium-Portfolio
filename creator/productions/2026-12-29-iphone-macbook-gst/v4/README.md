@@ -1,6 +1,6 @@
 # v4 and later films
 
-Current cut: `edit6.py`, `finish6.py`, `captions6.srt` (57 sec, sale of a business asset within 5 years). Product shots are Apple's own footage only. `edit.py` and `finish.py` are the earlier 85-second cut.
+Current cut: clips from `edit6.py`, reordered by `m7.json`, finished by `finish7.py` (51 sec, iPhone example). Before it: `finish6.py` (57 sec, sale of a business asset within 5 years). Product shots are Apple's own footage only. `edit.py` and `finish.py` are the earlier 85-second cut.
 
 
 - `film.py`: path-traced shots in Blender (`bpy`): documents on the desk, Apple pages on the phone, the sliced MacBook
