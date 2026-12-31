@@ -1,26 +1,35 @@
-# Camera script: iPhone business ke naam pe liya aur bech diya (about 60 sec)
+# Camera script: The iPhone GST Trap (55 to 60 sec)
 
-Aapne bhi business ke naam pe iPhone liya hai? MacBook bhi? Aur ab do-teen saal baad usko bechne ki soch rahe ho?
+Agar aapne bhi iPhone apne business ke naam par kharida hai aur GST credit claim kiya hai, toh use bechne se pehle ye zaroor sun lo.
 
-Ek minute. GST ka hisaab abhi baaki hai. Aur ye sirf iPhone ki baat nahi hai. Camera, machine, same rule.
+Take the new iPhone 18 Pro Max.
 
-CGST Act ke hisaab se, agar aapne 5 saal se pehle becha, toh do rakam compare karni hogi. Jo zyada, wo dena padega.
+Apple ki website par iski price hai lagbhag 1 lakh 80 thousand.
 
-Simple example. Aapne 1 lakh ka iPhone liya, upar se 18,000 GST. Aur full credit le liya.
+And if it's an eligible business asset, you can claim around 27,400 as GST credit.
 
-Ab har quarter, ye credit 5 percent kam hota hai. Dhai saal, matlab 10 quarter, matlab 50 percent. Toh 9,000 abhi bhi bacha hai. Ye pehli rakam.
+Sounds like a great deal, right?
 
-Doosri rakam? Jitne mein becha, uska GST.
+Ab dhai saal baad naya iPhone aaya, aur aapne apna purana iPhone 60,000 plus GST mein bech diya.
 
-70,000 mein becha? GST 12,600. Ye 9,000 se zyada hai. Toh bas yahi do, extra kuch nahi.
+The GST on that sale is 10,800.
 
-Par 40,000 mein becha? GST sirf 7,200. Ab 9,000 zyada hai. Toh 1,800 extra... aapko dena padega.
+But here's the catch.
 
-Aur 5 saal ke baad becha? Purana credit khatam. Sirf sale price pe GST.
+Under GST law, there's a five-year calculation for business assets.
 
-Toh bechne se pehle, ek baar invoice ki date dekh lo.
+Dhai saal baad aapke original GST credit ka aadha bacha hai, yaani lagbhag 13,700.
 
-Aapne kabhi office ka phone ya laptop becha hai? Sach batao, GST socha tha?
+And the law says, you pay whichever is higher.
+
+Toh 10,800 nahi, 13,700 payable hoga.
+
+And this applies to your business laptops and cameras as well.
+
+Personal purchase hai? You're not eligible for the credit in the first place.
+
+So, GST credit is not the same as a discount.
 
 ---
-Example: exactly 30 months, prices before GST. Rule 40(2) counts quarters, rule 44(6) counts months, so part periods can differ. CGST, SGST and IGST are computed separately.
+Price: iPhone 18 Pro Max 256 GB, 1,79,900 on apple.com/in, read 31 Dec 2026 (iPhone 18 Pro 256 GB is 1,64,900).
+1,79,900 x 18/118 = 27,442. Half after 10 quarters = 13,721. 60,000 x 18% = 10,800.
