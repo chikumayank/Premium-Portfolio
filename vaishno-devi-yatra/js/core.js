@@ -67,8 +67,8 @@ export const progress = { done: 0, total: 1, cb: () => { } };
 const step = p => { progress.total++; return p.then(v => { progress.done++; progress.cb(); return v; }); };
 const img = n => step(fetch(base + n).then(r => { if (!r.ok) throw Error(n + ' ' + r.status); return r.blob(); }).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })));
 export const json = n => step(fetch(base + n).then(r => r.json()));
-export async function tex(n, { srgb = false, repeat = true, aniso = 8 } = {}) {
-  const t = new THREE.Texture(await img(n)); t.flipY = false;
+export async function tex(n, { srgb = false, repeat = true, aniso = 8, scale = 1 } = {}) {
+  let b = await img(n); if (scale < 1) b = await createImageBitmap(b, { resizeWidth: b.width * scale, resizeHeight: b.height * scale, resizeQuality: 'high', colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const t = new THREE.Texture(b); t.flipY = false;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = aniso; t.needsUpdate = true; return t;
