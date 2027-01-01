@@ -67,3 +67,9 @@ ollama pull qwen2.5vl:7b
 cd diary && python3 -m http.server 8000     # then open http://localhost:8000
 ```
 Entries are kept in that browser only, so save backups from Settings. Tests: `node --test diary/core.test.js`
+
+## The 20-agent team
+Specialist agents in `.claude/agents/`, with `quality-controller` checking the others' work.
+- Claude Code: "Use the contract-reader agent on this file" or "use my agents for this brand deal".
+- Claude app: upload `dist/agent-team.zip` as a skill, then ask for a role by name.
+- Agents draft only; they do not send, post or pay. This repo is public, so private notes go in `private/`, which git ignores.
