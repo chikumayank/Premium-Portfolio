@@ -10,7 +10,8 @@ mat4 skin(float f){ return bone(aJ.x,f)*aW.x+bone(aJ.y,f)*aW.y+bone(aJ.z,f)*aW.z
 void pose(out vec3 p,out vec3 n,vec3 nn){ float t=fract(uTm*iA.z+iA.w)*iA.y,k=floor(t),fr=t-k; mat4 m=skin(iA.x+k)*(1.-fr)+skin(iA.x+mod(k+1.,iA.y))*fr; vec4 q=vec4(position,1.); p=(q*m).xyz; n=(vec4(nn,0.)*m).xyz;
  int part=int(aT+.5),fl=int(iB.z+.5); if(part>0&&((fl>>(part==4?3:part==5?4:part-1))&1)==0) p=vec3(0.,-60.,0.); if(part==1&&((fl>>3)&1)==1) p=vec3(0.,-60.,0.); }`;
 export class Crowd {
-  async load() { this.d = await json('crowd.json'); const t = this.t = {}; await Promise.all(Object.keys(this.d).map(async k => { const hu = this.d[k].groups['1']; t[k] = await Promise.all([tex(`p_${k}.webp`, { srgb: true, repeat: false }), hu ? tex(`p_${k}_n.webp`, { repeat: false }) : null]); })); }
+  constructor(nm) { this.nm = nm; }
+  async load() { this.d = await json('crowd.json'); const t = this.t = {}; await Promise.all(Object.keys(this.d).map(async k => { const hu = this.d[k].groups['1']; t[k] = await Promise.all([tex(`p_${k}.webp`, { srgb: true, repeat: false }), hu && this.nm ? tex(`p_${k}_n.webp`, { repeat: false }) : null]); })); }
   build(scene, hq) {
     this.g = new THREE.Group(); scene.add(this.g); this.T = {}; this.hq = hq;
     for (const [id, d] of Object.entries(this.d)) {
@@ -29,7 +30,7 @@ export class Crowd {
           if(part==0){ vec4 t=texture2D(tC,vU); diffuseColor.a=t.a; c=t.rgb; ${human ? `
             bool bd=vU.x<.5&&vU.y<.5,hd=vU.x>=.5&&vU.y<.5; float mk=0.; if(bd) mk=texture2D(tC,vec2(.5+vU.x*.5,.5+vU.y*.5)).r; if(hd) mk=texture2D(tC,vec2(.75+(vU.x-.5)*.5,.5+vU.y*.5)).r;
             vec3 tone=mix(vec3(.80,.66,.55),vec3(.42,.27,.19),vI.x); c=mix(c,c*tone,mk); gR=mix(.82,.52,mk);
-            if(bd&&mk<.5){ float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,.01); float w=smoothstep(.06,.42,sa)*smoothstep(-.03,.03,c.r-c.b)*step(.5,vO.y); c=max(hue(c,(sd-.5)*2.1*w*(1.-mk)),0.)*mix(.72,1.2,fract(sd*7.31)); }` : ''} }
+            if(bd&&mk<.5){ float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,.01); float w=smoothstep(.06,.42,sa)*smoothstep(-.03,.03,c.r-c.b)*step(.5,vO.y); c=max(hue(c,(sd-.5)*2.1*w*(1.-mk)),0.)*mix(.72,1.2,fract(sd*7.31)); }` : 'c*=mix(vec3(1.),vec3(.1,.095,.09),vI.x);'} }
           else if(part==2){ c=pal(fract(sd*3.77)); vec2 q=vec2(vU.x*1.5,vU.y*1.4); float e=min(min(vU.x,1.-vU.x)*1.5,min(vU.y+1.,1.-vU.y)*1.3); float b=smoothstep(.028,.024,e)*(.6+.4*step(.5,fract((q.x+q.y)*40.))); vec2 g=fract(q*15.+vec2(0.,.5*step(.5,fract(q.x*7.5))))-.5; b=max(b,smoothstep(.085,.05,length(g))*.75*step(.3,fract(sd*13.))); c*=.86+.28*texture2D(uNoise,q*1.3).g; c=mix(c,vec3(.75,.47,.12),b); gM=b*.7; gR=mix(.68,.35,b); }
           else if(part==1||part==4){ c=fract(sd*5.1)<.75?vec3(.62,.012,.02):vec3(.8,.2,.015); float u=vU.x*4.,y=part==1?vU.y:vU.y*4.5-.1; float tx=step(.3,y)*step(y,.72)*step(.28,abs(fract(u)-.5)+.22)*step(.35,texture2D(uNoise,vec2(u*1.9,y*.35)).a); float ln=smoothstep(.06,.03,abs(y-.74))*step(.12,fract(u))*step(fract(u),.88); float gd=max(tx*step(abs(fract(u)-.5),.36),ln); gd=max(gd,smoothstep(.1,.05,min(abs(y-.03),abs(y-.97)))); c=mix(c,vec3(.85,.6,.15),gd); gR=.6; }
           else if(part==3){ float h=fract(sd*9.7); c=h<.4?vec3(.018,.02,.026):h<.55?vec3(.03,.06,.14):h<.7?vec3(.13,.02,.025):h<.85?vec3(.05,.075,.05):vec3(.16,.16,.17); float s=min(abs(vU.y-.32),abs(vU.y-.78)); c*=mix(.45,1.,smoothstep(.0,.012,s)); c+=smoothstep(.006,.0,abs(vU.y-.335))*.15; gR=.62; }
@@ -44,11 +45,11 @@ export class Crowd {
     }
     this.O = new THREE.Object3D();
   }
-  begin(cam) { this.cam = cam.position; this.f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion); for (const k in this.T) for (const l of this.T[k].L) l.n = 0; }
+  begin(cam) { this.cam = cam.position; this.f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion); for (const k in this.T) for (const l of this.T[k].L) l.n = 0; this.seen = []; }
   // one draw request: type, position, heading, clip, look
   put(id, x, y, z, ry, o) {
     const c = this.cam, dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz); if (d > 260) return; if (d > 6 && dx * this.f.x + dy * this.f.y + dz * this.f.z < -d * .35 && d > 22) return;
-    const t = this.T[id], l = t.L[d < (this.hq ? 24 : 11) && t.L[0].n < t.L[0].cap ? 0 : 1]; if (l.n >= l.cap) return; const i = l.n++, O = this.O, C = t.d.C[o.clip] || t.d.C.idle; O.position.set(x, y, z); O.rotation.set(o.rx || 0, ry, 0, 'YXZ'); O.scale.setScalar(o.sc || 1); O.updateMatrix(); O.matrix.toArray(l.m.instanceMatrix.array, i * 16); l.a.array.set([C[0], C[1], (o.rate || 1) / C[2], o.ph], i * 4); l.b.array.set([o.tone, o.sd, o.fl, 0], i * 4);
+    if (d < 16 && id.length < 4 && id !== 'dog' && id !== 'cow') this.seen.push([x, y + 1.72 * (o.sc || 1), z, d]); const t = this.T[id], l = t.L[d < (this.hq ? 24 : 11) && t.L[0].n < t.L[0].cap ? 0 : 1]; if (l.n >= l.cap) return; const i = l.n++, O = this.O, C = t.d.C[o.clip] || t.d.C.idle; O.position.set(x, y, z); O.rotation.set(o.rx || 0, ry, 0, 'YXZ'); O.scale.setScalar(o.sc || 1); O.updateMatrix(); O.matrix.toArray(l.m.instanceMatrix.array, i * 16); l.a.array.set([C[0], C[1], (o.rate || 1) / C[2], o.ph], i * 4); l.b.array.set([o.tone, o.sd, o.fl, 0], i * 4);
   }
   end() { for (const k in this.T) for (const l of this.T[k].L) { l.m.count = l.n; l.m.visible = l.n > 0; if (l.n) { l.m.instanceMatrix.needsUpdate = true; l.a.needsUpdate = l.b.needsUpdate = true; } } }
 }

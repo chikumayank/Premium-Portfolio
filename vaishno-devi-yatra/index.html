@@ -20,7 +20,7 @@
 <header id="hud" hidden>
   <div id="loc"><b></b><span></span></div>
   <nav id="modes"></nav>
-  <div id="tools"><button id="t-mus" aria-label="भजन" title="भजन"></button><button id="t-env" aria-label="समय और मौसम" title="समय और मौसम"></button><button id="t-pic" aria-label="फ़ोटो लें" title="फ़ोटो लें"></button><button id="t-snd" aria-label="ध्वनि बंद करें" title="ध्वनि"></button></div>
+  <div id="tools"><button id="t-mus" aria-label="भजन" title="भजन"></button><button id="t-env" aria-label="समय और मौसम" title="समय और मौसम"></button><button id="t-pic" aria-label="फ़ोटो लें" title="फ़ोटो लें"></button><button id="t-full" aria-label="पूरी स्क्रीन" title="पूरी स्क्रीन"></button><button id="t-snd" aria-label="ध्वनि बंद करें" title="ध्वनि"></button></div>
 </header>
 <article id="card" hidden><button id="card-x" aria-label="बंद करें">✕</button><p class="meta"></p><h2></h2><p class="txt"></p><div class="acts"></div></article>
 <aside id="mus" class="sheet" hidden><h3>भजन</h3><div id="tracks"></div>
@@ -31,6 +31,8 @@
 <aside id="album" hidden><figure><img alt="यात्रा की फ़ोटो"><figcaption></figcaption></figure><div><button id="al-x" class="main">यात्रा पर लौटें</button></div><p>फ़ोन में रखने के लिए फ़ोटो को दबाकर रखें, कंप्यूटर पर right-click करें।</p></aside>
 <div id="ctx" hidden></div>
 <footer id="foot" hidden><div id="walk"><button id="go" aria-label="दबाकर चलें"><svg viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6a2 2 0 0 0-2.5-.8L6 8.3V13h2V9.6z"/></svg><span>दबाकर चलें</span></button><button id="auto">अपने आप चलें</button><button id="spd"></button></div><div id="prof"><div id="stat"></div><svg id="svg" role="img" aria-label="मार्ग की ऊँचाई: किसी भी जगह क्लिक करके पहुँचें"></svg></div></footer>
+<div id="say"></div>
+<div id="hint" role="status"></div>
 <div id="flash"></div>
 <script type="module" src="js/main.js"></script>
 </body></html>
