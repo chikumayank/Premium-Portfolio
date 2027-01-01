@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>माता वैष्णो देवी 3D यात्रा</title>
+<meta name="claude:search" content="Interactive 3D virtual pilgrimage to Mata Vaishno Devi: real Trikuta mountain terrain and satellite colour, walk the track from Katra to Bhawan, ride the Bhairon ropeway and helicopter, enter the holy cave for darshan and aarti. Hindi interface, time of day, rain, snow and sound. Like an open-world walking simulator or a virtual yatra.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
+<body>
+<canvas id="c" aria-label="त्रिकुटा पर्वत का 3D दृश्य"></canvas>
+<div id="labels"></div>
+<section id="intro">
+  <h1>जय माता दी</h1>
+  <p>कटरा से भवन, फिर भैरों घाटी। असली त्रिकुटा पर्वत पर, कदम-कदम।</p>
+  <div id="load"><i></i><span>पर्वत तैयार हो रहा है…</span></div>
+  <div id="start" hidden><button id="b-walk" class="red">पैदल यात्रा शुरू करें</button><button id="b-film">हवाई दर्शन</button><button id="b-free">खुद घूमें</button></div>
+</section>
+<article id="card" hidden><button id="card-x" aria-label="बंद करें">✕</button><h2></h2><p class="meta"></p><p class="txt"></p><div class="acts"></div></article>
+<div id="toast" role="status"></div>
+<nav id="modes" hidden></nav>
+<aside id="env" hidden>
+  <label for="hour"><span id="clock"></span></label><input id="hour" type="range" min="0" max="24" step="0.05">
+  <div id="wx" role="group" aria-label="मौसम"></div>
+  <div class="row"><button id="snd">ध्वनि बंद करें</button><button id="gfx"></button></div>
+  <p id="src">पर्वत: Copernicus DEM · रंग: Sentinel-2 · मार्ग: © OpenStreetMap योगदानकर्ता · पेड़ और सतहें: Poly Haven (CC0)। इमारतें, यात्री और गुफा कलात्मक चित्रण हैं।</p>
+</aside>
+<button id="envb" hidden aria-label="समय, मौसम और ध्वनि" aria-expanded="false">समय · मौसम</button>
+<div id="walk" hidden><button id="go" class="red">दबाकर चलें</button><button id="auto">अपने आप चलें</button><button id="spd">गति ×1</button></div>
+<footer id="prof" hidden><div id="stat"></div><svg id="svg" role="img" aria-label="मार्ग की ऊँचाई: किसी भी जगह क्लिक करके पहुँचें"></svg></footer>
+<script type="module" src="js/main.js"></script>
+</body></html>
