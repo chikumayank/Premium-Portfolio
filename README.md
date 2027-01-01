@@ -47,3 +47,23 @@ To use it in the Claude app: upload `dist/creator-studio.zip` under Settings →
 - `creator/content-log.md`: every post and its creative IDs (fill it in after each post)
 - `creator/weekly-system.md`: your 5–7 hour weekly plan and Week 1 scripts
 - `creator/edits-app-playbook.md`: quick Instagram Edits guide
+
+---
+
+# Also in this repo
+
+## `financial-statements` skill
+Prepares, quality-checks and reviews financial statements at partner level, for a proprietor up to a listed multinational. India first (Schedule III, AS, Ind AS, LLPs, non-corporates), then the US, UK, EU, Gulf, Asia-Pacific and any other country.
+- Ask: "Make financials from this trial balance" · "QC this balance sheet" · "Partner review karo" · "Which framework applies?"
+- Tool: `python .claude/skills/financial-statements/scripts/fs_tool.py build tb.xlsx --framework india-div1 -o fs.xlsx` (see `templates/sample-tb.csv` for the layout; needs `openpyxl`)
+- Tests: `python -m unittest discover -s .claude/skills/financial-statements/scripts`
+- Claude app: upload `dist/financial-statements.zip` under Settings → Capabilities → Skills.
+- It supports the professional who signs; it does not replace them. Thresholds and dates are listed with sources in `references/standards-watch.md`; re-check before filing.
+
+## `diary/`: a bookshelf for handwritten diaries
+Photograph diary pages; they are read, dated and filed by year, with "On this day" memories, search and backup. To run it on your own computer with a local model, so pages never leave it:
+```
+ollama pull qwen2.5vl:7b
+cd diary && python3 -m http.server 8000     # then open http://localhost:8000
+```
+Entries are kept in that browser only, so save backups from Settings. Tests: `node --test diary/core.test.js`

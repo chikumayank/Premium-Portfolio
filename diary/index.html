@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diary shelf</title>
+<meta name="claude:search" content="A private diary kept as a bookshelf, one book per year. Add photos or videos of handwritten pages and the handwriting is read, dated and filed; or type an entry. Browse by year, month and day, search everything, and see what you wrote on this day in past years. Warm wooden shelf, pastel book spines, white paper pages. Also called a journal, daybook or memory book.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Kalam:wght@400;700&family=Mukta:wght@400;500;700&display=swap">
+<style>
+body{color-scheme:light;--wood:#4a2118;--deep:#260f0b;--edge:#7d3c26;--paper:#fdfdfa;--ink:#20263a;--soft:#5d6376;--line:#dcdfe6;--pen:#c8203a;--teal:#0f6f6a;
+margin:0;min-height:100vh;background:var(--deep);color:#fff;font:16px/1.55 Mukta,system-ui,sans-serif;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.08;margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;padding:8px 16px;background:none;color:inherit}
+:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.book :focus-visible,dialog :focus-visible{outline-color:var(--teal)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:12px max(16px,4vw)}
+header h1{font-size:30px;margin-right:auto}
+header button[aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.main{background:var(--pen);color:#fff;font-weight:700}
+.main:disabled{opacity:.55;cursor:default}
+#note{margin:0;padding:8px max(16px,4vw);background:#ffd36b;color:#2b1a05}
+#note:empty{display:none}
+/* shelf */
+.shelf{position:relative;padding:34px max(12px,4vw) 0;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:clamp(210px,32vw,310px);
+background:linear-gradient(#1b0906,#3a1710 55%,#57271a);border-bottom:20px solid var(--edge);box-shadow:inset 0 16px 18px -8px #0009;overflow:hidden}
+.shelf.low{height:150px;border-bottom-width:16px}
+.shelf i{flex:0 1 30px;display:block;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#0003,#fff3 22%,#fff0 45%,#0003),var(--c)}
+.spine{flex:0 1 74px;min-width:42px;padding:0;height:92%;border-radius:4px 4px 0 0;color:#1d1426;background:linear-gradient(90deg,#0003,#fff5 20%,#fff0 50%,#0002),var(--c);display:flex;align-items:center;justify-content:space-between;flex-direction:column;position:relative;transition:transform .2s}
+.spine:hover,.spine:focus-visible{transform:translateY(-12px)}
+.spine b{writing-mode:vertical-rl;font:700 clamp(22px,3.4vw,32px)/1 "Cormorant Garamond",Georgia,serif;margin:auto}
+.spine small{font-size:13px;font-weight:700;padding-bottom:8px}
+.spine::before,.spine::after{content:"";width:100%;height:3px;background:#0003;margin-top:14px}
+.spine::after{margin:0 0 14px}
+.lamp{flex:0 0 74px;height:120px;align-self:flex-end;position:relative}
+.lamp svg{position:absolute;bottom:0;left:0;width:100%;overflow:visible}
+@media(max-width:620px){.shelf .x,.lamp{display:none}.shelf{gap:2px}}
+.sill{max-width:1000px;margin:auto;padding:26px 16px 44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 48px}
+.sill h2{font-size:34px}.sill p{margin:8px 0 14px;max-width:52ch}
+/* open book */
+.desk{padding:8px max(10px,3vw) 48px;background:linear-gradient(var(--wood),var(--deep))}
+.book{max-width:1120px;margin:auto;color:var(--ink);display:grid;grid-template-columns:1fr 1fr;border-radius:8px;border:8px solid #75829b;box-shadow:0 22px 50px #0008}
+.page{background:var(--paper);padding:clamp(18px,3vw,38px);min-height:min(66vh,560px)}
+.page+.page{background:linear-gradient(90deg,#0002,#0000 28px),var(--paper)}
+.wide{grid-column:1/-1}
+@media(max-width:760px){.book{grid-template-columns:1fr}.page{min-height:0}.page+.page{background:var(--paper);border-top:2px solid var(--line)}}
+.page h2{font-size:clamp(32px,5vw,46px)}.page h3{font-size:25px;margin-bottom:8px}
+.page p{margin:8px 0}.soft{color:var(--soft)}.red{color:var(--pen)}
+.hand{font-family:Kalam,cursive;font-size:18px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.ends{justify-content:space-between}
+.btn{border:1.5px solid currentColor;padding:6px 14px}
+.link{text-decoration:underline;padding:8px 4px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:26px;border-bottom:2px solid var(--ink)}
+.bars i{flex:1;background:var(--pen);min-height:0}
+.lab{display:flex;gap:5px;font-size:13px}.lab span{flex:1;text-align:center}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.months button{text-align:left;padding:8px;min-height:78px;display:block;line-height:1.25}
+.months b{font:600 20px "Cormorant Garamond",serif;display:block}.months .now{outline:1.5px solid var(--pen)}
+.months small{font-size:13px}.months .none{color:var(--soft)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px;margin-top:14px}
+.cal>*{min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+.cal .has{border:2px solid var(--pen);font-weight:700}.cal .t{background:#ffe9a8}
+.list{list-style:none;margin:0;padding:0}
+.list button{width:100%;text-align:left;border-top:1px solid var(--line);border-radius:0;padding:10px 4px;display:block}
+.list b{font-family:Kalam,cursive;font-size:17px}.list span{display:block;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry+.entry{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0 22px}
+.media img,.media video{width:100%;max-height:340px;object-fit:cover;border-radius:4px;display:block;background:#e6e8ee}
+.media button{padding:0}
+label{display:block;font-weight:700;margin-top:12px}
+input,textarea,select{width:100%;color:var(--ink);background:#fff;border:1.5px solid #8b91a3;border-radius:6px;padding:10px 12px;font-weight:400}
+textarea{min-height:190px;resize:vertical;font-family:Kalam,Mukta,cursive;line-height:1.6}
+input[type=checkbox]{width:22px;height:22px;margin:0 8px 0 0;vertical-align:-5px}
+.drop{border:2px dashed #8b91a3;border-radius:8px;padding:20px;text-align:center}
+.drop input{border:0;padding:8px 0}
+.card{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:18px;border-top:1px solid var(--line);padding:20px 0}
+.card img,.card video{width:100%;border-radius:4px}
+@media(max-width:600px){.card{grid-template-columns:1fr}.card img,.card video{max-height:300px;object-fit:contain;background:#e6e8ee}}
+mark{background:#ffe48a;color:inherit}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:var(--ink);padding:6px 8px 6px 18px;border-radius:8px;box-shadow:0 8px 30px #000a;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);z-index:5}
+#toast[hidden]{display:none}
+dialog{border:0;padding:0;background:#000;max-width:96vw;max-height:96vh}dialog img{max-width:96vw;max-height:86vh;display:block}
+dialog button{color:#fff;width:100%}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Diary shelf</h1>
+  <button data-go="shelf">Shelf</button><button data-go="today">Today</button><button data-go="search">Search</button><button data-go="setup">Settings</button>
+  <button class="main" data-go="add">Add pages</button>
+</header>
+<p id="note" role="status">Opening your shelf…</p>
+<main id="view"></main>
+<div id="toast" role="status" hidden><span></span><button class="link"></button></div>
+<dialog id="zoom"><img alt="Diary photo, enlarged"><button>Close</button></dialog>
+<script src="core.js"></script>
+<script>
+{
+const C=DiaryCore,$=s=>document.querySelector(s),view=$('#view'),esc=C.esc;
+const inClaude=!!(window.claude&&window.claude.use);
+const PAL=['#74c8b4','#f29a8e','#86aee6','#f3cd72','#bd8fdb','#8fa3b8','#e98fb4','#9ccf7e'];
+const MON=C.MONTHS,S={entries:[],store:null,sample:null,down:null,ready:false,q:[],busy:false,stop:false,draft:null,words:''};
+let conf={reader:inClaude?'claude':'local',url:'http://localhost:11434',model:'qwen2.5vl:7b'};
+try{conf={...conf,...JSON.parse(localStorage.getItem('diary-conf')||'{}')}}catch{}
+if(inClaude&&conf.reader==='local')conf.reader='claude';
+if(!inClaude&&conf.reader==='claude')conf.reader='local';
+const saveConf=()=>{try{localStorage.setItem('diary-conf',JSON.stringify(conf))}catch{}};
+const note=t=>$('#note').textContent=t||'';
+let toastT;
+const toast=(t,label,fn)=>{const b=$('#toast button');$('#toast span').textContent=t;b.hidden=!label;b.textContent=label||'';b.onclick=()=>{$('#toast').hidden=true;fn&&fn()};$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,label?9000:4500)};
+const today=()=>C.iso(new Date());
+const nice=(d,o)=>C.parse(d).toLocaleDateString('en-GB',o||{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+/* ---- storage: claude.ai database, or this browser ---- */
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'');
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('diary-shelf',1);r.onupgradeneeded=()=>{r.result.createObjectStore('entries',{keyPath:'id'});r.result.createObjectStore('media')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function browserStore(onData){
+  const d=await idb(),urls={};
+  const run=(s,m,f)=>new Promise((ok,no)=>{const t=d.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error||{code:'failed'})});
+  const load=async()=>onData(await run('entries','readonly',o=>o.getAll()));
+  await load();
+  return{kind:'browser',
+    save:async e=>{await run('entries','readwrite',o=>o.put(e));await load()},
+    remove:async id=>{await run('entries','readwrite',o=>o.delete(id));await load()},
+    upload:async b=>{const id=uid();await run('media','readwrite',o=>o.put(b,id));return id},
+    blob:id=>run('media','readonly',o=>o.get(id)),
+    drop:id=>run('media','readwrite',o=>o.delete(id)),
+    putMedia:(id,b)=>run('media','readwrite',o=>o.put(b,id)),
+    url:async id=>urls[id]||(await run('media','readonly',o=>o.get(id)).then(b=>b?urls[id]=URL.createObjectURL(b):''))};
+}
+async function cloudStore(onData){
+  const[db,user,assets]=await Promise.all(['db','user','assets'].map(n=>claude.use(n).catch(()=>null)));
+  const me=db&&user&&await user.id();
+  if(!me)return null;
+  const col=db.collection('data/users/'+me);
+  const slow=setTimeout(()=>note('Your diary is taking a while to load. What you see may be out of date.'),10000);
+  col.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(slow);S.ready=true}onData(s.docs.map(x=>({...x.data(),id:x.id})))},
+    e=>{clearTimeout(slow);note('Your diary could not be loaded ('+e.code+'). Reload the page to try again.')});
+  return{kind:'claude',
+    save:e=>{const{id,...b}=e;return col.doc(id).set(b)},
+    remove:id=>col.doc(id).delete(),
+    upload:async b=>{if(!assets)throw{message:'Photos cannot be stored in this view.'};return(await assets.upload(b)).id},
+    drop:async id=>{if(assets)await assets.delete(id)},
+    url:async id=>'/_blob/'+encodeURIComponent(id)};
+}
+
+/* ---- pictures ---- */
+const toJpeg=(src,w,h)=>new Promise((ok,no)=>{const k=Math.min(1,1800/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(Error('The picture could not be converted.')),'image/jpeg',.86)});
+async function shrink(f){let b;try{b=await createImageBitmap(f)}catch{throw Error('This photo format cannot be opened here. Save it as JPEG or PNG first.')}return toJpeg(b,b.width,b.height)}
+function frames(url){return new Promise((ok,no)=>{const v=document.createElement('video'),out=[];v.muted=true;v.playsInline=true;v.preload='auto';let at=[.15,.5,.85],i=0;
+  const end=setTimeout(()=>out.length?ok(out):no(Error('This video could not be opened.')),20000);
+  v.onerror=()=>{clearTimeout(end);no(Error('This video format cannot be opened here.'))};
+  v.onloadeddata=()=>v.currentTime=at[0]*(v.duration||1);
+  v.onseeked=async()=>{try{out.push(await toJpeg(v,v.videoWidth,v.videoHeight));if(++i<at.length)v.currentTime=at[i]*v.duration;else{clearTimeout(end);ok(out)}}catch(e){no(e)}};
+  v.src=url})}
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+
+/* ---- reading handwriting ---- */
+async function read(images){
+  if(conf.reader==='claude'){
+    if(!S.sample)throw Error('Claude is not available in this view. You can still type the page yourself.');
+    return S.sample.json(C.PROMPT,{images,cache:false});
+  }
+  let r;
+  try{r=await fetch(conf.url.replace(/\/+$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:conf.model,stream:false,format:'json',options:{temperature:0},messages:[{role:'user',content:C.PROMPT,images:await Promise.all(images.map(b64))}]})})}
+  catch{throw Error('No local model answered at '+conf.url+'. Start Ollama, then try again.')}
+  if(!r.ok)throw Error('The local model replied with an error ('+r.status+'). Check the model name in Settings.');
+  return C.looseJson((await r.json()).message?.content||'');
+}
+const SAY={not_granted:'Claude was not allowed to read this page. You can type it instead.',rate_limited:'Claude is busy or your usage limit is reached. Try again later.',refused:'Claude could not read this page. You can type it instead.',images_unavailable:'Photos cannot be read in this view.',invalid_json:'The reading came back garbled. Try again.'};
+const why=e=>SAY[e&&e.code]||(e instanceof Error&&e.message)||'That did not work. Try again.';
+
+/* ---- pages ---- */
+const go=h=>{if(location.hash.slice(1)===h)render();else location.hash=h};
+const on=d=>S.entries.filter(e=>e.date===d);
+const mediaHtml=m=>m.length?`<div class="media">${m.map(x=>x.type==='video'?`<video controls playsinline preload="metadata" data-m="${esc(x.id)}"></video>`:`<button data-zoom aria-label="Enlarge photo"><img alt="Photo of diary page" data-m="${esc(x.id)}"></button>`).join('')}</div>`:'';
+const hydrate=()=>view.querySelectorAll('[data-m]').forEach(async el=>{try{el.src=await S.store.url(el.dataset.m)}catch{}});
+const listHtml=(es,f)=>`<ul class="list">${es.map(e=>`<li><button data-go="d-${e.date}"><b>${esc(nice(e.date,f))}</b><span>${esc(e.title||e.text.slice(0,90)||'Photo only')}</span></button></li>`).join('')}</ul>`;
+const open=h=>view.innerHTML=`<div class="desk"><div class="book">${h}</div></div>`;
+
+const V={
+shelf(){
+  const now=+today().slice(0,4),ys=S.entries.map(e=>+e.date.slice(0,4)),from=Math.min(now-5,...ys),years=[];for(let y=from;y<=now;y++)years.push(y);
+  const shown=years.slice(-10),older=years.slice(0,-10).filter(y=>ys.includes(y));
+  const deco=(n,o,c='')=>Array.from({length:n},(_,i)=>`<i aria-hidden="true" class="${c}" style="--c:${PAL[(i*3+o)%8]};height:${66+((i*37+o*11)%28)}%"></i>`).join('');
+  const days=new Set(S.entries.map(e=>e.date)).size,mem=C.onThisDay(S.entries,today());
+  view.innerHTML=`<div class="shelf low" aria-hidden="true">${deco(34,1)}</div>
+  <div class="shelf">${deco(5,2,'x')}<div class="lamp" aria-hidden="true"><svg viewBox="0 0 74 120"><circle cx="37" cy="52" r="58" fill="#ffc45a" opacity=".18"/><circle cx="37" cy="56" r="36" fill="#ffd98a" opacity=".25"/><path d="M20 20h34l14 36H6z" fill="#ffe2a0"/><path d="M34 56h6v50h-6z" fill="#c98a3a"/><path d="M16 120q0-14 21-14t21 14z" fill="#a8692a"/></svg></div>
+  ${shown.map(y=>{const n=ys.filter(v=>v===y).length;return`<button class="spine" data-go="y-${y}" style="--c:${PAL[y%8]}" aria-label="${y}, ${n} ${n===1?'entry':'entries'}"><b>${y}</b><small>${n||''}</small></button>`}).join('')}${deco(6,5,'x')}</div>
+  <section class="sill"><div><h2>${days?`${days} ${days===1?'day':'days'} on the shelf`:'Your shelf is ready'}</h2>
+  <p>${days?'Pull out a year to read it, or add more pages from your notebooks.':'Take photos of your handwritten diary pages and add them here. Each page is read, dated and filed in the right year.'}</p>
+  <div class="row"><button class="main" data-go="add">Add pages</button><button class="btn" data-go="write">Write today</button></div>
+  ${older.length?`<p>Older books: ${older.map(y=>`<button class="link" data-go="y-${y}">${y}</button>`).join('')}</p>`:''}</div>
+  <div><h2>On this day</h2>${mem.length?`<p>You wrote on ${esc(nice(today(),{day:'numeric',month:'long'}))} in ${mem.map(e=>e.date.slice(0,4)).filter((y,i,a)=>a.indexOf(y)===i).join(', ')}.</p><button class="btn" data-go="today">Read what you wrote</button>`:`<p>Once past years are on the shelf, this shows what you wrote on ${esc(nice(today(),{day:'numeric',month:'long'}))} in each of them.</p>`}</div></section>`;
+},
+year(y){
+  const es=S.entries.filter(e=>e.date.startsWith(y+'-')),c=MON.map((_,i)=>new Set(es.filter(e=>+e.date.slice(5,7)===i+1).map(e=>e.date))),max=Math.max(1,...c.map(s=>s.size)),days=c.reduce((a,s)=>a+s.size,0),t=today();
+  open(`<section class="page"><div class="row ends"><button class="link" data-go="y-${+y-1}">${+y-1}</button><button class="link" data-go="y-${+y+1}">${+y+1}</button></div><h2>${y}</h2><p class="hand">${es.length} ${es.length===1?'entry':'entries'}, ${days} ${days===1?'day':'days'} written</p>
+  <div class="bars" role="img" aria-label="Days written per month: ${c.map((s,i)=>MON[i]+' '+s.size).join(', ')}">${c.map(s=>`<i style="height:${s.size/max*100}%"></i>`).join('')}</div><div class="lab" aria-hidden="true">${MON.map(m=>`<span>${m[0]}</span>`).join('')}</div></section>
+  <section class="page"><h3>Months</h3><div class="months">${MON.map((m,i)=>`<button data-go="m-${y}-${C.pad(i+1)}" class="${c[i].size?'':'none'} ${t.startsWith(y+'-'+C.pad(i+1))?'now':''}"><b>${m}</b><small class="${c[i].size?'red':''}">${c[i].size?c[i].size+(c[i].size===1?' day':' days'):'Empty'}</small></button>`).join('')}</div></section>`);
+},
+month(ym){
+  const[y,m]=ym.split('-').map(Number),es=S.entries.filter(e=>e.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:1),has=new Set(es.map(e=>e.date)),lead=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate(),mv=k=>{const d=new Date(y,m-1+k,1);return d.getFullYear()+'-'+C.pad(d.getMonth()+1)};
+  open(`<section class="page"><div class="row ends"><button class="link" data-go="m-${mv(-1)}">Previous</button><button class="link" data-go="y-${y}">${y}</button><button class="link" data-go="m-${mv(1)}">Next</button></div><h2>${MON[m-1]}</h2>
+  <div class="cal">${['M','T','W','T','F','S','S'].map(d=>`<span class="soft">${d}</span>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({length:n},(_,i)=>{const d=ym+'-'+C.pad(i+1);return`<button data-go="d-${d}" aria-label="${esc(nice(d))}${has.has(d)?', written':''}" class="${has.has(d)?'has':''} ${d===today()?'t':''}">${i+1}</button>`}).join('')}</div></section>
+  <section class="page"><h3>Written this month</h3>${es.length?listHtml(es,{weekday:'short',day:'numeric',month:'short'}):'<p class="soft">Nothing yet. Pick a day to write on it.</p>'}</section>`);
+},
+day(d){
+  const es=on(d),mem=C.onThisDay(S.entries,d),near=mem.length?[]:C.nearThisDay(S.entries,d),pv=C.neighbour(S.entries,d,-1),nx=C.neighbour(S.entries,d,1),media=es.flatMap(e=>e.media||[]);
+  const past=e=>`<article class="entry"><div class="row ends"><b class="red">${near.length?esc(nice(e.date)):e.date.slice(0,4)}</b><button class="link" data-go="d-${e.date}">Open</button></div>${e.title?`<h3>${esc(e.title)}</h3>`:''}<div class="hand">${esc(C.clip(e.text,420)||'Photo only')}</div></article>`;
+  open(`<section class="page"><div class="row ends">${pv?`<button class="link" data-go="d-${pv}">Earlier entry</button>`:'<span></span>'}<button class="link" data-go="m-${d.slice(0,7)}">${MON[+d.slice(5,7)-1]}</button>${nx?`<button class="link" data-go="d-${nx}">Later entry</button>`:'<span></span>'}</div>
+  <h2>${esc(nice(d))}</h2>${es.map(e=>`<article class="entry">${e.title?`<h3 class="red">${esc(e.title)}</h3>`:''}<div class="hand">${esc(e.text)}</div>${e.tags?.length?`<p class="soft">${esc(e.tags.join(', '))}</p>`:''}<div class="row"><button class="link" data-edit="${esc(e.id)}">Edit</button><button class="link" data-del="${esc(e.id)}">Delete</button></div></article>`).join('')||'<p class="soft">Nothing written on this day.</p>'}<p><button class="btn" data-write="${d}">${es.length?'Add to this day':'Write on this day'}</button></p></section>
+  <section class="page">${media.length?`<h3>Pages and photos</h3>${mediaHtml(media)}`:''}<h3>${near.length?'Around this day':'On this day'}</h3>${(mem.length?mem:near).map(past).join('')||`<p class="soft">No other year has an entry near ${esc(nice(d,{day:'numeric',month:'long'}))} yet.</p>`}</section>`);
+  hydrate();
+},
+search(){
+  open(`<section class="page wide"><h2>Search</h2><label for="find">Words, a name, a place or a year</label><input id="find" type="search" autocomplete="off" value="${esc(S.words)}"><div id="hits"></div></section>`);
+  const f=()=>{S.words=$('#find').value;const r=C.search(S.entries,S.words);$('#hits').innerHTML=S.words.trim()?`<p class="soft">${r.length} found</p><ul class="list">${r.slice(0,100).map(e=>`<li><button data-go="d-${e.date}"><b>${esc(nice(e.date))}</b> ${esc(e.title||'')}<span>${C.snippet(e.text,S.words)}</span></button></li>`).join('')}</ul>`:''};
+  $('#find').oninput=f;f();$('#find').focus();
+},
+write(){
+  const e=S.draft||(S.draft={id:'',date:today(),title:'',text:'',tags:'',media:[]});
+  open(`<section class="page wide"><form id="wf"><h2>${e.id?'Edit entry':'Write'}</h2><label for="w-date">Date</label><input id="w-date" type="date" required min="1900-01-01" max="2999-12-31" value="${esc(e.date)}"><label for="w-title">Title (optional)</label><input id="w-title" maxlength="160" value="${esc(e.title)}"><label for="w-text">Entry</label><textarea id="w-text">${esc(e.text)}</textarea><label for="w-tags">Tags, separated by commas</label><input id="w-tags" value="${esc(e.tags)}">${mediaHtml(e.media)}<label for="w-file">Add photos or videos</label><input id="w-file" type="file" accept="image/*,video/*" multiple><p class="row"><button class="main" id="w-save">Save entry</button><button type="button" class="btn" id="w-cancel">Cancel</button></p></form></section>`);
+  hydrate();
+  const grab=()=>Object.assign(e,{date:$('#w-date').value,title:$('#w-title').value,text:$('#w-text').value,tags:$('#w-tags').value});
+  $('#wf').oninput=grab;
+  $('#w-cancel').onclick=()=>{S.draft=null;go('d-'+(C.valid(e.date)?e.date:today()))};
+  $('#wf').onsubmit=async v=>{v.preventDefault();grab();const files=[...$('#w-file').files];
+    if(!C.valid(e.date))return toast('Choose a date first.');
+    if(!e.text.trim()&&!files.length&&!e.media.length)return toast('Write something or add a photo first.');
+    const b=$('#w-save');b.disabled=true;b.textContent='Saving…';
+    try{const media=[...e.media];for(const f of files)media.push(f.type.startsWith('video')?{type:'video',id:await S.store.upload(f)}:{type:'image',id:await S.store.upload(await shrink(f))});
+      await put({id:e.id||uid(),date:e.date,title:e.title.trim(),text:e.text.trim(),tags:C.tags(e.tags),media,created:e.created||Date.now(),updated:Date.now()});
+      S.draft=null;go('d-'+e.date);toast('Saved.')}
+    catch(x){b.disabled=false;b.textContent='Save entry';toast('Not saved. '+storeWhy(x))}};
+},
+add(){
+  const who=conf.reader==='off'?'Reading is off, so you type each page yourself.':conf.reader==='claude'?'Claude reads each page using your Claude account. You check it before anything is saved.':`Your local model (${esc(conf.model)}) reads each page. Nothing leaves this computer.`;
+  open(`<section class="page wide"><h2>Add pages</h2><p>${who} <button class="link" data-go="setup">Change</button></p>
+  <div class="drop" id="drop"><label for="files" style="margin:0">Photos or videos of diary pages</label><input id="files" type="file" accept="image/*,video/*" multiple><p class="soft">Choose as many as you like, one page per photo.</p></div>
+  <label for="yr">Year to use when a page does not show one</label><input id="yr" type="number" min="1900" max="2100" value="${S.yr||today().slice(0,4)}" style="max-width:160px">
+  <p class="row" id="acts"></p><div id="cards"></div></section>`);
+  $('#yr').oninput=e=>S.yr=+e.target.value;
+  const take=fs=>{for(const f of fs)if(/^(image|video)\//.test(f.type))S.q.push({k:uid(),f,url:URL.createObjectURL(f),video:f.type.startsWith('video'),state:conf.reader==='off'?'check':'new',date:'',title:'',text:'',tags:'',msg:''});cards()};
+  $('#files').onchange=e=>{take(e.target.files);e.target.value=''};
+  $('#drop').ondragover=e=>e.preventDefault();$('#drop').ondrop=e=>{e.preventDefault();take(e.dataTransfer.files)};
+  cards();
+},
+setup(){
+  open(`<section class="page"><h2>Settings</h2><h3 style="margin-top:20px">Who reads the handwriting</h3><label for="s-reader">Reader</label><select id="s-reader">${inClaude?'<option value="claude">Claude</option>':'<option value="local">A model on this computer</option>'}<option value="off">Nobody, I will type it</option></select>
+  ${inClaude?'<p>To use a model on your own computer, open the downloaded copy of this page there. Pages on claude.ai cannot reach programs on your computer.</p>':`<div id="loc"><label for="s-url">Ollama address</label><input id="s-url" value="${esc(conf.url)}"><label for="s-model">Model that can see images</label><input id="s-model" value="${esc(conf.model)}"><p><button class="btn" id="s-test">Test connection</button></p></div>`}</section>
+  <section class="page"><h3>Where it is kept</h3><p>${S.store?.kind==='claude'?'In your private storage on this page. Other people who open the page do not see your entries. Photos are stored with the page, so do not give anyone else Editor access.':'In this browser on this device only. Clearing browser data erases it, so keep backups.'}</p>
+  <h3 style="margin-top:22px">Backup</h3><p>${S.store?.kind==='claude'?'Saves every entry as a file. Photos and videos are not included.':'Saves every entry, photo and video as one file.'}</p><p class="row"><button class="btn" id="b-save">Save a backup</button></p><label for="b-load">Restore from a backup</label><input id="b-load" type="file" accept=".json,application/json"></section>`);
+  $('#s-reader').value=conf.reader;$('#s-reader').onchange=e=>{conf.reader=e.target.value;saveConf();toast('Saved.')};
+  for(const[i,k]of[['#s-url','url'],['#s-model','model']])if($(i))$(i).onchange=e=>{conf[k]=e.target.value.trim();saveConf()};
+  if($('#s-test'))$('#s-test').onclick=async()=>{try{const r=await(await fetch(conf.url.replace(/\/+$/,'')+'/api/tags')).json(),n=r.models.map(m=>m.name);toast(n.includes(conf.model)?'Connected. The model is ready.':'Connected, but that model is not installed. Found: '+(n.join(', ')||'none'))}catch{toast('No answer from '+conf.url+'. Is Ollama running?')}};
+  $('#b-save').onclick=backup;$('#b-load').onchange=e=>e.target.files[0]&&restore(e.target.files[0]);
+}};
+const storeWhy=e=>e?.code==='quota_exceeded'?'Storage is full.':e?.code==='invalid_argument'?'You may not have permission to save here, or the entry is too long.':e?.message||'Try again.';
+async function put(e){if(!S.store)throw Error('Your shelf is still opening.');await S.store.save(e)}
+
+/* ---- review queue ---- */
+function acts(){
+  const n=S.q.filter(c=>c.state==='new').length,ok=S.q.filter(c=>c.state==='check'&&C.valid(c.date)).length;
+  $('#acts').innerHTML=S.busy?'<button class="btn" id="a-stop">Stop after this page</button>':(n&&conf.reader!=='off'?`<button class="main" id="a-read">Read ${n} ${n===1?'page':'pages'}</button>`:'')+(ok?`<button class="${n?'btn':'main'}" id="a-all">Save ${ok} dated ${ok===1?'page':'pages'}</button>`:'');
+  if($('#a-stop'))$('#a-stop').onclick=()=>{S.stop=true;toast('Stopping after this page.')};
+  if($('#a-read'))$('#a-read').onclick=readAll;
+  if($('#a-all'))$('#a-all').onclick=async()=>{for(const c of S.q.filter(c=>c.state==='check'&&C.valid(c.date)))if(!await saveCard(c))break};
+}
+const cardHtml=c=>{const i=S.q.indexOf(c);return`<div>${c.video?`<video controls playsinline src="${c.url}"></video>`:`<img alt="Page ${i+1}" src="${c.url}">`}</div><div>${c.state==='new'?`<p><b>Waiting to be read</b></p><button class="btn" data-type>Type it instead</button>`:c.state==='reading'?'<p role="status"><b>Reading…</b></p>':c.state==='saving'?'<p role="status"><b>Saving…</b></p>':`<label for="d${c.k}" style="margin-top:0">Date</label><input id="d${c.k}" type="date" data-f="date" min="1900-01-01" max="2999-12-31" value="${esc(c.date)}"><label for="t${c.k}">Title</label><input id="t${c.k}" data-f="title" value="${esc(c.title)}"><label for="x${c.k}">Text</label><textarea id="x${c.k}" data-f="text">${esc(c.text)}</textarea><p class="row"><button class="main" data-save>Save</button>${i>0&&S.q[i-1].state==='check'?'<button class="btn" data-join>Join to page above</button>':''}</p>`}${c.msg?`<p class="red">${esc(c.msg)}</p>`:''}${c.state==='reading'||c.state==='saving'?'':'<button class="link" data-drop>Remove</button>'}</div>`};
+function one(c){const el=document.getElementById('c'+c.k);if(el)el.innerHTML=cardHtml(c);if($('#acts'))acts()}
+function cards(){if(!$('#cards'))return;$('#cards').innerHTML=S.q.map(c=>`<article class="card" id="c${c.k}">${cardHtml(c)}</article>`).join('');acts()}
+async function readAll(){
+  S.busy=true;S.stop=false;acts();
+  for(const c of S.q.filter(c=>c.state==='new')){
+    if(S.stop)break;if(!S.q.includes(c))continue;
+    c.state='reading';c.msg='';one(c);
+    try{const r=C.tidy(await read(c.video?await frames(c.url):[await shrink(c.f)]),+S.yr||+today().slice(0,4),today());Object.assign(c,r,{state:'check'})}
+    catch(e){c.msg=why(e);c.state=['not_granted','sampling_disabled','images_unavailable'].includes(e?.code)?'check':'new';one(c);break}
+    one(c);
+  }
+  S.busy=false;if($('#acts'))acts();
+}
+async function saveCard(c){
+  if(!C.valid(c.date)){c.msg='Choose the date for this page.';one(c);return false}
+  c.state='saving';c.msg='';one(c);
+  try{c.ids=c.ids||[];for(const x of[c,...(c.more||[])]){if(x.done)continue;c.ids.push({type:x.video?'video':'image',id:await S.store.upload(x.video?x.f:await shrink(x.f))});x.done=true}
+    await put({id:c.k,date:c.date,title:c.title.trim(),text:c.text.trim(),tags:C.tags(c.tags),media:c.ids,created:Date.now(),updated:Date.now()});
+    S.q=S.q.filter(x=>x!==c);cards();toast(`Filed under ${nice(c.date)}.`,'Open',()=>go('d-'+c.date));return true}
+  catch(e){c.state='check';c.msg='Not saved. '+storeWhy(e);one(c);return false}
+}
+
+/* ---- backup ---- */
+async function backup(){
+  const out={app:'diary-shelf',version:1,entries:S.entries,media:{}};
+  if(S.store.kind==='browser')for(const m of S.entries.flatMap(e=>e.media||[])){const b=await S.store.blob(m.id);if(b)out.media[m.id]={type:b.type,data:await b64(b)}}
+  const data=JSON.stringify(out),filename=`diary-backup-${today()}.json`;
+  try{if(S.down)await S.down.save({filename,data});else if(!inClaude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}else throw 0;toast('Backup ready.')}catch{toast('The backup was not saved.')}
+}
+async function restore(f){
+  try{const r=JSON.parse(await f.text());if(r.app!=='diary-shelf'||!Array.isArray(r.entries))throw 0;
+    const have=new Set(S.entries.map(e=>e.id)),media=r.media||{};let n=0,lost=0;
+    for(const e of r.entries){if(!C.valid(e.date)||have.has(e.id))continue;const keep=[];
+      for(const m of e.media||[]){const x=media[m.id];if(!x){if(S.store.kind==='claude')keep.push(m);else lost++;continue}
+        const bin=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0)),b=new Blob([bin],{type:x.type});
+        if(S.store.kind==='browser'){await S.store.putMedia(m.id,b);keep.push(m)}else keep.push({type:m.type,id:await S.store.upload(b)})}
+      await put({id:String(e.id),date:e.date,title:String(e.title||''),text:String(e.text||''),tags:C.tags((e.tags||[]).join(',')),media:keep,created:+e.created||Date.now(),updated:Date.now()});n++}
+    toast(`${n} ${n===1?'entry':'entries'} restored.${lost?` ${lost} photos were not in the file.`:''}`)}
+  catch{toast('That file is not a complete diary backup.')}
+}
+
+/* ---- events ---- */
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go){if(d.go==='write')S.draft=null;go(d.go)}
+  else if(d.write){S.draft={id:'',date:d.write,title:'',text:'',tags:'',media:[]};go('write')}
+  else if(d.edit){const e=S.entries.find(x=>x.id===d.edit);S.draft={...e,tags:(e.tags||[]).join(', '),media:[...(e.media||[])]};go('write')}
+  else if(d.del){const e=S.entries.find(x=>x.id===d.del);b.disabled=true;try{await S.store.remove(e.id);const gone=setTimeout(()=>{const used=new Set(S.entries.flatMap(x=>(x.media||[]).map(m=>m.id)));(e.media||[]).filter(m=>!used.has(m.id)).forEach(m=>S.store.drop(m.id).catch(()=>{}))},12000);toast('Entry deleted.','Undo',()=>{clearTimeout(gone);put(e).catch(x=>toast('Could not undo. '+storeWhy(x)))})}catch(x){b.disabled=false;toast('Not deleted. '+storeWhy(x))}}
+  else if('zoom'in d){$('#zoom img').src=b.firstElementChild.src;$('#zoom').showModal()}
+  else{const el=b.closest('.card'),c=el&&S.q.find(x=>'c'+x.k===el.id);if(!c)return;
+    if('type'in d){c.state='check';one(c)}
+    else if('drop'in d){S.q=S.q.filter(x=>x!==c);cards()}
+    else if('save'in d)saveCard(c);
+    else if('join'in d){const i=S.q.indexOf(c),p=S.q[i-1];p.text=(p.text+'\n\n'+c.text).trim();p.date=p.date||c.date;p.more=[...(p.more||[]),c,...(c.more||[])];S.q.splice(i,1);cards();toast('Joined. Both photos stay with the entry.')}}
+});
+view.addEventListener('input',ev=>{const k=ev.target.dataset.f;if(!k)return;const c=S.q.find(x=>'c'+x.k===ev.target.closest('.card').id);c[k]=ev.target.value;if(k==='date')acts()});
+$('#zoom button').onclick=()=>$('#zoom').close();
+
+function render(){
+  const h=location.hash.slice(1)||'shelf',[,k,v]=h.match(/^([ymd])-(.+)$/)||[];
+  if(k==='y'&&/^\d{4}$/.test(v))V.year(v);else if(k==='m'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v))V.month(v);else if(k==='d'&&C.valid(v))V.day(v);
+  else if(h==='today')V.day(today());else(Object.hasOwn(V,h)&&!['year','month','day'].includes(h)?V[h]:V.shelf)();
+  document.querySelectorAll('header button').forEach(b=>b.dataset.go===h?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+const onData=l=>{S.entries=l.filter(e=>C.valid(e.date)).map(e=>({title:'',text:'',...e})).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.created||0)-(b.created||0));
+  if(!/^(write|add|search|setup)$/.test(location.hash.slice(1)))render()};
+
+async function boot(saved){
+  if(saved?.draft)S.draft=saved.draft;
+  render();
+  try{
+    if(inClaude){
+      claude.use('sample').then(x=>S.sample=x).catch(()=>{});claude.use('downloads').then(x=>S.down=x).catch(()=>{});
+      S.store=await cloudStore(onData);
+      if(S.store)note('');else{S.store=await browserStore(onData);note('Private storage is not available in this view, so entries are kept in this browser only.')}
+    }else{S.store=await browserStore(onData);note('')}
+  }catch{note('This browser is blocking storage, so nothing can be saved here.')}
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({draft:S.draft}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
