@@ -1,0 +1,5 @@
+const {chromium}=require('playwright');const O=__dirname;(async()=>{const br=await chromium.launch({args:['--allow-file-access-from-files']});
+const mk=async()=>{const p=await br.newPage({viewport:{width:1080,height:1920}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+O+'/index.html');await p.evaluate(()=>Promise.all([document.fonts.load('900 50px A'),1]));return p};
+const a=process.argv;if(a[2]=='still'){const p=await mk();let i=10;for(const t of [1,2.8,4.6,6.2,8,9.6,11.6,12.8,16,20.5,23,23.8,25,26.9,28,30.5,31.8,34,35.6,38.4,40.5,41.9,43,45.4,47.4,49.5,51,55]){await p.evaluate(t=>R(t),t);await p.screenshot({path:`${O}/st${i++}.jpg`,type:'jpeg'})}}
+else{const T=await (await mk()).evaluate(()=>window.T),F=Math.round(T*30),K=4,x=+a[3]||0,y=+a[4]||F;await Promise.all([...Array(K)].map(async(_,k)=>{const p=await mk();for(let f=x+Math.floor((y-x)*k/K);f<x+Math.floor((y-x)*(k+1)/K);f++){await p.evaluate(t=>R(t),f/30);await p.screenshot({path:`${O}/fr/${String(f).padStart(5,'0')}.jpg`,type:'jpeg',quality:93})}}));console.log(F)}
+await br.close()})()

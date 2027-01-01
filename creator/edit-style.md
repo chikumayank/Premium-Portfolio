@@ -1,23 +1,26 @@
 # Edit style: read this before editing any reel
 
-Taken from the creator's earlier reels (Norway fund, GP Clawback, New Year) and their feedback.
+Measured from eight reference reels the creator supplied (editorial documentary style: Aevy TV, Achina Mayya, Divy Kairoth).
+
+## The look
+- A person talks to camera. Everything else supports that voice
+- A new picture about every 2 seconds, always showing the thing being said at that moment
+- Captions: 1 to 3 words, small serif, in a small dark rounded box, low on the screen
+- One serif title at the top of the first shot, soft yellow `#efe96f`
+- Landscape or square footage sits on a blurred copy of itself
+- Worlds to rotate: full-screen footage, off-white paper with one framed image, near-black with thin white grid lines, flat colour paper with cut-out photos moving at about 8 frames a second
+- Zoom out to show scale, 3D card carousel for lists, hard cuts otherwise
+- Real screenshots, real documents, real footage. Small source label
+
+## Rejected by the creator
+- Flat background with a card and yellow captions
+- Sunbursts, huge block text, shake, trap beat
+- Game or popup gimmicks, AI voice
 
 ## Always
-- Full-screen visuals: real footage, a coloured sunburst, or the real screenshot itself as the world
-- People cut out from their background, with giant text behind the head
-- Heavy wide sans (Archivo Expanded Black) plus an italic serif accent (Instrument Serif)
-- Cream `#F5F3EE` text with one orange accent `#FF6B2C`
-- Captions: spoken word in orange, upcoming words dimmed, Roman/English letters only
-- Something new on screen every 1 to 2 seconds; whip-blur cuts, impact shake, 3D tilted screens
-- Real proof on screen, with a small source label
-
-## Never
-- A flat background with a card in the middle and yellow captions (rejected: "old school")
-- Brand names or logos next to a negative claim
-- Devanagari text on screen, unless asked
-
-## Language
-About 70% English, 30% Hindi in the script.
+- Start with the clip the creator asked to start with
+- Roman or English text on screen only. Script about 70% English, 30% Hindi
+- No brand names beside a negative claim
 
 ## Example
-`productions/dark-patterns-reel/` holds the scene code. Footage, screenshots and fonts are not included.
+`productions/cancel-button-reel/` holds the scene code. Footage, screenshots and fonts are not included.
