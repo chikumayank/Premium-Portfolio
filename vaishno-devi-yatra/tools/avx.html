@@ -1,0 +1,7 @@
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {FBXLoader} from '/three/examples/jsm/loaders/FBXLoader.js'; 
+const mgr=new THREE.LoadingManager(); mgr.setURLModifier(u=>/\.(tga|png|jpg|bmp|psd|dds)/i.test(u)?'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==':u); mgr.addHandler(/\.tga/i,new THREE.TextureLoader(mgr));
+window.load=u=>new FBXLoader(mgr).loadAsync(u); window.THREE=THREE; window.ok=1;
+window.info=async u=>{const g=await load(u);const o=[];g.traverse(m=>{if(m.isMesh)o.push([m.name,m.type,m.geometry.attributes.position.count/3|0,m.geometry.groups.map(q=>[q.materialIndex,q.count/3]),[].concat(m.material).map(x=>x.name),m.skeleton?.bones.length])});const b=new THREE.Box3().setFromObject(g);return {o,b:[b.min.toArray().map(x=>+x.toFixed(2)),b.max.toArray().map(x=>+x.toFixed(2))],an:g.animations.map(a=>[a.name,+a.duration.toFixed(2),a.tracks.length]),bones:(()=>{const n=[];g.traverse(x=>x.isBone&&n.push(x.name));return n})()}};
+</script>

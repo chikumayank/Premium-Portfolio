@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>माता वैष्णो देवी 3D यात्रा</title>
+<meta name="claude:search" content="Immersive real-time 3D pilgrimage to Mata Vaishno Devi: a cinematic opening film, then walk the real track from Katra to Bhawan among lifelike pilgrims, shops, ponies and palkis, ride the ropeway or helicopter, float a diya at Banganga, and enter the cave for darshan and aarti. Hindi interface, devotional music, day and night, rain and snow. A virtual yatra, not a game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
+<body>
+<canvas id="c" aria-label="त्रिकुटा पर्वत का 3D दृश्य"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+<div class="bar top"></div><div class="bar bot"></div>
+<div id="labels"></div>
+<section id="intro">
+  <h1><span>जय माता दी</span></h1>
+  <p>कटरा से भवन, फिर भैरों घाटी</p>
+  <div id="load"><i></i><span>पर्वत तैयार हो रहा है…</span></div>
+  <div id="start" hidden><button id="b-walk" class="main">एक रात की यात्रा शुरू करें</button><button id="b-free">खुद घूमें</button></div>
+</section>
+<div id="title" aria-live="polite"><small></small><strong></strong><em></em></div>
+<button id="skip" hidden>फ़िल्म छोड़ें</button>
+<header id="hud" hidden>
+  <div id="loc"><b></b><span></span></div>
+  <nav id="modes"></nav>
+  <div id="tools"><button id="t-mus" aria-label="भजन" title="भजन"></button><button id="t-env" aria-label="समय और मौसम" title="समय और मौसम"></button><button id="t-pic" aria-label="फ़ोटो लें" title="फ़ोटो लें"></button><button id="t-full" aria-label="पूरी स्क्रीन" title="पूरी स्क्रीन"></button><button id="t-snd" aria-label="ध्वनि बंद करें" title="ध्वनि"></button></div>
+</header>
+<article id="card" hidden><button id="card-x" aria-label="बंद करें">✕</button><p class="meta"></p><h2></h2><p class="txt"></p><div class="acts"></div></article>
+<aside id="mus" class="sheet" hidden><h3>भजन</h3><div id="tracks"></div>
+  <label class="file" for="own">अपने फ़ोन से भजन चुनें<input id="own" type="file" accept="audio/*" multiple></label>
+  <p>नरेंद्र चंचल जी के "चलो बुलावा आया है" जैसे भजन copyright में हैं। आपके पास उनकी MP3 हो तो यहाँ चुनें, वह पूरे रास्ते के loudspeaker पर बजेगी। या <a href="https://www.youtube.com/results?search_query=narendra+chanchal+chalo+bulawa+aaya+hai" target="_blank" rel="noopener">YouTube पर सुनें</a>।</p></aside>
+<aside id="env" class="sheet" hidden><h3 id="clock"></h3><label class="vh" for="hour">दिन का समय</label><input id="hour" type="range" min="0" max="24" step="0.05"><div id="wx" role="group" aria-label="मौसम"></div><button id="gfx"></button>
+  <details><summary>यह किससे बना है</summary><p>पर्वत: Copernicus DEM · रंग: Copernicus Sentinel-2 (संशोधित) · मार्ग: © OpenStreetMap योगदानकर्ता · लोग और पशु: Microsoft Rocketbox (MIT) · पेड़, सतहें, सामान: Poly Haven (CC0) · आरती: Wikimedia Commons (CC0) · कामाख्या कीर्तन: <a href="https://commons.wikimedia.org/wiki/File:Local_musicians_singing_bhajan_at_Kamakhya_temple,_Guwahati,_Assam,_India.ogg">Subhashish Panigrahi</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, आवाज़ का स्तर और फ़ॉर्मेट बदला गया। इमारतें, दुकानें और गुफा कलात्मक चित्रण हैं। दाम नमूना हैं।</p></details></aside>
+<aside id="album" hidden><figure><img alt="यात्रा की फ़ोटो"><figcaption></figcaption></figure><div><button id="al-x" class="main">यात्रा पर लौटें</button></div><p>फ़ोन में रखने के लिए फ़ोटो को दबाकर रखें, कंप्यूटर पर right-click करें।</p></aside>
+<div id="ctx" hidden></div>
+<footer id="foot" hidden><div id="walk"><button id="go" aria-label="दबाकर चलें"><svg viewBox="0 0 24 24"><path d="M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6a2 2 0 0 0-2.5-.8L6 8.3V13h2V9.6z"/></svg><span>दबाकर चलें</span></button><button id="auto">अपने आप चलें</button><button id="spd"></button></div><div id="prof"><div id="stat"></div><svg id="svg" role="img" aria-label="मार्ग की ऊँचाई: किसी भी जगह क्लिक करके पहुँचें"></svg></div></footer>
+<div id="cap" aria-live="polite"></div><div id="st-act" hidden><button id="st-do" class="main"></button></div><div id="st-hint">बटन दबाकर रखें और साथ चलें</div><div id="st-bar"><div id="st-dots"></div><button id="st-next">आगे बढ़ें</button><button id="st-x">खुद घूमें</button></div>
+<div id="say"></div>
+<div id="hint" role="status"></div>
+<div id="flash"></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
