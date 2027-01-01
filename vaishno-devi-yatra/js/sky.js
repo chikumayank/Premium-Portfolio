@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U, HALF, lerp, clamp, ss } from './core.js';
 const SM = matchMedia("(pointer:coarse)").matches ? 2048 : 4096;
 const K = [ // sun elevation (deg), zenith, horizon, sun colour, sun power, ambient, exposure
-  [-18, '#02040c', '#070c1c', '#000000', 0, .16, 1.5], [-9, '#0a1330', '#28304f', '#000000', 0, .3, 1.35],
+  [-18, '#060d28', '#15234a', '#000000', 0, .2, 1.55], [-9, '#0c1a44', '#2c3866', '#000000', 0, .32, 1.4],
   [-2, '#1f3564', '#c99f8e', '#ff7a3a', .4, .6, 1.1], [4, '#34609f', '#ecc2a0', '#ff9950', 2.3, .8, 1],
   [14, '#2e68b4', '#cfd3d2', '#ffd09a', 3.9, .9, .95], [35, '#2262b6', '#b4cde2', '#ffe9cd', 4.6, 1, .92], [70, '#1d5bb0', '#a9c8e4', '#fff3e2', 4.8, 1, .9],
 ].map(k => [k[0], ...k.slice(1, 4).map(c => new THREE.Color(c)), ...k.slice(4)]);
@@ -60,7 +60,7 @@ export class Sky {
     U.uNight.value = 1 - ss(-9, 1, el); m.over.value = over; m.disk.value = ss(-2, 0, el);
     const day = el > -1.5, pw = lerp(a[4], b[4], t) * (1 - over * .85);
     this.dir = day ? s.clone() : m.moon.value.clone(); this.dir.y = Math.max(this.dir.y, .03);
-    this.sun.color.copy(day ? U.uSunCol.value.clone().lerp(new THREE.Color(1, 1, 1), .12) : new THREE.Color(.55, .68, 1)); this.sun.intensity = day ? pw * 1.22 : .42 * (1 - over * .7);
+    this.sun.color.copy(day ? U.uSunCol.value.clone().lerp(new THREE.Color(1, 1, 1), .12) : new THREE.Color(.55, .68, 1)); this.sun.intensity = day ? pw * 1.22 : .62 * (1 - over * .7);
     U.uFogCol.value.copy(m.hor.value).lerp(m.zen.value, .3).multiplyScalar(.82);
     const f = { clear: [.00006, .0013, 500], mist: [.0011, .0042, 1250], rain: [.00042, .0008, 700], snow: [.0006, .0007, 800] }[W];
     U.uFog.value.set(f[0], f[1], f[2], 1); U.uCloud.value = { clear: .42, mist: .6, rain: 1.15, snow: 1.1 }[W];

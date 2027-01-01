@@ -51,6 +51,7 @@ export class Crowd {
   begin(cam) { this.cam = cam.position; this.f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion); for (const k in this.T) for (const l of this.T[k].L) l.n = 0; this.seen = []; }
   // one draw request: type, position, heading, clip, look
   put(id, x, y, z, ry, o) {
+    const k = this.clr; if (k && !o.own) { const ux = k[2] - k[0], uz = k[3] - k[1], t = clamp(((x - k[0]) * ux + (z - k[1]) * uz) / (ux * ux + uz * uz + 1e-6)); if (Math.hypot(x - k[0] - ux * t, z - k[1] - uz * t) < (id === 'horse' ? 1.7 : .95)) return; }
     const c = this.cam, dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz); if (d > 260 || (Math.hypot(dx, dz) < .7 && Math.abs(dy) < 2.6 && id !== 'horse' && o.clip !== 'sit')) return; if (d > 6 && dx * this.f.x + dy * this.f.y + dz * this.f.z < -d * .35 && d > 22) return;
     if (d < 16 && id.length < 4 && id !== 'dog' && id !== 'cow') this.seen.push([x, y + 1.72 * (o.sc || 1), z, d]); const t = this.T[id], l = t.L[d < (this.hq ? 17 : 9) && t.L[0].n < t.L[0].cap ? 0 : 1]; if (l.n >= l.cap) return; const i = l.n++, O = this.O, C = t.d.C[o.clip] || t.d.C.idle; O.position.set(x, y, z); O.rotation.set(o.rx || 0, ry, 0, 'YXZ'); O.scale.setScalar(o.sc || 1); O.updateMatrix(); O.matrix.toArray(l.m.instanceMatrix.array, i * 16); l.a.array.set([C[0], C[1], (o.rate || 1) / C[2], o.ph], i * 4); l.b.array.set([o.tone, o.sd, o.fl, o.sh ?? -1], i * 4); l.c.array.set([o.top ?? -1, o.bot ?? -1, 0, 0], i * 4);
   }
