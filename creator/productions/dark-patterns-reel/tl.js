@@ -1,0 +1,1 @@
+const fs=require('fs');global.window={};global.HAND='';eval(fs.readFileSync(__dirname+'/scenes.js','utf8').replace(/^const /gm,'var '));fs.writeFileSync(__dirname+'/tl.json',JSON.stringify(window.S.map(s=>[s.id,+s.t.toFixed(3),s.d])));console.log(window.T)
