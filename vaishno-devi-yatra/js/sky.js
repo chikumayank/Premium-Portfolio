@@ -1,6 +1,7 @@
 // Sun/moon, sky dome with lit clouds and stars, image-based light, GPU mountain shadows.
 import * as THREE from 'three';
 import { U, HALF, lerp, clamp, ss } from './core.js';
+const SM = matchMedia("(pointer:coarse)").matches ? 2048 : 4096;
 const K = [ // sun elevation (deg), zenith, horizon, sun colour, sun power, ambient, exposure
   [-18, '#02040c', '#070c1c', '#000000', 0, .16, 1.5], [-9, '#0a1330', '#28304f', '#000000', 0, .3, 1.35],
   [-2, '#1f3564', '#c99f8e', '#ff7a3a', .4, .6, 1.1], [4, '#34609f', '#ecc2a0', '#ff9950', 2.3, .8, 1],
@@ -33,7 +34,7 @@ export class Sky {
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.mat); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
     this.envScene = new THREE.Scene(); this.envScene.add(new THREE.Mesh(this.dome.geometry, this.mat));
     this.pm = new THREE.PMREMGenerator(renderer);
-    this.sun = new THREE.DirectionalLight(0xffffff, 4); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .12;
+    this.sun = new THREE.DirectionalLight(0xffffff, 4); this.sun.castShadow = true; this.sun.shadow.mapSize.set(SM, SM); this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .12;
     this.hemi = new THREE.HemisphereLight('#dfe3e6', '#a08a68', 1); scene.add(this.sun, this.sun.target, this.hemi); scene.fog = new THREE.Fog(0xffffff, 1, 1e5); this.key = '';
     this.rt = new THREE.WebGLRenderTarget(1024, 1024, { format: THREE.RedFormat, depthBuffer: false }); U.uShade.value = this.rt.texture;
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null); this.q.frustumCulled = false; this.qc = new THREE.Camera();
@@ -59,7 +60,7 @@ export class Sky {
     U.uNight.value = 1 - ss(-9, 1, el); m.over.value = over; m.disk.value = ss(-2, 0, el);
     const day = el > -1.5, pw = lerp(a[4], b[4], t) * (1 - over * .85);
     this.dir = day ? s.clone() : m.moon.value.clone(); this.dir.y = Math.max(this.dir.y, .03);
-    this.sun.color.copy(day ? U.uSunCol.value.clone().lerp(new THREE.Color(1, 1, 1), .12) : new THREE.Color(.55, .68, 1)); this.sun.intensity = day ? pw : .55 * (1 - over * .7);
+    this.sun.color.copy(day ? U.uSunCol.value.clone().lerp(new THREE.Color(1, 1, 1), .12) : new THREE.Color(.55, .68, 1)); this.sun.intensity = day ? pw : .42 * (1 - over * .7);
     U.uFogCol.value.copy(m.hor.value).lerp(m.zen.value, .3).multiplyScalar(.82);
     const f = { clear: [.00006, .0013, 500], mist: [.0011, .0042, 1250], rain: [.00042, .0008, 700], snow: [.0006, .0007, 800] }[W];
     U.uFog.value.set(f[0], f[1], f[2], 1); U.uCloud.value = { clear: .42, mist: .6, rain: 1.15, snow: 1.1 }[W];
@@ -69,7 +70,7 @@ export class Sky {
     const o = this.env; this.env = this.pm.fromScene(this.envScene, 0, .1, 10); this.scene.environment = this.env.texture; o?.dispose();
   }
   follow(p, size) {
-    const l = this.sun, sz = size * 2 / 2048, c = l.shadow.camera;
+    const l = this.sun, sz = size * 2 / SM, c = l.shadow.camera;
     if (c.right !== size) { c.left = c.bottom = -size; c.right = c.top = size; c.near = 10; c.far = 2600; c.updateProjectionMatrix(); }
     l.target.position.set(Math.round(p.x / sz) * sz, p.y, Math.round(p.z / sz) * sz); l.position.copy(l.target.position).addScaledVector(this.dir, 1300);
   }

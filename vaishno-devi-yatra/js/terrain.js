@@ -56,16 +56,17 @@ export class Terrain {
       vec3 sat=texture2D(tSat,guv).rgb; vec3 mk=texture2D(tMask,guv).rgb; gAO=mix(.45,1.,mk.b*mk.b);
       vec3 wn=normalize(transpose(mat3(viewMatrix))*vNormal); vec3 gnm=normalize(texture2D(tN,nuv).xyz*2.-1.);
       float fr=smoothstep(350.,1500.,dist); gW=normalize(mix(wn,gnm,fr*.9));
-      float nz=texture2D(uNoise,P.xz*.011).r; float steep=smoothstep(.80,.62,gW.y+(nz-.5)*.22); float green=smoothstep(.45,.78,mk.r+(nz-.5)*.35);
+      float k0=texture2D(uNoise,P.xz*.05).g; float nz=texture2D(uNoise,P.xz*.011).r; float steep=smoothstep(.80,.62,gW.y+(nz-.5)*.22); float green=smoothstep(.45,.78,mk.r+(nz-.5)*.35);
       float nr=1.-smoothstep(250.,1600.,dist);
       // real colour from Sentinel-2, real texture from scans
       float bare=1.-smoothstep(.35,.6,mk.r); vec3 alb=pow(sat,vec3(1.12))*1.25; alb=mix(alb,vec3(dot(alb,vec3(.33)))*vec3(1.08,1.,.88),bare*(1.-smoothstep(150.,900.,dist))*.8); float L=dot(alb,vec3(.3,.55,.15));
       alb=mix(alb,alb*vec3(.84,.92,.66),green*.85); alb=mix(alb,vec3(L)*vec3(.92,1.,.62),green*.45);
-      gR=.95; vec3 dn=vec3(0.,0.,1.);
-      float md=1.-smoothstep(1800.,5200.,dist); // canopy clumps and rock strata between the scan and the satellite pixel
+      float urb=smoothstep(.10,.38,mk.g)*smoothstep(.45,.7,gW.y)*step(600.,P.z)*(1.-smoothstep(300.,1500.,dist)); { vec3 cp=texture2D(gd,P.xz*.11).rgb; alb=mix(alb,vec3(dot(cp,vec3(.33)))*vec3(1.9,1.85,1.75)*(.7+.6*k0),urb*.85); }
+      alb*=mix(1.,min(1.,.27/max(dot(alb,vec3(.33)),.01)),1.-smoothstep(300.,1400.,dist)); gR=.95; vec3 dn=vec3(0.,0.,1.);
+      { float l=dot(alb,vec3(.33)); alb*=mix(1.,mix(l,.055,.6)/max(l,.004),green*.75); } float md=1.-smoothstep(1800.,5200.,dist); // canopy clumps and rock strata between the scan and the satellite pixel
       vec4 k1=texture2D(uNoise,P.xz*.0125),k2=texture2D(uNoise,P.xz*.041+k1.xy*.2); float can=smoothstep(.34,.66,k1.b*.45+k2.g*.55);
       float st=texture2D(uNoise,vec2((P.x+P.z)*.004,P.y*.03+k1.r*.35)).b*.6+texture2D(uNoise,vec2((P.x-P.z)*.02,P.y*.011)).g*.4; 
-      alb*=mix(1.,mix(mix(.72,1.28,can),mix(.5,1.5,smoothstep(.36,.62,st)),max(steep,(1.-green)*.45)),md);
+      alb*=mix(1.,mix(mix(.72,1.28,can),mix(.74,1.24,smoothstep(.34,.66,st*.5+k2.r*.5)),max(steep,(1.-green)*.45)),md);
       gW=normalize(gW+md*vec3(k2.r-.5,0.,k2.b-.5)*mix(.9,1.6,steep));
       if(nr>.001){
         vec2 a=P.xz*.23,b=P.xz*.031; float near=1.-smoothstep(25.,220.,dist);
@@ -118,6 +119,7 @@ export class Terrain {
     if (this.count > 900 && t % 60 == 0) { const cut = n => { if (n.kids) { for (const k of n.kids) cut(k); if (n.kids.every(k => !k.kids && (k.t || 0) < t - 240)) { for (const k of n.kids) if (k.mesh) { k.mesh.geometry.index = null; k.mesh.geometry.dispose(); this.g.remove(k.mesh); this.count--; } n.kids = null; } } }; cut(this.root); }
     return q.length - did;
   }
+  prefetch(c, ms) { const t0 = performance.now(), go = n => { const d = Math.hypot(Math.max(Math.abs(c.x - n.x) - n.s / 2, 0), Math.max(Math.abs(c.z - n.z) - n.s / 2, 0), Math.max(Math.abs(c.y - n.y) - (n.hy || 0), 0)); n.t = this.tick; if (n.s > 96 && d < n.s * 1.25) { if (!n.kids) { const s = n.s / 2, o = s / 2; n.kids = [[-o, -o], [o, -o], [-o, o], [o, o]].map(k => this.node(n.x + k[0], n.z + k[1], s)); } for (const k of n.kids) { if (performance.now() - t0 > ms) return; if (!k.mesh) this.make(k); } n.kids.sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)); for (const k of n.kids) go(k); } }; go(this.root); }
   farMesh(scene) { // surrounding 60 km of real relief
     const n = 513, H = 30000, s = 2 * H / (n - 1), p = new Float32Array(n * n * 3), c = new Float32Array(n * n * 3), ix = [];
     for (let j = 0; j < n; j++)for (let i = 0; i < n; i++) {
