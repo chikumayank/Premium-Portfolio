@@ -18,8 +18,9 @@ function tri(d, n, sc, { tint = [1, 1, 1], desat = 0, rough = 1, glow = 0, gain 
   }, { tD: { value: d }, tNn: { value: n } });
 }
 export async function materials() {
-  const L = ['pave', 'wall', 'marble', 'cave', 'tin', 'river', 'cliff2', 'cliff'], t = {};
+  const L = ['pave', 'wall', 'marble', 'cave', 'tin', 'river', 'cliff', 'way'], t = {};
   await Promise.all(L.map(async n => { const [d, k] = await Promise.all([tex(n + '_d.webp', { srgb: true }), tex(n + '_n.webp')]); t[n] = [d, k]; })); M.t = t;
+  M.way = patch(new THREE.MeshStandardMaterial({ roughness: .85 }), s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tD,tNn; varying vec2 vQ; vec3 gT; float gR;').replace('#include <map_fragment>', `vec2 q=vQ*.46; float ed=smoothstep(2.18,2.2,abs(vQ.x)); q=mix(q,q.yx*1.35,ed); vec3 c=texture2D(tD,q).rgb; vec3 n=texture2D(tNn,q).xyz; gR=n.z; gT=vec3(n.xy*2.-1.,1.); float l=dot(c,vec3(.333)); float id=fract(sin(dot(floor(vec2(q.x*10.,q.y*10.)),vec2(12.9,78.2)))*43758.5); c=mix(vec3(l)*vec3(1.06,1.,.93),c,.35)*2.05*(.86+.28*id); c=mix(c,vec3(l)*vec3(2.9,1.05,.78),ed); float band=smoothstep(.02,.0,abs(fract(vQ.y/12.)-.5)-.014)*(1.-ed); c=mix(c,vec3(l)*vec3(2.7,1.1,.8),band); float g=texture2D(uNoise,vQ*.06).r,g2=texture2D(uNoise,vQ*.9).b; c*=mix(.72,1.12,smoothstep(.3,.66,g))*mix(.9,1.06,g2); float pd=uWet*smoothstep(.48,.58,texture2D(uNoise,vQ*.11).g); diffuseColor.rgb=c*mix(1.,.55,uWet); gR=mix(gR,mix(.45,.04,pd),uWet); gT.xy*=1.-pd;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <normal_fragment_maps>', 'vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vQ),s1=dFdy(vQ); vec3 S=normalize(q0*s1.y-q1*s0.y+1e-9),Tt=normalize(q1*s0.x-q0*s1.x+1e-9); normal=normalize(S*gT.x*.9+Tt*gT.y*.9+normal);'); }, { tD: { value: t.way[0] }, tNn: { value: t.way[1] } });
   M.pave = tri(...t.pave, .42, { desat: .45, gain: 1.9 }); M.asphalt = tri(...t.river, .3, { desat: .8, gain: .55 });
   M.wall = tri(...t.wall, .4, { desat: .4, gain: 2.1, tint: [1.05, 1, .92] }); M.marble = tri(...t.marble, .5, { desat: .72, gain: 1.55, rough: .6, glow: .3 });
   M.rock = tri(...t.cliff, .12, { desat: .5, gain: 1.15 }); M.red = tri(...t.pave, .4, { desat: 1, tint: [.95, .18, .1], gain: 1.6 });
@@ -28,7 +29,7 @@ export async function materials() {
   M.white = S({ color: '#e9e4d8', roughness: .72 }); M.cream = S({ color: '#e3cfa4', roughness: .8 }); M.sand = S({ color: '#c99a6b', roughness: .85 }); M.redP = S({ color: '#a51c16', roughness: .6 });
   M.gold = patch(S({ color: '#f0b040', metalness: 1, roughness: .24 }), s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.55,.12)*uNight*.14;'); }); M.silver = S({ color: '#dcdfe4', metalness: 1, roughness: .28 }); M.steel = S({ color: '#b9bec4', metalness: .9, roughness: .33 }); M.dark = S({ color: '#1b1d20', roughness: .5, metalness: .3 });
   M.glass = S({ color: '#10181f', roughness: .06, metalness: .55 }); M.tank = S({ color: '#121314', roughness: .55 }); M.yellow = S({ color: '#f2c111', roughness: .6 });
-  M.lamp = S({ color: '#fff', emissive: '#ffd59a', emissiveIntensity: 0 }); M.ballast = tri(...t.river, .5, { desat: .6, gain: .9 });
+  M.mari = S({ color: '#f08a08', roughness: .8 }); M.leafy = S({ color: '#2c5a1c', roughness: .8 }); M.lamp = S({ color: '#fff', emissive: '#ffd59a', emissiveIntensity: 0 }); M.ballast = tri(...t.river, .5, { desat: .6, gain: .9 });
   M.flag = patch(new THREE.MeshStandardMaterial({ color: '#d0121b', side: 2, roughness: .8 }), s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', 'vec3 transformed=position; float fl=uv.x; transformed.z+=sin(uTime*5.+uv.x*7.+modelMatrix[3].x)*.22*fl; transformed.y+=sin(uTime*3.3+uv.x*5.)*.06*fl-fl*fl*.12;'); });
 }
 export class Kit { // collects geometry by material, then merges
@@ -87,7 +88,7 @@ export class Blocks {
         float gr=texture2D(uNoise,vWP.xz*.05+vWP.y*.09).r, str=texture2D(uNoise,vec2((vL.x+vL.z)*.35,vL.y*.02+sd)).g; float fn=texture2D(uNoise,vec2((vL.x+vL.z)*.9,vL.y*.9)).b; vec3 col=vC.rgb*(.78+gr*.34)*(.93+fn*.14)*mix(.72,1.,smoothstep(.3,.6,str));
         if(abs(vNl.y)>.5){ col=mix(vec3(.3,.29,.27),vec3(.46,.44,.4),gr)*mix(.8,1.,step(.5,sd)); vec2 e=vS.xz*.5-abs(vL.xz); if(min(e.x,e.y)<.25) col=vC.rgb*.85; }
         else { bool sx=abs(vNl.x)>.5; float u=sx?vL.z:vL.x, W=sx?vS.z:vS.x, v=vL.y; 
-          if(v<0.){ col=texture2D(tW,vec2(u,v)*.4).rgb*1.9; }
+          if(v<(style>1.5?-vS.w+2.2:0.)){ col=texture2D(tW,vec2(u,v)*.4).rgb*1.9; }
           else { float fh=3.1,nb=max(1.,floor(W/2.9)); vec2 q=vec2((u/W+.5)*nb,v/fh),id=floor(q),f=fract(q); float top=vS.y-vS.w-v;
             if(top>.9){ float gf=step(id.y,.5)*(1.-step(.5,style)); vec2 lo=mix(vec2(.24,.3),vec2(.08,.02),gf),hi=mix(vec2(.76,.8),vec2(.92,.76),gf);
               vec2 k=smoothstep(lo-aa*.5,lo+aa*.5,f)*(1.-smoothstep(hi-aa*.5,hi+aa*.5,f)); float win=k.x*k.y; vec2 lo2=lo-vec2(.035,.03),hi2=hi+vec2(.035,.03); vec2 k2=smoothstep(lo2-aa*.5,lo2+aa*.5,f)*(1.-smoothstep(hi2-aa*.5,hi2+aa*.5,f));

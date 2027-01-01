@@ -95,7 +95,7 @@ def run(id):
                 for t in range(nT):p=a*nT+t;q=a*nT+(t+1)%nT;f+=[(p,q,p+nT),(q,q+nT,p+nT)]
             emit(np.array(V),f,uvv,4,exc=~hdm)
         else: # chunri over head and shoulders, part 2
-            nA=46;a0=np.linspace(-1,1,nA);H0=top;ys=[];L=30;V=[];uvv=[];ok=~arm;wy=H0*.60
+            nA=64;a0=np.linspace(-1,1,nA);H0=top;ys=[];L=40;V=[];uvv=[];ok=~arm;wy=H0*.665
             prev=None
             for a in range(L):
                 e=a/(L-1)
@@ -107,8 +107,8 @@ def run(id):
                 op=np.interp(e,[0,.1,.2,.3,.42,1],[np.pi,np.pi*.93,1.92,1.75,2.25,1.75])
                 for i in range(nA):
                     t=np.pi+a0[i]*op;rr_=np.interp(((t+np.pi)%(2*np.pi))/(2*np.pi)*nT-.5,np.arange(-1,nT+1),np.r_[r0[-1],r0,r0[0]])
-                    fo=.008*np.sin(a0[i]*26+e*3)*np.clip((e-.3)*2,0,1);rr_+=fo
-                    V.append((cx+np.sin(t)*rr_,yy-.02*abs(a0[i])*e,cz+np.cos(t)*rr_));uvv.append(((a0[i]+1)/2,e))
+                    bk=np.cos(a0[i]*np.pi/2)**1.5;cl=np.clip((e-.22)*1.6,0,1);fo=(.011*np.sin(a0[i]*19+e*2.2)+.007*np.sin(a0[i]*41-e*4+1))*cl+.02*cl*cl;rr_+=fo
+                    V.append((cx+np.sin(t)*rr_,yy-(.16*bk*cl**1.6-.05*abs(a0[i])*cl)*k-.012*np.sin(a0[i]*33)*cl**3,cz+np.cos(t)*rr_));uvv.append(((a0[i]+1)/2,e))
             f=[]
             for a in range(L-1):
                 for i in range(nA-1):p=a*nA+i;f+=[(p,p+1,p+nA),(p+1,p+nA+1,p+nA)]

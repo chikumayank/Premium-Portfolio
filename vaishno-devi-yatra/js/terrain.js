@@ -33,7 +33,7 @@ export class Terrain {
   height(x, z) {
     let h = this.base(x, z); const gx = (this.base(x + 8, z) - h) / 8, gz = (this.base(x, z + 8) - h) / 8, sl = Math.min(Math.hypot(gx, gz), 1.5);
     const r = (s, o) => 1 - Math.abs(noise(x / s + o, z / s - o) * 2 - 1), k = sl * sl;
-    let d = k * ((r(46, 3) - .6) * 9 + (r(19, 9) - .6) * 4.2 + (r(8, 1) - .6) * 1.7) + (.12 + sl * .5) * (noise(x / 3.1, z / 3.1) - .5) * 1.1;
+    let d = k * ((r(46, 3) - .6) * 9 + (r(19, 9) - .6) * 4.2 + (r(8, 1) - .6) * 2.6 + (r(3.4, 5) - .6) * .9) + (.12 + sl * .5) * (noise(x / 3.1, z / 3.1) - .5) * 1.1;
     let fl = 1; for (const p of this.pads) { const q = ss(p.r + p.b, p.r, Math.hypot(x - p.x, z - p.z)); if (q > 0) { h = lerp(h, p.y, q); fl *= 1 - q; } }
     h += d * fl; const rv = this.path(x, z, this.riv); if (rv) h = lerp(h, Math.min(h, rv[1] - .5 + Math.max(rv[0], 0) * .32 + (noise(x / 2.2, z / 2.2) - .4) * .7), ss(14, 9, rv[0])); const p = this.path(x, z); if (p) { const w = ss(13, 1.2, p[0]); h = lerp(h, p[1] - .12 - .36 * ss(.9, -.2, p[0]), w); if (p[2] < 1e8) h = Math.min(h, p[2] - .12 - .36 * ss(.9, -.2, p[0])); }
     return h;
@@ -77,9 +77,9 @@ export class Terrain {
         c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.02,1.,.96),.55)*1.25;
         vec3 cnm=normalize(un(texture2D(cn,cx).xy)*w.x+un(texture2D(cn,cz).xy)*(w.z+w.y));
         vec3 tx=mix(top,c,steep); float tl=dot(tx,vec3(.3,.55,.15)); float avg=mix(mix(.10,.075,green),.125,steep);
-        alb=mix(alb,mix(alb*clamp(tl/avg,.25,2.3),tx*mix(.9,1.3,L*3.),near*mix(.55,.72,steep)),nr);
+        float d2=texture2D(gd,P.xz*.9).g*6.; float crv=texture2D(cd,P.zy*.31+P.xy*.2).g*5.; tl*=mix(1.,mix(d2,crv,steep),near*.6); tx*=mix(1.,mix(d2,crv,steep),near*.55); alb=mix(alb,mix(alb*clamp(pow(tl/avg,1.25),.18,2.6),tx*mix(.9,1.3,L*3.),near*mix(.62,.8,steep)),nr);
         dn=mix(vec3(0.,0.,1.),mix(tn,cnm,steep),nr*1.);
-        vec3 T=normalize(vec3(gW.y,-gW.x,0.)+1e-4),B=cross(gW,T)*-1.; gW=normalize(T*dn.x*1.1+B*dn.y*1.1+gW*dn.z);
+        vec3 T=normalize(vec3(gW.y,-gW.x,0.)+1e-4),B=cross(gW,T)*-1.; gW=normalize(T*dn.x*1.7+B*dn.y*1.7+gW*dn.z);
         gR=mix(.95,.82,steep);
       }
       float sn=uSnow*smoothstep(1050.,1500.,P.y+nz*250.)*smoothstep(.55,.8,gW.y); alb=mix(alb,vec3(.86,.9,.95),sn); gR=mix(gR,.6,sn);

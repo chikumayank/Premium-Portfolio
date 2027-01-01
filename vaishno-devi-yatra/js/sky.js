@@ -60,12 +60,12 @@ export class Sky {
     U.uNight.value = 1 - ss(-9, 1, el); m.over.value = over; m.disk.value = ss(-2, 0, el);
     const day = el > -1.5, pw = lerp(a[4], b[4], t) * (1 - over * .85);
     this.dir = day ? s.clone() : m.moon.value.clone(); this.dir.y = Math.max(this.dir.y, .03);
-    this.sun.color.copy(day ? U.uSunCol.value.clone().lerp(new THREE.Color(1, 1, 1), .12) : new THREE.Color(.55, .68, 1)); this.sun.intensity = day ? pw : .42 * (1 - over * .7);
+    this.sun.color.copy(day ? U.uSunCol.value.clone().lerp(new THREE.Color(1, 1, 1), .12) : new THREE.Color(.55, .68, 1)); this.sun.intensity = day ? pw * 1.22 : .42 * (1 - over * .7);
     U.uFogCol.value.copy(m.hor.value).lerp(m.zen.value, .3).multiplyScalar(.82);
     const f = { clear: [.00006, .0013, 500], mist: [.0011, .0042, 1250], rain: [.00042, .0008, 700], snow: [.0006, .0007, 800] }[W];
     U.uFog.value.set(f[0], f[1], f[2], 1); U.uCloud.value = { clear: .42, mist: .6, rain: 1.15, snow: 1.1 }[W];
     U.uSnow.value = W === 'snow' ? 1 : 0; U.uWet.value = W === 'rain' ? 1 : 0;
-    this.exposure = lerp(a[6], b[6], t); this.scene.environmentIntensity = lerp(a[5], b[5], t) * (day ? 1.0 : 2.6); this.hemi.intensity = day ? 1.25 * ss(-9, 14, el) * (1 - over * .2) + .1 : .16;
+    this.exposure = lerp(a[6], b[6], t); this.scene.environmentIntensity = lerp(a[5], b[5], t) * (day ? 1.0 : 2.6); this.hemi.intensity = day ? 1.0 * ss(-9, 14, el) * (1 - over * .2) + .1 : .16;
     const u = this.q.material.uniforms; u.s.value.copy(this.dir); const pt = this.r.getRenderTarget(); this.r.setRenderTarget(this.rt); this.r.render(this.q, this.qc); this.r.setRenderTarget(pt);
     const o = this.env; this.env = this.pm.fromScene(this.envScene, 0, .1, 10); this.scene.environment = this.env.texture; o?.dispose();
   }
